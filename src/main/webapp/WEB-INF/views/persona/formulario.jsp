@@ -49,7 +49,7 @@
                 <select id="tipoDocumentoId" name="tipoDocumentoId" required>
                     <option value="">-- Seleccione --</option>
                     <c:forEach var="td" items="${tiposDocumento}">
-                        <option value="${td.tipoDocumentoId}" ${td.tipoDocumentoId == persona.tipoDocumentoId ? 'selected' : ''}>
+                        <option value="${td.tipoDocumentoId}" data-nombre="${td.nombre}" ${td.tipoDocumentoId == persona.tipoDocumentoId ? 'selected' : ''}>
                             <c:out value="${td.nombre}" />
                         </option>
                     </c:forEach>
@@ -57,7 +57,9 @@
             </div>
             <div class="campo">
                 <label for="numeroDocumento">Número de Documento</label>
-                <input type="text" id="numeroDocumento" name="numeroDocumento" maxlength="50" required value="${fn:escapeXml(persona.numeroDocumento)}">
+                <input type="text" id="numeroDocumento" name="numeroDocumento" required 
+                       value="${fn:escapeXml(persona.numeroDocumento)}"
+                       title="Ingrese el formato correcto según el documento seleccionado">
             </div>
         </div>
 
@@ -68,7 +70,10 @@
             </div>
             <div class="campo">
                 <label for="telefono">Teléfono</label>
-                <input type="text" id="telefono" name="telefono" maxlength="20" value="${fn:escapeXml(persona.telefono)}">
+                <input type="tel" id="telefono" name="telefono" 
+                       value="${fn:escapeXml(persona.telefono)}"
+                       pattern="[+]?[0-9\s]{9,15}"
+                       title="Ingrese un número de teléfono válido (ej. 987654321)">
             </div>
         </div>
 
@@ -85,9 +90,13 @@
                     <option value="Inactivo" ${persona.estadoUsuario == 'Inactivo' ? 'selected' : ''}>Inactivo</option>
                 </select>
             </div>
-            <div class="campo">
-                <label for="passwordHash">Contraseña (Opcional)</label>
-                <input type="password" id="passwordHash" name="passwordHash" maxlength="255" value="${fn:escapeXml(persona.passwordHash)}">
+           <div class="campo">
+                <label for="passwordHash">Contraseña</label>
+                <div style="position: relative;">
+                    <input type="hidden" name="passwordHashActual" value="${fn:escapeXml(persona.passwordHash)}">
+                    <input type="password" id="passwordHash" name="passwordHash" maxlength="255" style="padding-right: 60px;">
+                    <span onclick="togglePassword('passwordHash', this)" style="position: absolute; right: 12px; top: 12px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--azul); user-select: none;">Mostrar</span>
+                </div>
             </div>
         </div>
 
@@ -108,11 +117,17 @@
             <div class="grid-2">
                 <div class="campo">
                     <label for="cn_nombres">Nombres</label>
-                    <input type="text" id="cn_nombres" name="cn_nombres" maxlength="100" value="${fn:escapeXml(clienteNatural.nombres)}">
+                    <input type="text" id="cn_nombres" name="cn_nombres" maxlength="100" 
+                           value="${fn:escapeXml(clienteNatural.nombres)}"
+                           pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                           title="Solo se permiten letras">
                 </div>
                 <div class="campo">
                     <label for="cn_apellidos">Apellidos</label>
-                    <input type="text" id="cn_apellidos" name="cn_apellidos" maxlength="100" value="${fn:escapeXml(clienteNatural.apellidos)}">
+                    <input type="text" id="cn_apellidos" name="cn_apellidos" maxlength="100" 
+                           value="${fn:escapeXml(clienteNatural.apellidos)}"
+                           pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                           title="Solo se permiten letras">
                 </div>
             </div>
             <div class="grid-2">
@@ -122,7 +137,10 @@
                 </div>
                 <div class="campo">
                     <label for="cn_licencia">Licencia de conducir (opcional)</label>
-                    <input type="text" id="cn_licencia" name="cn_licencia" maxlength="50" value="${fn:escapeXml(clienteNatural.licenciaConducir)}">
+                    <input type="text" id="cn_licencia" name="cn_licencia" maxlength="9" 
+                           value="${fn:escapeXml(clienteNatural.licenciaConducir)}"
+                           pattern="[a-zA-Z0-9]{8,9}"
+                           title="Formato válido: Q12345678 o 9 dígitos">
                 </div>
             </div>
             <div class="campo">
@@ -141,7 +159,10 @@
             <div class="grid-2">
                 <div class="campo">
                     <label for="cj_representante">Representante legal</label>
-                    <input type="text" id="cj_representante" name="cj_representante" maxlength="150" value="${fn:escapeXml(clienteJuridico.representanteLegal)}">
+                    <input type="text" id="cj_representante" name="cj_representante" maxlength="150" 
+                           value="${fn:escapeXml(clienteJuridico.representanteLegal)}"
+                           pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                           title="Solo se permiten letras">
                 </div>
                 <div class="campo">
                     <label for="cj_giro">Giro del negocio (opcional)</label>
@@ -156,11 +177,17 @@
             <div class="grid-2">
                 <div class="campo">
                     <label for="tr_nombres">Nombres</label>
-                    <input type="text" id="tr_nombres" name="tr_nombres" maxlength="100" value="${fn:escapeXml(trabajador.nombres)}">
+                    <input type="text" id="tr_nombres" name="tr_nombres" maxlength="100" 
+                           value="${fn:escapeXml(trabajador.nombres)}"
+                           pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                           title="Solo se permiten letras">
                 </div>
                 <div class="campo">
                     <label for="tr_apellidos">Apellidos</label>
-                    <input type="text" id="tr_apellidos" name="tr_apellidos" maxlength="100" value="${fn:escapeXml(trabajador.apellidos)}">
+                    <input type="text" id="tr_apellidos" name="tr_apellidos" maxlength="100" 
+                           value="${fn:escapeXml(trabajador.apellidos)}"
+                           pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                           title="Solo se permiten letras">
                 </div>
             </div>
             <div class="grid-2">
@@ -168,7 +195,8 @@
                     <label for="tr_codigo">Código de empleado</label>
                     <input type="text" id="tr_codigo" name="tr_codigo" readonly
                            placeholder="Autogenerado al registrar"
-                           value="${fn:escapeXml(trabajador.codigoEmpleado)}">
+                           value="${fn:escapeXml(trabajador.codigoEmpleado)}"
+                           style="background-color: #e9ecef; cursor: not-allowed;">
                 </div>
                 <div class="campo">
                     <label for="tr_rolId">Rol</label>
@@ -202,6 +230,100 @@
     </form>
 </div>
 
-<script src="${ctx}/assets/js/formulario.js"></script>
+<!-- ========================================== -->
+<!-- SCRIPT DE VALIDACIÓN INTEGRADO EN EL JSP -->
+<!-- ========================================== -->
+<script>
+(function () {
+    var selectTipo = document.getElementById('tipoRegistro');
+    var secciones = document.querySelectorAll('.seccion-tipo');
+    
+    var selectTipoDoc = document.getElementById('tipoDocumentoId');
+    var inputDoc = document.getElementById('numeroDocumento');
+    var inputNacimiento = document.getElementById('cn_fechaNacimiento');
+    var inputVencimiento = document.getElementById('cn_fechaVencLicencia');
+
+    // 1. Mostrar/Ocultar secciones según el rol y deshabilitar inputs inactivos
+    function mostrarSeccion() {
+        var tipo = selectTipo.value;
+        secciones.forEach(function (s) {
+            var esVisible = (s.getAttribute('data-tipo') === tipo);
+            s.style.display = esVisible ? 'block' : 'none';
+            
+            // Si el bloque está oculto, deshabilitamos sus campos para que no se envíen vacíos
+            var inputs = s.querySelectorAll('input, select');
+            inputs.forEach(function(input) {
+                input.disabled = !esVisible;
+            });
+        });
+    }
+
+    // 2. Validación dinámica del Documento (DNI/RUC)
+    function validarDocumento() {
+        if (!selectTipoDoc || !selectTipoDoc.value) return;
+        
+        var opcionSeleccionada = selectTipoDoc.options[selectTipoDoc.selectedIndex];
+        var nombreDoc = opcionSeleccionada.getAttribute('data-nombre') || "";
+        
+        if (nombreDoc.toUpperCase() === 'DNI') {
+            inputDoc.pattern = "[0-9]{8}";
+            inputDoc.title = "El DNI debe tener exactamente 8 dígitos numéricos";
+            inputDoc.maxLength = 8;
+        } else if (nombreDoc.toUpperCase() === 'RUC') {
+            inputDoc.pattern = "[0-9]{11}";
+            inputDoc.title = "El RUC debe tener exactamente 11 dígitos numéricos";
+            inputDoc.maxLength = 11;
+        } else {
+            // Carnet de Extranjería, Pasaporte, etc.
+            inputDoc.pattern = "[a-zA-Z0-9]{8,15}";
+            inputDoc.title = "El documento debe contener entre 8 y 15 caracteres alfanuméricos";
+            inputDoc.maxLength = 15;
+        }
+    }
+
+    // 3. Establecer límites de fechas
+    function configurarFechas() {
+        var hoy = new Date();
+        
+        // Nacimiento: Máximo hoy hace 18 años
+        var hace18Anios = new Date(hoy.getFullYear() - 18, hoy.getMonth(), hoy.getDate());
+        if(inputNacimiento) {
+            inputNacimiento.max = hace18Anios.toISOString().split('T')[0];
+        }
+        
+        // Licencia: El vencimiento debe ser mínimo mañana
+        var manana = new Date(hoy);
+        manana.setDate(manana.getDate() + 1);
+        if(inputVencimiento) {
+            inputVencimiento.min = manana.toISOString().split('T')[0];
+        }
+    }
+
+    // Inicialización de Eventos
+    if (selectTipo) {
+        selectTipo.addEventListener('change', mostrarSeccion);
+        mostrarSeccion();
+    }
+    
+    if (selectTipoDoc) {
+        selectTipoDoc.addEventListener('change', validarDocumento);
+        validarDocumento(); 
+    }
+    
+    configurarFechas();
+})();
+</script>
+<script>
+function togglePassword(inputId, btnElement) {
+    var input = document.getElementById(inputId);
+    if (input.type === "password") {
+        input.type = "text";
+        btnElement.textContent = "Ocultar";
+    } else {
+        input.type = "password";
+        btnElement.textContent = "Mostrar";
+    }
+}
+</script>
 </body>
 </html>

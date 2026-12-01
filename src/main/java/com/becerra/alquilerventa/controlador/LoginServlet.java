@@ -1,0 +1,82 @@
+package com.becerra.alquilerventa.controlador;
+
+import com.becerra.alquilerventa.seguridad.AutenticacionServicio;
+import com.becerra.alquilerventa.seguridad.AutenticacionServicio.AutenticacionException;
+import com.becerra.alquilerventa.seguridad.CookieUtil;
+import com.becerra.alquilerventa.seguridad.JwtUtil;
+import io.jsonwebtoken.JwtException;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+
+@WebServlet(urlPatterns = {"/login", "/logout"})
+public class LoginServlet extends HttpServlet {
+    private static final String VISTA = "/WEB-INF/views/persona/login.jsp";
+
+    private final AutenticacionServicio auth = new AutenticacionServicio();
+
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+        if ("/logout".equals(req.getServletPath())) {
+            cerrarSesion(req, res);
+            return;
+        }
+        
+        String token = CookieUtil.leerToken(req);
+        if (token != null) {
+            try {
+                JwtUtil.validar(token);
+                res.sendRedirect(req.getContextPath() + "/index.jsp");
+                return;
+            } catch (JwtException | IllegalArgumentException e) {
+                CookieUtil.eliminar(req, res);
+            }
+        }
+        
+        req.setAttribute("aviso", mensajeMotivo(req.getParameter("motivo")));
+        req.getRequestDispatcher(VISTA).forward(req, res);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+        req.setCharacterEncoding("UTF-8");
+        String correo = req.getParameter("correo");
+        String contrasena = req.getParameter("contrasena");
+        
+        try {
+            JwtUtil.TokenGenerado tg = auth.iniciarSesion(
+                correo, contrasena, req.getRemoteAddr(), req.getHeader("User-Agent")
+            );
+            
+            CookieUtil.guardar(req, res, tg.token(), JwtUtil.getMinutos() * 60);
+            res.sendRedirect(req.getContextPath() + "/index.jsp");
+            
+        } catch (AutenticacionException e) {
+            req.setAttribute("error", e.getMessage());
+            req.setAttribute("correo", correo);
+            req.getRequestDispatcher(VISTA).forward(req, res);
+        }
+    }
+
+    private void cerrarSesion(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        boolean todas = "1".equals(req.getParameter("todas"));
+        auth.cerrarSesion(CookieUtil.leerToken(req), todas);
+        CookieUtil.eliminar(req, res);
+        res.sendRedirect(req.getContextPath() + "/login?motivo=salida");
+    }
+
+    private String mensajeMotivo(String motivo) {
+        if (motivo == null) return null;
+        return switch (motivo) {
+            case "salida" -> "Cerró sesión correctamente.";
+            case "expirado" -> "Su sesión expiró. Vuelva a ingresar.";
+            case "revocado" -> "Su sesión fue cerrada. Vuelva a ingresar.";
+            case "invalido" -> "El token no es válido. Vuelva a ingresar.";
+            case "requerido" -> "Inicie sesión para continuar.";
+            default -> null;
+        };
+    }
+}

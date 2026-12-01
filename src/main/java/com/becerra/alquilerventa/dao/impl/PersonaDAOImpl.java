@@ -272,4 +272,36 @@ public class PersonaDAOImpl implements PersonaDAO {
         if (o instanceof Date d) return d.toLocalDate();
         return LocalDate.parse(o.toString());
     }
+    @Override
+    @SuppressWarnings("unchecked")
+    public Persona buscarParaLogin(String correo) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_persona_login");
+            entrada(sp, 1, String.class, correo);
+            List<Object[]> filas = sp.getResultList();
+            if (filas.isEmpty()) return null;
+            
+            Object[] r = filas.get(0);
+            Persona p = new Persona();
+            p.setPersonaId(entero(r[0]));
+            p.setCorreo(str(r[1]));
+            p.setPasswordHash(str(r[2]));
+            p.setEstadoUsuario(str(r[3]));
+            p.setTipoRegistro(str(r[4])); // Guarda temporalmente el Rol
+            p.setNombreCompleto(str(r[5]));
+            return p;
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public void registrarAcceso(int idPersona) {
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_persona_registrar_acceso");
+            entrada(sp, 1, Integer.class, idPersona);
+            sp.execute();
+        });
+    }
 }

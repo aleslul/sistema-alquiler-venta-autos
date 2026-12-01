@@ -135,6 +135,7 @@
 .formulario input[type=password],
 .formulario input[type=date],
 .formulario input[type=number],
+.formulario input[type=tel],
 .formulario select {
     width: 100%;
     padding: 10px 13px;

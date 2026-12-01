@@ -176,7 +176,14 @@ public class PersonaServlet extends HttpServlet {
         p.setTelefono(texto(request, "telefono"));
         p.setDireccion(texto(request, "direccion"));
         p.setEstadoUsuario(texto(request, "estadoUsuario"));
-        p.setPasswordHash(texto(request, "passwordHash"));
+        String claveIngresada = texto(request, "passwordHash");
+        String claveActual = texto(request, "passwordHashActual");
+
+        if (!claveIngresada.isEmpty()) {
+            p.setPasswordHash(org.mindrot.jbcrypt.BCrypt.hashpw(claveIngresada, org.mindrot.jbcrypt.BCrypt.gensalt()));
+        } else {
+            p.setPasswordHash(claveActual.isEmpty() ? null : claveActual);
+        }
 
         if (p.getNumeroDocumento().isEmpty()) errores.add("El número de documento es obligatorio.");
         if (p.getCorreo().isEmpty()) errores.add("El correo es obligatorio.");

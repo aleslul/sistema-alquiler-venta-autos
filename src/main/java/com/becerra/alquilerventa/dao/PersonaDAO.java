@@ -9,6 +9,8 @@ import java.util.List;
 public interface PersonaDAO {
     List<Persona> listar();
     Persona obtenerPorId(int id);
+    Persona buscarParaLogin(String correo);
+    void registrarAcceso(int idPersona);
     void insertar(Persona p);
     void actualizar(Persona p);
     void eliminar(int id);
