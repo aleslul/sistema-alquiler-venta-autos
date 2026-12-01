@@ -28,6 +28,10 @@
         <class>com.becerra.alquilerventa.modelo.TipoCobro</class>
         <class>com.becerra.alquilerventa.modelo.Accesorio</class>
         <class>com.becerra.alquilerventa.modelo.SucursalAccesorio</class>
+        <class>com.becerra.alquilerventa.modelo.Seguro</class>
+        <class>com.becerra.alquilerventa.modelo.ReservaSeguro</class>
+        <class>com.becerra.alquilerventa.modelo.TipoMovimiento</class>
+        <class>com.becerra.alquilerventa.modelo.MovimientoFlota</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
