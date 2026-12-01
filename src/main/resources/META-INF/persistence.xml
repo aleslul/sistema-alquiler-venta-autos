@@ -18,6 +18,16 @@
         <class>com.becerra.alquilerventa.modelo.Trabajador</class>
         <class>com.becerra.alquilerventa.modelo.TipoDocumento</class>
         <class>com.becerra.alquilerventa.modelo.RolTrabajador</class>
+        <class>com.becerra.alquilerventa.modelo.Cargo</class>
+        <class>com.becerra.alquilerventa.modelo.DirectorioEmpresa</class>
+        <class>com.becerra.alquilerventa.modelo.SucursalTelefono</class>
+        <class>com.becerra.alquilerventa.modelo.SucursalCorreo</class>
+        <class>com.becerra.alquilerventa.modelo.EstadoSucursal</class>
+        <class>com.becerra.alquilerventa.modelo.TipoTelefono</class>
+        <class>com.becerra.alquilerventa.modelo.TipoArea</class>
+        <class>com.becerra.alquilerventa.modelo.TipoCobro</class>
+        <class>com.becerra.alquilerventa.modelo.Accesorio</class>
+        <class>com.becerra.alquilerventa.modelo.SucursalAccesorio</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>

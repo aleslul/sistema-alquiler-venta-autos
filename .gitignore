@@ -6,3 +6,6 @@ target/
 repomix-output.xml
 v1.xml
 repo-*.xml
+package-lock.json
+package.json
+node_modules/

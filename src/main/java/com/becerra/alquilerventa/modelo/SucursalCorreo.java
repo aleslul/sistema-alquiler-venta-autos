@@ -1,26 +1,64 @@
 package com.becerra.alquilerventa.modelo;
 
-public class SucursalCorreo {
+import jakarta.persistence.*;
+import java.io.Serializable;
+
+@Entity
+@Table(name = "Sucursal_Correo")
+public class SucursalCorreo implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "Correo_ID")
     private int correoId;
-    private int sucursalId;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "Sucursal_ID", nullable = false)
+    private Sucursal sucursal;
+
+    @Column(name = "Tipo_Area_ID", nullable = false)
+    private int tipoAreaId;
+
+    @Column(name = "Correo", length = 100, nullable = false, unique = true)
     private String correo;
-    private String tipoArea;
+
+    @Transient
+    private String nombreTipoArea;
 
     public SucursalCorreo() {}
 
-    public SucursalCorreo(int correoId, int sucursalId, String correo, String tipoArea) {
+    public SucursalCorreo(int correoId, int sucursalId, int tipoAreaId, String correo) {
         this.correoId = correoId;
-        this.sucursalId = sucursalId;
+        this.setSucursalId(sucursalId);
+        this.tipoAreaId = tipoAreaId;
         this.correo = correo;
-        this.tipoArea = tipoArea;
     }
 
     public int getCorreoId() { return correoId; }
     public void setCorreoId(int correoId) { this.correoId = correoId; }
-    public int getSucursalId() { return sucursalId; }
-    public void setSucursalId(int sucursalId) { this.sucursalId = sucursalId; }
+
+    public Sucursal getSucursal() { return sucursal; }
+    public void setSucursal(Sucursal sucursal) { this.sucursal = sucursal; }
+
+    public int getSucursalId() {
+        return sucursal != null ? sucursal.getSucursalId() : 0;
+    }
+
+    public void setSucursalId(int sucursalId) {
+        if (this.sucursal == null) {
+            this.sucursal = new Sucursal();
+        }
+        this.sucursal.setSucursalId(sucursalId);
+    }
+
+    public int getTipoAreaId() { return tipoAreaId; }
+    public void setTipoAreaId(int tipoAreaId) { this.tipoAreaId = tipoAreaId; }
+
     public String getCorreo() { return correo; }
     public void setCorreo(String correo) { this.correo = correo; }
-    public String getTipoArea() { return tipoArea; }
-    public void setTipoArea(String tipoArea) { this.tipoArea = tipoArea; }
+
+    public String getNombreTipoArea() { return nombreTipoArea; }
+    public void setNombreTipoArea(String nombreTipoArea) { this.nombreTipoArea = nombreTipoArea; }
 }
