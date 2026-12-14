@@ -1,0 +1,56 @@
+<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:set var="esEdicion" value="${marca.marcaId > 0}" />
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${esEdicion ? 'Editar' : 'Nueva'} Marca</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+</head>
+<body>
+<div class="contenedor contenedor-angosto">
+    <div class="encabezado">
+        <div>
+            <h1>${esEdicion ? 'Editar Marca' : 'Nueva Marca'}</h1>
+            <p class="subtitulo">Ingrese el nombre del fabricante</p>
+        </div>
+    </div>
+
+    <c:if test="${not empty errores}">
+        <div class="alerta alerta-error">
+            <strong>Revise los siguientes datos:</strong>
+            <ul class="lista-errores">
+                <c:forEach var="e" items="${errores}">
+                    <li><c:out value="${e}" /></li>
+                </c:forEach>
+            </ul>
+        </div>
+    </c:if>
+
+    <form class="formulario" method="post" action="${ctx}/marcas">
+        <input type="hidden" name="accion" value="guardar">
+        <input type="hidden" name="marcaId" value="${esEdicion ? marca.marcaId : ''}">
+
+        <div class="campo">
+            <label for="nombre">Nombre de la Marca</label>
+            <input type="text" id="nombre" name="nombre" maxlength="50" required autofocus
+                   placeholder="Ej. Toyota, Hyundai, Kia"
+                   value="${fn:escapeXml(marca.nombre)}">
+        </div>
+
+        <div class="acciones acciones-formulario">
+            <a class="btn btn-secundario" href="${ctx}/marcas">Cancelar</a>
+            <button type="submit" class="btn">${esEdicion ? 'Actualizar' : 'Registrar'}</button>
+        </div>
+    </form>
+</div>
+</body>
+</html>
