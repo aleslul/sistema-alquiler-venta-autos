@@ -1,195 +1,287 @@
 package com.becerra.alquilerventa.dao.impl;
 
-import com.becerra.alquilerventa.config.Conexion;
+import com.becerra.alquilerventa.config.JPAUtil;
 import com.becerra.alquilerventa.dao.VehiculoDAO;
 import com.becerra.alquilerventa.modelo.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.ParameterMode;
+import jakarta.persistence.StoredProcedureQuery;
 
-import java.sql.CallableStatement;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class VehiculoDAOImpl implements VehiculoDAO {
 
     @Override
-    public List<Vehiculo> listar() throws SQLException {
+    @SuppressWarnings("unchecked")
+    public List<Vehiculo> listar() {
+        EntityManager em = JPAUtil.getEntityManager();
         List<Vehiculo> lista = new ArrayList<>();
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall("{CALL sp_listar_vehiculos()}");
-                ResultSet rs = cs.executeQuery()) {
-            while (rs.next()) {
-                Vehiculo v = mapear(rs);
-                v.setNombreCategoria(rs.getString("Nombre_Categoria"));
-                v.setNombreMarca(rs.getString("Nombre_Marca"));
-                v.setNombreEstado(rs.getString("Nombre_Estado"));
-                v.setNombreTransmision(rs.getString("Nombre_Transmision"));
-                v.setNombreCombustible(rs.getString("Nombre_Combustible"));
-                v.setNombreSucursal(rs.getString("Nombre_Sucursal"));
-                lista.add(v);
+        try {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_listar_vehiculos_completo");
+            List<Object[]> filas = sp.getResultList();
+            for (Object[] r : filas) {
+                lista.add(mapearFila(r));
             }
+            return lista;
+        } finally {
+            em.close();
         }
-        return lista;
     }
 
     @Override
-    public Vehiculo obtenerPorId(int id) throws SQLException {
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall("{CALL sp_obtener_vehiculo(?)}")) {
-            cs.setInt(1, id);
-            try (ResultSet rs = cs.executeQuery()) {
-                return rs.next() ? mapear(rs) : null;
+    @SuppressWarnings("unchecked")
+    public Vehiculo obtenerPorId(int id) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_obtener_vehiculo");
+            entrada(sp, 1, Integer.class, id);
+            List<Object[]> filas = sp.getResultList();
+            return filas.isEmpty() ? null : mapearFila(filas.get(0));
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public boolean existePlaca(String placa, int idExcluir) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_vehiculo_existe_placa");
+            entrada(sp, 1, String.class, placa);
+            entrada(sp, 2, Integer.class, idExcluir);
+            sp.registerStoredProcedureParameter(3, Integer.class, ParameterMode.OUT);
+            sp.execute();
+            return entero(sp.getOutputParameterValue(3)) > 0;
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public void insertar(Vehiculo v) {
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_insertar_vehiculo");
+            datosVehiculo(sp, 1, v); // posiciones 1 a 13
+            sp.registerStoredProcedureParameter(14, Integer.class, ParameterMode.OUT);
+            sp.execute();
+
+            v.setVehiculoId(entero(sp.getOutputParameterValue(14)));
+            guardarModalidadEspecifica(em, v);
+        });
+    }
+
+    @Override
+    public void actualizar(Vehiculo v) {
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_actualizar_vehiculo");
+            entrada(sp, 1, Integer.class, v.getVehiculoId());
+            datosVehiculo(sp, 2, v); // posiciones 2 a 14
+            sp.execute();
+
+            guardarModalidadEspecifica(em, v);
+        });
+    }
+
+    @Override
+    public void cambiarEstado(int id, int nuevoEstadoId) {
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_cambiar_estado_vehiculo");
+            entrada(sp, 1, Integer.class, id);
+            entrada(sp, 2, Integer.class, nuevoEstadoId);
+            sp.execute();
+        });
+    }
+
+    // ===================== COMBOS (<select>) =====================
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<EstadoVehiculo> listarEstadosVehiculo() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createStoredProcedureQuery("sp_listar_estados_vehiculo", EstadoVehiculo.class)
+                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<TipoTransmision> listarTiposTransmision() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createStoredProcedureQuery("sp_listar_tipos_transmision", TipoTransmision.class)
+                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<TipoCombustible> listarTiposCombustible() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createStoredProcedureQuery("sp_listar_tipos_combustible", TipoCombustible.class)
+                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<CondicionVehiculo> listarCondicionesVehiculo() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createStoredProcedureQuery("sp_listar_condiciones_vehiculo", CondicionVehiculo.class)
+                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Sucursal> listarSucursalesActivas() {
+        EntityManager em = JPAUtil.getEntityManager();
+        List<Sucursal> lista = new ArrayList<>();
+        try {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_listar_sucursales_activas");
+            List<Object[]> filas = sp.getResultList();
+            for (Object[] r : filas) {
+                Sucursal s = new Sucursal();
+                s.setSucursalId(entero(r[0]));
+                s.setNombre(str(r[1]));
+                lista.add(s);
             }
+            return lista;
+        } finally {
+            em.close();
         }
     }
 
-    @Override
-    public void insertar(Vehiculo v) throws SQLException {
-        String sql = "{CALL sp_insertar_vehiculo(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall(sql)) {
-            cs.setInt(1, v.getCategoriaId());
-            cs.setInt(2, v.getMarcaId());
-            cs.setInt(3, v.getEstadoVehiculoId());
-            cs.setInt(4, v.getTipoTransmisionId());
-            cs.setInt(5, v.getTipoCombustibleId());
-            cs.setInt(6, v.getSucursalActualId());
-            cs.setString(7, v.getPlaca());
-            cs.setString(8, v.getModelo());
-            cs.setInt(9, v.getAnio());
-            cs.setInt(10, v.getNumPasajeros());
-            cs.setInt(11, v.getNumPuertas());
-            cs.setBoolean(12, v.isAireAcondicionado());
-            cs.setString(13, v.getModalidad());
-            cs.executeUpdate();
+    // ===================== MÉTODOS DE APOYO =====================
+
+    private void guardarModalidadEspecifica(EntityManager em, Vehiculo v) {
+        if (v instanceof VehiculoAlquiler va) {
+            StoredProcedureQuery spAlq = em.createStoredProcedureQuery("sp_guardar_vehiculo_alquiler");
+            entrada(spAlq, 1, Integer.class, v.getVehiculoId());
+            entrada(spAlq, 2, BigDecimal.class, va.getTarifaDiariaEspecifica());
+            entrada(spAlq, 3, BigDecimal.class, va.getDepositoGarantiaBase());
+            spAlq.execute();
+        } else if (v instanceof VehiculoVenta vv) {
+            StoredProcedureQuery spVen = em.createStoredProcedureQuery("sp_guardar_vehiculo_venta");
+            entrada(spVen, 1, Integer.class, v.getVehiculoId());
+            entrada(spVen, 2, Integer.class, vv.getCondicionVehiculoId());
+            entrada(spVen, 3, BigDecimal.class, vv.getPrecioVenta());
+            entrada(spVen, 4, Integer.class, vv.getMesesGarantia());
+            spVen.execute();
         }
     }
 
-    @Override
-    public void actualizar(Vehiculo v) throws SQLException {
-        String sql = "{CALL sp_actualizar_vehiculo(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall(sql)) {
-            cs.setInt(1, v.getVehiculoId());
-            cs.setInt(2, v.getCategoriaId());
-            cs.setInt(3, v.getMarcaId());
-            cs.setInt(4, v.getEstadoVehiculoId());
-            cs.setInt(5, v.getTipoTransmisionId());
-            cs.setInt(6, v.getTipoCombustibleId());
-            cs.setInt(7, v.getSucursalActualId());
-            cs.setString(8, v.getPlaca());
-            cs.setString(9, v.getModelo());
-            cs.setInt(10, v.getAnio());
-            cs.setInt(11, v.getNumPasajeros());
-            cs.setInt(12, v.getNumPuertas());
-            cs.setBoolean(13, v.isAireAcondicionado());
-            cs.setString(14, v.getModalidad());
-            cs.executeUpdate();
+    private void datosVehiculo(StoredProcedureQuery sp, int desde, Vehiculo v) {
+        entrada(sp, desde,      Integer.class, v.getCategoriaId());
+        entrada(sp, desde + 1,  Integer.class, v.getModeloId());
+        entrada(sp, desde + 2,  Integer.class, v.getEstadoVehiculoId());
+        entrada(sp, desde + 3,  Integer.class, v.getTipoTransmisionId());
+        entrada(sp, desde + 4,  Integer.class, v.getTipoCombustibleId());
+        entrada(sp, desde + 5,  Integer.class, v.getSucursalActualId());
+        entrada(sp, desde + 6,  String.class,  v.getPlaca());
+        entrada(sp, desde + 7,  Integer.class, v.getAnio());
+        entrada(sp, desde + 8,  Integer.class, v.getKilometrajeActual());
+        entrada(sp, desde + 9,  Integer.class, v.getNumPasajeros());
+        entrada(sp, desde + 10, Integer.class, v.getNumPuertas());
+        entrada(sp, desde + 11, Boolean.class, v.isAireAcondicionado());
+        entrada(sp, desde + 12, String.class,  v.getModalidad());
+    }
+
+    private Vehiculo mapearFila(Object[] r) {
+        String modalidad = str(r[14]);
+        Vehiculo v;
+
+        if (Vehiculo.MODALIDAD_ALQUILER.equalsIgnoreCase(modalidad)) {
+            VehiculoAlquiler va = new VehiculoAlquiler();
+            va.setTarifaDiariaEspecifica(decimalOpcional(r[22]));
+            va.setDepositoGarantiaBase(decimalOpcional(r[23]));
+            v = va;
+        } else if (Vehiculo.MODALIDAD_VENTA.equalsIgnoreCase(modalidad)) {
+            VehiculoVenta vv = new VehiculoVenta();
+            vv.setCondicionVehiculoId(r[24] != null ? entero(r[24]) : null);
+            vv.setNombreCondicion(str(r[25]));
+            vv.setPrecioVenta(decimalOpcional(r[26]));
+            vv.setMesesGarantia(r[27] != null ? entero(r[27]) : 12);
+            v = vv;
+        } else {
+            v = new Vehiculo();
         }
-    }
 
-    @Override
-    public void eliminar(int id) throws SQLException {
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall("{CALL sp_eliminar_vehiculo(?)}")) {
-            cs.setInt(1, id);
-            cs.executeUpdate();
-        }
-    }
+        v.setVehiculoId(entero(r[0]));
+        v.setCategoriaId(entero(r[1]));
+        v.setModeloId(entero(r[2]));
+        v.setMarcaId(entero(r[3]));
+        v.setEstadoVehiculoId(entero(r[4]));
+        v.setTipoTransmisionId(entero(r[5]));
+        v.setTipoCombustibleId(entero(r[6]));
+        v.setSucursalActualId(entero(r[7]));
+        v.setPlaca(str(r[8]));
+        v.setAnio(entero(r[9]));
+        v.setKilometrajeActual(entero(r[10]));
+        v.setNumPasajeros(entero(r[11]));
+        v.setNumPuertas(entero(r[12]));
+        v.setAireAcondicionado(logico(r[13]));
+        v.setModalidad(modalidad);
 
-    @Override
-    public List<Categoria> listarCategorias() throws SQLException {
-        List<Categoria> lista = new ArrayList<>();
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall("{CALL sp_listar_categorias()}");
-                ResultSet rs = cs.executeQuery()) {
-            while (rs.next()) {
-                lista.add(new Categoria(
-                    rs.getInt("Categoria_ID"),
-                    rs.getInt("Estado_Categoria_ID"),
-                    rs.getString("Nombre"),
-                    rs.getBigDecimal("Tarifa_Diaria_Base"),
-                    rs.getInt("Capacidad_Maletas")
-                ));
-            }
-        }
-        return lista;
-    }
+        v.setNombreCategoria(str(r[15]));
+        v.setNombreMarca(str(r[16]));
+        v.setNombreModelo(str(r[17]));
+        v.setNombreEstado(str(r[18]));
+        v.setNombreTransmision(str(r[19]));
+        v.setNombreCombustible(str(r[20]));
+        v.setNombreSucursal(str(r[21]));
 
-    @Override
-    public List<Marca> listarMarcas() throws SQLException {
-        List<Marca> lista = new ArrayList<>();
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall("{CALL sp_listar_marcas()}");
-                ResultSet rs = cs.executeQuery()) {
-            while (rs.next()) {
-                lista.add(new Marca(rs.getInt("Marca_ID"), rs.getString("Nombre")));
-            }
-        }
-        return lista;
-    }
-
-    @Override
-    public List<EstadoVehiculo> listarEstadosVehiculo() throws SQLException {
-        List<EstadoVehiculo> lista = new ArrayList<>();
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall("{CALL sp_listar_estados_vehiculo()}");
-                ResultSet rs = cs.executeQuery()) {
-            while (rs.next()) {
-                lista.add(new EstadoVehiculo(rs.getInt("Estado_Vehiculo_ID"), rs.getString("Nombre")));
-            }
-        }
-        return lista;
-    }
-
-    @Override
-    public List<TipoTransmision> listarTiposTransmision() throws SQLException {
-        List<TipoTransmision> lista = new ArrayList<>();
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall("{CALL sp_listar_tipos_transmision()}");
-                ResultSet rs = cs.executeQuery()) {
-            while (rs.next()) {
-                lista.add(new TipoTransmision(rs.getInt("Tipo_Transmision_ID"), rs.getString("Nombre")));
-            }
-        }
-        return lista;
-    }
-
-    @Override
-    public List<TipoCombustible> listarTiposCombustible() throws SQLException {
-        List<TipoCombustible> lista = new ArrayList<>();
-        try (Connection cn = Conexion.getConexion();
-                CallableStatement cs = cn.prepareCall("{CALL sp_listar_tipos_combustible()}");
-                ResultSet rs = cs.executeQuery()) {
-            while (rs.next()) {
-                lista.add(new TipoCombustible(rs.getInt("Tipo_Combustible_ID"), rs.getString("Nombre")));
-            }
-        }
-        return lista;
-    }
-
-    @Override
-    public List<Sucursal> listarSucursales() throws SQLException {
-        return new SucursalDAOImpl().listar();
-    }
-
-    private Vehiculo mapear(ResultSet rs) throws SQLException {
-        Vehiculo v = new Vehiculo();
-        v.setVehiculoId(rs.getInt("Vehiculo_ID"));
-        v.setCategoriaId(rs.getInt("Categoria_ID"));
-        v.setMarcaId(rs.getInt("Marca_ID"));
-        v.setEstadoVehiculoId(rs.getInt("Estado_Vehiculo_ID"));
-        v.setTipoTransmisionId(rs.getInt("Tipo_Transmision_ID"));
-        v.setTipoCombustibleId(rs.getInt("Tipo_Combustible_ID"));
-        v.setSucursalActualId(rs.getInt("Sucursal_Actual_ID"));
-        v.setPlaca(rs.getString("Placa"));
-        v.setModelo(rs.getString("Modelo"));
-        v.setAnio(rs.getInt("Anio"));
-        v.setNumPasajeros(rs.getInt("Num_Pasajeros"));
-        v.setNumPuertas(rs.getInt("Num_Puertas"));
-        v.setAireAcondicionado(rs.getBoolean("Aire_Acondicionado"));
-        v.setModalidad(rs.getString("Modalidad"));
         return v;
+    }
+
+    private void entrada(StoredProcedureQuery sp, int posicion, Class<?> tipo, Object valor) {
+        sp.registerStoredProcedureParameter(posicion, tipo, ParameterMode.IN);
+        sp.setParameter(posicion, valor);
+    }
+
+    private void enTransaccion(Consumer<EntityManager> operacion) {
+        EntityManager em = JPAUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            operacion.accept(em);
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    private String str(Object o) { return o == null ? null : o.toString(); }
+    private int entero(Object o) { return o == null ? 0 : ((Number) o).intValue(); }
+
+    private BigDecimal decimalOpcional(Object o) {
+        if (o == null) return null;
+        return (o instanceof BigDecimal b) ? b : new BigDecimal(o.toString());
+    }
+
+    private boolean logico(Object o) {
+        if (o == null) return false;
+        if (o instanceof Boolean b) return b;
+        if (o instanceof Number n) return n.intValue() != 0;
+        return Boolean.parseBoolean(o.toString());
     }
 }
