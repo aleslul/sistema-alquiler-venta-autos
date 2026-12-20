@@ -43,9 +43,9 @@
                 </span>
             </div>
             <div>
-                <span class="celda-secundaria">Vehículo</span>
+                <span class="celda-secundaria">Vehículo (<c:out value="${not empty etiquetaIdentificador ? etiquetaIdentificador : 'Placa / Identificador'}" />)</span>
                 <span class="celda-principal"><c:out value="${reserva.descripcionVehiculo}" /></span>
-                <span class="celda-secundaria"><c:out value="${reserva.placaVehiculo}" /></span>
+                <span class="celda-secundaria"><c:out value="${reserva.identificadorVehiculo}" /></span>
             </div>
             <div>
                 <span class="celda-secundaria">Sucursal de Entrega y Modalidad</span>

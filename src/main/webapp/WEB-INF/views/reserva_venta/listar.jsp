@@ -36,7 +36,7 @@
                 <tr>
                     <th>N° Reserva</th>
                     <th>Cliente Comprador</th>
-                    <th>Placa Vendida</th>
+                    <th><c:out value="${not empty etiquetaColumnaIdentificador ? etiquetaColumnaIdentificador : 'Vehículo / Identificador'}" /></th>
                     <th>Modalidad</th>
                     <th>Precio Pactado</th>
                     <th>Abonado (Caja)</th>
@@ -50,7 +50,7 @@
                     <tr>
                         <td class="celda-id"><c:out value="${r.codigoFormateado}" /></td>
                         <td><span class="celda-principal"><c:out value="${r.nombreCliente}" /></span></td>
-                        <td><strong><c:out value="${r.placaVehiculo}" /></strong></td>
+                        <td><strong><c:out value="${r.identificadorVehiculo}" /></strong></td>
                         <td><c:out value="${r.nombreModalidad}" /></td>
                         <td style="color: var(--marino); font-weight: 600;">S/ ${r.precioAcordado}</td>
                         <td style="color: #27ae60; font-weight: 600;">S/ ${r.montoSeparacion}</td>

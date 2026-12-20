@@ -41,7 +41,7 @@
         <h3>Vehículos y Conductores</h3>
         <div class="tabla-contenedor">
             <table class="tabla">
-                <thead><tr><th>Placa</th><th>Vehículo</th><th>Conductor Asignado</th><th>Licencia</th><th>Vence</th><th>Tarifa/día</th><th>Subtotal</th></tr></thead>
+                <thead><tr><th><c:out value="${not empty etiquetaIdentificador ? etiquetaIdentificador : 'Placa / Identificador'}"/></th><th>Vehículo</th><th>Conductor Asignado</th><th>Licencia</th><th>Vence</th><th>Tarifa/día</th><th>Subtotal</th></tr></thead>
                 <tbody>
                 <c:forEach var="v" items="${vehiculos}">
                     <tr>

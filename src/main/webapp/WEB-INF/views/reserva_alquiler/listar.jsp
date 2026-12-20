@@ -34,7 +34,7 @@
                     <th>Recogida</th>
                     <th>Devolución</th>
                     <th>Sucursales</th>
-                    <th>Vehículos</th>
+                    <th><c:out value="${not empty etiquetaColumnaIdentificador ? etiquetaColumnaIdentificador : 'Vehículo / Identificador'}" /></th>
                     <th>Total</th>
                     <th>Estado</th>
                     <th>Acciones</th>
@@ -48,7 +48,7 @@
                         <td>${r.recogidaTexto}</td>
                         <td>${r.devPrevistaTexto}</td>
                         <td><c:out value="${r.nombreSucursalRecogida}"/> <br> <span class="celda-secundaria"><c:out value="${r.nombreSucursalDevolucion}"/></span></td>
-                        <td>${r.cantidadVehiculos} <span class="celda-secundaria"><c:out value="${r.placas}"/></span></td>
+                        <td>${r.cantidadVehiculos} <span class="celda-secundaria"><c:out value="${r.identificadoresVehiculos}"/></span></td>
                         <td style="color: var(--marino); font-weight: 600;">S/ ${r.montoTotal} <br><span class="celda-secundaria" style="color:#27ae60;">Garantía: S/ ${r.depositoGarantia}</span></td>
                         <td><span class="badge ${r.nombreEstado == 'Confirmada' ? 'badge-activo' : (r.nombreEstado == 'Finalizada' ? 'tipo-juridico' : 'badge-inactivo')}"><c:out value="${r.nombreEstado}"/></span></td>
                         <td>

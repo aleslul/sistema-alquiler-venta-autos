@@ -42,7 +42,7 @@ public class ReservaVenta extends Reserva {
     @Transient
     private String documentoCliente;
     @Transient
-    private String placaVehiculo;
+    private String identificadorVehiculo;
     @Transient
     private String descripcionVehiculo;
     @Transient
@@ -98,8 +98,8 @@ public class ReservaVenta extends Reserva {
     public void setNombreCliente(String nombreCliente) { this.nombreCliente = nombreCliente; }
     public String getDocumentoCliente() { return documentoCliente; }
     public void setDocumentoCliente(String documentoCliente) { this.documentoCliente = documentoCliente; }
-    public String getPlacaVehiculo() { return placaVehiculo; }
-    public void setPlacaVehiculo(String placaVehiculo) { this.placaVehiculo = placaVehiculo; }
+    public String getIdentificadorVehiculo() { return identificadorVehiculo; }
+    public void setIdentificadorVehiculo(String identificadorVehiculo) { this.identificadorVehiculo = identificadorVehiculo; }
     public String getDescripcionVehiculo() { return descripcionVehiculo; }
     public void setDescripcionVehiculo(String descripcionVehiculo) { this.descripcionVehiculo = descripcionVehiculo; }
     public String getNombreModalidad() { return nombreModalidad; }

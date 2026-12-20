@@ -7,6 +7,7 @@ import com.becerra.alquilerventa.modelo.ReservaAlquiler;
 import com.becerra.alquilerventa.modelo.VehiculoDisponible;
 import com.becerra.alquilerventa.util.CodigoFormato;
 import com.becerra.alquilerventa.util.IdCodec;
+import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.ParameterMode;
@@ -38,7 +39,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
                 ra.setFechaHoraRecogida(fecha(r[7]));
                 ra.setFechaHoraDevPrevista(fecha(r[8]));
                 ra.setCantidadVehiculos(entero(r[9]));
-                ra.setPlacas(str(r[10]));
+                ra.setIdentificadoresVehiculos(VehiculoIdentificador.mostrar(str(r[10])));
                 ra.setDepositoGarantia(decimal(r[11]));
                 ra.setCodigoFormateado(CodigoFormato.reservaAlquiler(ra.getReservaId(), ra.getFechaCreacion()));
                 ra.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, ra.getReservaId()));
@@ -54,6 +55,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
     @SuppressWarnings("unchecked")
     public ReservaAlquiler obtener(int reservaId) {
         EntityManager em = JPAUtil.getEntityManager();
+        String colId = VehiculoIdentificador.SQL_COLUMNA;
         try {
             String sql = """
                     SELECT r.Reserva_ID,
@@ -66,10 +68,10 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
                            ra.Fecha_Hora_Recogida,
                            ra.Fecha_Hora_Dev_Prevista,
                            (SELECT COUNT(*) FROM dbo.Detalle_Reserva_Alquiler d WHERE d.Reserva_ID = r.Reserva_ID) AS Cant_Vehiculos,
-                           (SELECT STRING_AGG(v.Placa, ', ')
+                           (SELECT STRING_AGG(%s, ', ')
                               FROM dbo.Detalle_Reserva_Alquiler d
                               INNER JOIN dbo.Vehiculo v ON v.Vehiculo_ID = d.Vehiculo_ID
-                              WHERE d.Reserva_ID = r.Reserva_ID) AS Placas,
+                              WHERE d.Reserva_ID = r.Reserva_ID) AS Identificadores,
                            ISNULL((SELECT SUM(t.Monto)
                                      FROM dbo.Transaccion t
                                      INNER JOIN dbo.Tipo_Transaccion tt ON tt.Tipo_Transaccion_ID = t.Tipo_Transaccion_ID
@@ -82,7 +84,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
                     LEFT JOIN dbo.Cliente_Natural cn   ON cn.Cliente_ID = r.Cliente_ID
                     LEFT JOIN dbo.Cliente_Juridico cj  ON cj.Cliente_ID = r.Cliente_ID
                     WHERE r.Reserva_ID = :id
-                    """;
+                    """.formatted(colId);
             List<Object[]> filas = em.createNativeQuery(sql).setParameter("id", reservaId).getResultList();
             if (filas.isEmpty()) {
                 return null;
@@ -99,7 +101,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
             ra.setFechaHoraRecogida(fecha(r[7]));
             ra.setFechaHoraDevPrevista(fecha(r[8]));
             ra.setCantidadVehiculos(entero(r[9]));
-            ra.setPlacas(str(r[10]));
+            ra.setIdentificadoresVehiculos(VehiculoIdentificador.mostrar(str(r[10])));
             ra.setDepositoGarantia(decimal(r[11]));
             ra.setCodigoFormateado(CodigoFormato.reservaAlquiler(ra.getReservaId(), ra.getFechaCreacion()));
             ra.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, ra.getReservaId()));
@@ -111,15 +113,19 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
 
     @Override
     public List<Object[]> detalleVehiculos(int id) {
-        return consulta("SELECT v.Placa, ma.Nombre + ' ' + mo.Nombre, c.Nombres + ' ' + c.Apellidos, "
-                + "c.Licencia_Conducir, CONVERT(VARCHAR(10), c.Fecha_Vencimiento_Licencia, 103), "
-                + "d.Tarifa_Diaria_Aplicada, d.Subtotal_Vehiculo "
-                + "FROM Detalle_Reserva_Alquiler d "
-                + "INNER JOIN Vehiculo v ON v.Vehiculo_ID = d.Vehiculo_ID "
-                + "INNER JOIN Modelo mo ON mo.Modelo_ID = v.Modelo_ID "
-                + "INNER JOIN Marca ma ON ma.Marca_ID = mo.Marca_ID "
-                + "INNER JOIN Conductor c ON c.Conductor_ID = d.Conductor_ID "
-                + "WHERE d.Reserva_ID = :id ORDER BY d.Detalle_Alquiler_ID", id);
+        String sql = """
+                SELECT %s, ma.Nombre + ' ' + mo.Nombre, c.Nombres + ' ' + c.Apellidos,
+                       c.Licencia_Conducir, CONVERT(VARCHAR(10), c.Fecha_Vencimiento_Licencia, 103),
+                       d.Tarifa_Diaria_Aplicada, d.Subtotal_Vehiculo
+                FROM dbo.Detalle_Reserva_Alquiler d
+                INNER JOIN dbo.Vehiculo v  ON v.Vehiculo_ID = d.Vehiculo_ID
+                INNER JOIN dbo.Modelo mo   ON mo.Modelo_ID = v.Modelo_ID
+                INNER JOIN dbo.Marca ma    ON ma.Marca_ID = mo.Marca_ID
+                INNER JOIN dbo.Conductor c ON c.Conductor_ID = d.Conductor_ID
+                WHERE d.Reserva_ID = :id
+                ORDER BY d.Detalle_Alquiler_ID
+                """.formatted(VehiculoIdentificador.SQL_COLUMNA);
+        return consulta(sql, id);
     }
 
     @Override
@@ -160,7 +166,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
             for (Object[] r : filas) {
                 VehiculoDisponible v = new VehiculoDisponible();
                 v.setVehiculoId(entero(r[0]));
-                v.setPlaca(str(r[1]));
+                v.setIdentificador(VehiculoIdentificador.mostrar(str(r[1])));
                 v.setMarca(str(r[2]));
                 v.setModelo(str(r[3]));
                 v.setAnio(entero(r[4]));

@@ -112,7 +112,7 @@
                             <thead>
                             <tr>
                                 <th style="text-align:center;">Seleccionar</th>
-                                <th>Placa</th>
+                                <th><c:out value="${not empty etiquetaIdentificador ? etiquetaIdentificador : 'Placa / Identificador'}"/></th>
                                 <th>Vehículo</th>
                                 <th>Categoría</th>
                                 <th>Transmisión</th>
@@ -129,7 +129,7 @@
                                                data-tarifa="${v.tarifaDiaria}" data-deposito="${v.depositoGarantia}"
                                                ${seleccionados.contains(v.vehiculoId) ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer;">
                                     </td>
-                                    <td><strong><c:out value="${v.placa}"/></strong></td>
+                                    <td><strong><c:out value="${v.identificador}"/></strong></td>
                                     <td><c:out value="${v.marca}"/> <c:out value="${v.modelo}"/></td>
                                     <td><c:out value="${v.categoria}"/> <span class="celda-secundaria">${v.numPasajeros} pas.</span></td>
                                     <td><c:out value="${v.transmision}"/></td>
@@ -139,7 +139,7 @@
                                 <tr class="fila-conductor" id="cond_${v.token}" style="display:none; background: #fbfdff;">
                                     <td></td>
                                     <td colspan="6" style="padding-bottom: 20px;">
-                                        <span style="font-weight:600; color:var(--azul); display:block; margin-bottom:10px;">Datos del Conductor (<c:out value="${v.placa}"/>)</span>
+                                        <span style="font-weight:600; color:var(--azul); display:block; margin-bottom:10px;">Datos del Conductor (<c:out value="${v.identificador}"/>)</span>
                                         <div class="grid-2">
                                             <div class="campo"><label>Nombres</label><input type="text" name="nombres_${v.token}" value="<c:out value='${cond.nombres}'/>"></div>
                                             <div class="campo"><label>Apellidos</label><input type="text" name="apellidos_${v.token}" value="<c:out value='${cond.apellidos}'/>"></div>

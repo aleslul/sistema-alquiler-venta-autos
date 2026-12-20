@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 public class VehiculoDisponible {
     private int vehiculoId;
-    private String placa;
+    private String identificador;
     private String marca;
     private String modelo;
     private int anio;
@@ -19,8 +19,8 @@ public class VehiculoDisponible {
 
     public int getVehiculoId() { return vehiculoId; }
     public void setVehiculoId(int v) { this.vehiculoId = v; }
-    public String getPlaca() { return placa; }
-    public void setPlaca(String v) { this.placa = v; }
+    public String getIdentificador() { return identificador; }
+    public void setIdentificador(String v) { this.identificador = v; }
     public String getMarca() { return marca; }
     public void setMarca(String v) { this.marca = v; }
     public String getModelo() { return modelo; }

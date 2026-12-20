@@ -5,6 +5,7 @@ import com.becerra.alquilerventa.dao.ReservaVentaDAO;
 import com.becerra.alquilerventa.modelo.ReservaVenta;
 import com.becerra.alquilerventa.util.CodigoFormato;
 import com.becerra.alquilerventa.util.IdCodec;
+import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.ParameterMode;
@@ -41,7 +42,7 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
                 rv.setMontoSeparacion(decimal(r[4]));
                 rv.setFechaEntregaPactada(fecha(r[5]));
                 rv.setNombreCliente(str(r[6]) != null ? str(r[6]).trim() : "");
-                rv.setPlacaVehiculo(str(r[7]));
+                rv.setIdentificadorVehiculo(VehiculoIdentificador.mostrar(str(r[7])));
                 rv.setNombreModalidad(str(r[8]));
                 rv.setNombreSucursalEntrega(str(r[9]));
                 rv.setCodigoFormateado(CodigoFormato.reservaVenta(id, creacion));
@@ -59,6 +60,7 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
     @SuppressWarnings("unchecked")
     public ReservaVenta obtenerPorId(int reservaId) {
         EntityManager em = JPAUtil.getEntityManager();
+        String colId = VehiculoIdentificador.SQL_COLUMNA;
         try {
             String sql = """
                     SELECT r.Reserva_ID,
@@ -70,7 +72,7 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
                            rv.Fecha_Hora_Entrega_Real,
                            COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(cn.Nombres, '') + ' ' + ISNULL(cn.Apellidos, ''))), ''), cj.Razon_Social) AS Nombre_Cliente,
                            td.Nombre + ' ' + p.Numero_Documento AS Documento_Cliente,
-                           v.Placa,
+                           %s AS Identificador_Vehiculo,
                            ma.Nombre + ' ' + mo.Nombre + ' (' + CAST(v.Anio AS VARCHAR(4)) + ')' AS Descripcion_Vehiculo,
                            mc.Nombre AS Modalidad_Compra,
                            s.Nombre AS Sucursal_Entrega
@@ -87,7 +89,7 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
                     INNER JOIN dbo.Modalidad_Compra mc ON mc.Modalidad_Compra_ID = rv.Modalidad_Compra_ID
                     INNER JOIN dbo.Sucursal s          ON s.Sucursal_ID = rv.Sucursal_Entrega_ID
                     WHERE rv.Reserva_ID = :id
-                    """;
+                    """.formatted(colId);
             List<Object[]> filas = em.createNativeQuery(sql)
                     .setParameter("id", reservaId)
                     .getResultList();
@@ -108,7 +110,7 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
             rv.setFechaHoraEntregaReal(fechaHora(r[6]));
             rv.setNombreCliente(str(r[7]));
             rv.setDocumentoCliente(str(r[8]));
-            rv.setPlacaVehiculo(str(r[9]));
+            rv.setIdentificadorVehiculo(VehiculoIdentificador.mostrar(str(r[9])));
             rv.setDescripcionVehiculo(str(r[10]));
             rv.setNombreModalidad(str(r[11]));
             rv.setNombreSucursalEntrega(str(r[12]));

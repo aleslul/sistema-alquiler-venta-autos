@@ -39,7 +39,7 @@ public class ReservaAlquiler extends Reserva {
     @Transient
     private int cantidadVehiculos;
     @Transient
-    private String placas;
+    private String identificadoresVehiculos;
     @Transient
     private BigDecimal depositoGarantia;
     @Transient
@@ -72,8 +72,8 @@ public class ReservaAlquiler extends Reserva {
     public void setNombreSucursalDevolucion(String v) { this.nombreSucursalDevolucion = v; }
     public int getCantidadVehiculos() { return cantidadVehiculos; }
     public void setCantidadVehiculos(int v) { this.cantidadVehiculos = v; }
-    public String getPlacas() { return placas; }
-    public void setPlacas(String v) { this.placas = v; }
+    public String getIdentificadoresVehiculos() { return identificadoresVehiculos; }
+    public void setIdentificadoresVehiculos(String v) { this.identificadoresVehiculos = v; }
     public BigDecimal getDepositoGarantia() { return depositoGarantia; }
     public void setDepositoGarantia(BigDecimal v) { this.depositoGarantia = v; }
     public String getToken() { return token; }

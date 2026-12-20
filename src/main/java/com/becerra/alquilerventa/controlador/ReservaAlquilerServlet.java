@@ -11,6 +11,7 @@ import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
+import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -106,6 +107,7 @@ public class ReservaAlquilerServlet extends HttpServlet {
 
     private void listar(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         FlashUtil.mover(request);
+        request.setAttribute("etiquetaColumnaIdentificador", VehiculoIdentificador.ETIQUETA_COLUMNA_LISTADO);
         try {
             request.setAttribute("reservas", dao.listar());
         } catch (RuntimeException e) {
@@ -130,6 +132,7 @@ public class ReservaAlquilerServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
+            request.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI);
             request.setAttribute("reserva", ra);
             request.setAttribute("vehiculos", dao.detalleVehiculos(id));
             request.setAttribute("accesorios", dao.detalleAccesorios(id));
@@ -147,6 +150,7 @@ public class ReservaAlquilerServlet extends HttpServlet {
                                    Set<Integer> seleccionados, Map<Integer, Map<String, String>> conductores)
             throws ServletException, IOException {
         request.setAttribute("errores", errores);
+        request.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI);
         request.setAttribute("clienteSeleccionadoId", clienteSeleccionadoId);
         if (clienteSeleccionadoId > 0) {
             request.setAttribute("clienteTokenActual", IdCodec.encode(IdCodec.ENTIDAD_CLIENTE, clienteSeleccionadoId));

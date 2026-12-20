@@ -139,6 +139,7 @@ public class ReservaVentaServlet extends HttpServlet {
 
     private void listar(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         FlashUtil.mover(request);
+        request.setAttribute("etiquetaColumnaIdentificador", VehiculoIdentificador.ETIQUETA_COLUMNA_LISTADO);
         try {
             request.setAttribute("reservas", reservaVentaDAO.listar());
         } catch (RuntimeException e) {
@@ -163,6 +164,7 @@ public class ReservaVentaServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
+            request.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI);
             request.setAttribute("reserva", rv);
             request.setAttribute("transacciones", reservaVentaDAO.detalleTransacciones(id));
             request.getRequestDispatcher(VISTA_DETALLE).forward(request, response);
