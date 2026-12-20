@@ -1,0 +1,287 @@
+/* ============================================================
+   Componente reutilizable: Selector con Búsqueda Remota
+   Estilos alineados con la paleta (--marino, --azul, --celeste)
+   ============================================================ */
+
+.buscador-select {
+    position: relative;
+    width: 100%;
+}
+
+.buscador-select-caja {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.buscador-select-input {
+    width: 100%;
+    padding: 10px 38px 10px 13px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--texto);
+    background: #fbfdff;
+    border: 1.5px solid var(--borde);
+    border-radius: var(--radio-sm);
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+
+.buscador-select-input:focus {
+    outline: none;
+    background: var(--blanco);
+    border-color: var(--azul);
+    box-shadow: 0 0 0 4px rgba(68, 91, 219, .15);
+}
+
+.buscador-select-icono {
+    position: absolute;
+    right: 12px;
+    pointer-events: none;
+    color: var(--texto-suave);
+    display: flex;
+    align-items: center;
+}
+
+.buscador-select-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--celeste-suave);
+    border: 1.5px solid var(--azul);
+    border-radius: var(--radio-sm);
+    color: var(--marino);
+}
+
+.buscador-select-chip[hidden] {
+    display: none;
+}
+
+.buscador-select-chip-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.buscador-select-chip-texto {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--marino);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.buscador-select-chip-detalle {
+    font-size: 12px;
+    color: var(--texto-suave);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.buscador-select-limpiar {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(45, 62, 122, .10);
+    color: var(--marino);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .16s, color .16s;
+}
+
+.buscador-select-limpiar:hover,
+.buscador-select-limpiar:focus-visible {
+    background: var(--peligro);
+    color: var(--blanco);
+    outline: none;
+}
+
+.buscador-select-lista {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 280px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--blanco);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: 0 14px 32px rgba(45, 62, 122, .18);
+}
+
+.buscador-select-lista[hidden] {
+    display: none;
+}
+
+.buscador-select-opcion {
+    padding: 10px 12px;
+    border-radius: var(--radio-sm);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: background .12s;
+}
+
+.buscador-select-opcion:hover,
+.buscador-select-opcion.activa {
+    background: var(--celeste-suave);
+}
+
+.buscador-select-opcion.activa {
+    outline: 2px solid var(--azul);
+    outline-offset: -2px;
+}
+
+.buscador-select-opcion-texto {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--marino);
+}
+
+.buscador-select-opcion-detalle {
+    font-size: 12px;
+    color: var(--texto-suave);
+}
+
+.buscador-select-estado {
+    padding: 12px;
+    font-size: 13px;
+    color: var(--texto-suave);
+    text-align: center;
+}
+
+.buscador-select-estado.error {
+    color: var(--peligro);
+}
+
+.buscador-select-ayuda {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: var(--texto-suave);
+}
+
+.buscador-select-error {
+    margin: 5px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--peligro);
+}
+
+.buscador-select.invalido .buscador-select-input {
+    border-color: var(--peligro);
+    box-shadow: 0 0 0 3px rgba(192, 72, 63, .14);
+}
+
+/* Tarjeta resumen de vehículo + cálculo de saldo (Formulario de venta) */
+.resumen-vehiculo {
+    margin-top: 14px;
+    padding: 16px 18px;
+    background: var(--blanco);
+    border: 1px solid var(--celeste);
+    border-left: 4px solid var(--azul);
+    border-radius: var(--radio);
+}
+
+.resumen-vehiculo[hidden] {
+    display: none;
+}
+
+.resumen-vehiculo-titulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.resumen-vehiculo-titulo strong {
+    color: var(--marino);
+    font-size: 15px;
+}
+
+.resumen-vehiculo-precio {
+    font-weight: 700;
+    color: var(--azul);
+    font-size: 15px;
+}
+
+.resumen-vehiculo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px 14px;
+    font-size: 13px;
+}
+
+.resumen-vehiculo-dato span {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--texto-suave);
+}
+
+.resumen-vehiculo-dato strong {
+    color: var(--texto);
+    font-weight: 600;
+}
+
+.resumen-saldo {
+    margin: 14px 0 12px;
+    padding: 14px 16px;
+    background: var(--blanco);
+    border: 1px solid #c3e6cb;
+    border-radius: var(--radio-sm);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.resumen-saldo-item span {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--texto-suave);
+}
+
+.resumen-saldo-item strong {
+    font-size: 16px;
+    color: var(--marino);
+    font-variant-numeric: tabular-nums;
+}
+
+.resumen-saldo-item.destacado strong {
+    color: var(--azul);
+}
+
+.resumen-saldo-item.alerta strong {
+    color: var(--peligro);
+}
+
+@media (max-width: 640px) {
+    .buscador-select-lista {
+        max-height: 220px;
+    }
+    .buscador-select-opcion {
+        padding: 12px;
+    }
+    .resumen-saldo {
+        grid-template-columns: 1fr;
+    }
+}

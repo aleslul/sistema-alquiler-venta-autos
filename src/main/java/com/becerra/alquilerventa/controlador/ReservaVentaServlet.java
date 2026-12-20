@@ -1,7 +1,9 @@
 package com.becerra.alquilerventa.controlador;
 
 import com.becerra.alquilerventa.config.JPAUtil;
+import com.becerra.alquilerventa.dao.BuscadorDAO;
 import com.becerra.alquilerventa.dao.ReservaVentaDAO;
+import com.becerra.alquilerventa.dao.impl.BuscadorDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaVentaDAOImpl;
 import com.becerra.alquilerventa.modelo.ReservaVenta;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
@@ -10,6 +12,7 @@ import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
+import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -32,6 +35,7 @@ public class ReservaVentaServlet extends HttpServlet {
     private static final String VISTA_DETALLE = "/WEB-INF/views/reserva_venta/detalle.jsp";
 
     private final ReservaVentaDAO reservaVentaDAO = new ReservaVentaDAOImpl();
+    private final BuscadorDAO buscadorDAO = new BuscadorDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -154,42 +158,24 @@ public class ReservaVentaServlet extends HttpServlet {
     private void mostrarFormulario(HttpServletRequest request, HttpServletResponse response, ReservaVenta reserva, List<String> errores) throws ServletException, IOException {
         request.setAttribute("reserva", reserva);
         request.setAttribute("errores", errores);
+        request.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI);
 
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            List<Object[]> clientesRaw = em.createNativeQuery(
-                    "SELECT c.Cliente_ID, ISNULL(cn.Nombres + ' ' + cn.Apellidos, cj.Razon_Social) + ' · ' + p.Numero_Documento "
-                    + "FROM Cliente c INNER JOIN Persona p ON c.Cliente_ID = p.Persona_ID "
-                    + "LEFT JOIN Cliente_Natural cn ON c.Cliente_ID = cn.Cliente_ID "
-                    + "LEFT JOIN Cliente_Juridico cj ON c.Cliente_ID = cj.Cliente_ID "
-                    + "WHERE p.Estado_Usuario_ID = (SELECT Estado_Usuario_ID FROM Estado_Usuario WHERE Nombre = 'Activo') "
-                    + "ORDER BY 2").getResultList();
-            List<Object[]> clientes = new ArrayList<>(clientesRaw.size());
-            for (Object[] c : clientesRaw) {
-                int cid = ((Number) c[0]).intValue();
-                clientes.add(new Object[]{IdCodec.encode(IdCodec.ENTIDAD_CLIENTE, cid), c[1], cid});
-            }
-            request.setAttribute("clientes", clientes);
-
-            List<Object[]> vehiculosRaw = em.createNativeQuery(
-                    "SELECT v.Vehiculo_ID, v.Placa + ' - ' + m.Nombre + ' ' + mo.Nombre + ' (S/ ' + CAST(vv.Precio_Venta AS VARCHAR) + ')' "
-                    + "FROM Vehiculo v INNER JOIN Vehiculo_Venta vv ON v.Vehiculo_ID = vv.Vehiculo_ID "
-                    + "INNER JOIN Modelo mo ON v.Modelo_ID = mo.Modelo_ID INNER JOIN Marca m ON mo.Marca_ID = m.Marca_ID "
-                    + "INNER JOIN Estado_Vehiculo ev ON v.Estado_Vehiculo_ID = ev.Estado_Vehiculo_ID "
-                    + "WHERE v.Modalidad = 'Venta' AND ev.Nombre = 'Disponible' "
-                    + "ORDER BY m.Nombre, mo.Nombre").getResultList();
-            List<Object[]> vehiculos = new ArrayList<>(vehiculosRaw.size());
-            for (Object[] v : vehiculosRaw) {
-                int vid = ((Number) v[0]).intValue();
-                vehiculos.add(new Object[]{IdCodec.encode(IdCodec.ENTIDAD_VEHICULO, vid), v[1], vid});
-            }
-            request.setAttribute("vehiculos", vehiculos);
-
+            // Solo catálogos pequeños (sucursales y modalidades) en <select>
             request.setAttribute("sucursales", em.createNativeQuery(
                     "SELECT Sucursal_ID, Nombre FROM Sucursal WHERE Estado_Sucursal_ID = (SELECT Estado_Sucursal_ID FROM Estado_Sucursal WHERE Nombre = 'Activo') ORDER BY Nombre").getResultList());
 
             request.setAttribute("modalidades", em.createNativeQuery(
                     "SELECT Modalidad_Compra_ID, Nombre FROM Modalidad_Compra ORDER BY Nombre").getResultList());
+
+            // Repoblar chips si el formulario se vuelve a renderizar tras errores de validación
+            if (reserva.getClienteId() > 0) {
+                request.setAttribute("clienteInicial", buscadorDAO.obtenerClienteActivoPorId(reserva.getClienteId()));
+            }
+            if (reserva.getVehiculoId() > 0) {
+                request.setAttribute("vehiculoInicial", buscadorDAO.obtenerVehiculoVentaDisponiblePorId(reserva.getVehiculoId()));
+            }
         } catch (RuntimeException e) {
             request.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los datos para el registro de venta."));
         } finally {
@@ -204,13 +190,23 @@ public class ReservaVentaServlet extends HttpServlet {
         ReservaVenta rv = new ReservaVenta();
 
         try {
-            rv.setClienteId(IdCodec.decode(IdCodec.ENTIDAD_CLIENTE, texto(request, "clienteToken")));
+            int clienteId = IdCodec.decode(IdCodec.ENTIDAD_CLIENTE, texto(request, "clienteToken"));
+            if (buscadorDAO.obtenerClienteActivoPorId(clienteId) == null) {
+                errores.add("El cliente seleccionado no existe o ya no se encuentra activo.");
+            } else {
+                rv.setClienteId(clienteId);
+            }
         } catch (IdInvalidoException e) {
             errores.add("Seleccione un cliente válido.");
         }
 
         try {
-            rv.setVehiculoId(IdCodec.decode(IdCodec.ENTIDAD_VEHICULO, texto(request, "vehiculoToken")));
+            int vehiculoId = IdCodec.decode(IdCodec.ENTIDAD_VEHICULO, texto(request, "vehiculoToken"));
+            if (buscadorDAO.obtenerVehiculoVentaDisponiblePorId(vehiculoId) == null) {
+                errores.add("El vehículo seleccionado ya no está disponible para venta.");
+            } else {
+                rv.setVehiculoId(vehiculoId);
+            }
         } catch (IdInvalidoException e) {
             errores.add("Seleccione un vehículo válido.");
         }

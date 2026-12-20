@@ -12,11 +12,21 @@ public final class Permisos {
         String metodoNorm = metodo == null ? "GET" : metodo.trim().toUpperCase();
 
         if (rol.equalsIgnoreCase("Administrador")) {
-            return true;
+            // APIs de búsqueda: solo GET para trabajadores autorizados
+        if (ruta.equals("/api") || ruta.startsWith("/api/")) {
+            return "GET".equals(metodo);
+        }
+
+        return true;
         }
 
         if (rol.equalsIgnoreCase("Operador_Alquiler") || rol.equalsIgnoreCase("Asesor_Ventas")) {
             return permitidoTrabajador(metodoNorm, rutaNorm, accion);
+        }
+
+        // Rutas API: nunca permitidas para Cliente ni roles no autorizados
+        if (rutaNorm.equals("/api") || rutaNorm.startsWith("/api/")) {
+            return false;
         }
 
         // Cliente (Natural o Jurídico): solo inicio y catálogo público
@@ -41,6 +51,11 @@ public final class Permisos {
             return "GET".equals(metodo)
                     && ruta.equals("/sucursales")
                     && (accion == null || accion.equals("listar"));
+        }
+
+        // APIs de búsqueda: solo GET para trabajadores autorizados
+        if (ruta.equals("/api") || ruta.startsWith("/api/")) {
+            return "GET".equals(metodo);
         }
 
         return true;

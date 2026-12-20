@@ -5,9 +5,14 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Nueva Reserva de Alquiler</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/buscador-select.css">
 </head>
 <body>
 <div class="contenedor">
@@ -33,14 +38,19 @@
         <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
             <h3>1. Cliente y Fechas</h3>
             <div class="grid-2">
-                <div class="campo">
-                    <label>Cliente Titular</label>
-                    <select name="clienteToken" required>
-                        <option value="">-- Seleccione --</option>
-                        <c:forEach var="c" items="${clientes}">
-                            <option value="${c[0]}" ${clienteSeleccionadoId == c[2] ? 'selected' : ''}><c:out value="${c[1]}"/></option>
-                        </c:forEach>
-                    </select>
+                <div>
+                    <jsp:include page="/WEB-INF/views/componentes/buscador-select.jsp">
+                        <jsp:param name="id" value="buscadorClienteAlquiler" />
+                        <jsp:param name="name" value="clienteToken" />
+                        <jsp:param name="label" value="Cliente Titular" />
+                        <jsp:param name="endpoint" value="${ctx}/api/clientes" />
+                        <jsp:param name="placeholder" value="Buscar por DNI, RUC, nombres o razón social..." />
+                        <jsp:param name="required" value="true" />
+                        <jsp:param name="valorToken" value="${clienteInicial != null ? clienteInicial.id() : ''}" />
+                        <jsp:param name="valorTexto" value="${clienteInicial != null ? clienteInicial.texto() : ''}" />
+                        <jsp:param name="valorDetalle" value="${clienteInicial != null ? clienteInicial.detalle() : ''}" />
+                        <jsp:param name="ayuda" value="Solo clientes activos (escribe al menos 2 caracteres)." />
+                    </jsp:include>
                 </div>
                 <div class="campo"></div>
             </div>
@@ -264,5 +274,6 @@
     </script>
     </c:if>
 </div>
+<script src="${ctx}/assets/js/buscador-select.js"></script>
 </body>
 </html>

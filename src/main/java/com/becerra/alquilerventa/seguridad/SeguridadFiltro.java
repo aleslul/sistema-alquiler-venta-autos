@@ -95,7 +95,11 @@ public class SeguridadFiltro implements Filter {
         req.setAttribute("usuarioActual", usuario);
 
         if (!Permisos.permitido(usuario.getRol(), req.getMethod(), ruta, req.getParameter("accion"))) {
-            res.sendError(HttpServletResponse.SC_FORBIDDEN);
+            if (esApi(ruta)) {
+                responderErrorJson(res, HttpServletResponse.SC_FORBIDDEN, "No tiene permisos para acceder a este recurso.");
+            } else {
+                res.sendError(HttpServletResponse.SC_FORBIDDEN);
+            }
             return;
         }
 
@@ -122,7 +126,24 @@ public class SeguridadFiltro implements Filter {
         return false;
     }
 
+    private boolean esApi(String ruta) {
+        return ruta.equals("/api") || ruta.startsWith("/api/");
+    }
+
+    private void responderErrorJson(HttpServletResponse res, int status, String mensaje) throws IOException {
+        res.setStatus(status);
+        res.setContentType("application/json; charset=UTF-8");
+        res.setCharacterEncoding("UTF-8");
+        res.setHeader("Cache-Control", "no-store");
+        String escapado = mensaje.replace("\\", "\\\\").replace("\"", "\\\"");
+        res.getWriter().write("{\"error\":\"" + escapado + "\"}");
+    }
+
     private void noAutenticado(HttpServletRequest req, HttpServletResponse res, String ruta, String motivo) throws IOException {
+        if (esApi(ruta)) {
+            responderErrorJson(res, HttpServletResponse.SC_UNAUTHORIZED, "Sesión no válida o expirada (" + motivo + ").");
+            return;
+        }
         res.sendRedirect(req.getContextPath() + "/login?motivo=" + motivo);
     }
 }

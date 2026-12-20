@@ -1,6 +1,8 @@
 package com.becerra.alquilerventa.controlador;
 
+import com.becerra.alquilerventa.dao.BuscadorDAO;
 import com.becerra.alquilerventa.dao.ReservaAlquilerDAO;
+import com.becerra.alquilerventa.dao.impl.BuscadorDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaAlquilerDAOImpl;
 import com.becerra.alquilerventa.modelo.ReservaAlquiler;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
@@ -32,6 +34,7 @@ public class ReservaAlquilerServlet extends HttpServlet {
     private static final Pattern NOMBRE = Pattern.compile("[\\p{L} ]+");
 
     private final ReservaAlquilerDAO dao = new ReservaAlquilerDAOImpl();
+    private final BuscadorDAO buscadorDAO = new BuscadorDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -150,13 +153,13 @@ public class ReservaAlquilerServlet extends HttpServlet {
         }
 
         try {
-            List<Object[]> clientesRaw = dao.listarClientes();
-            List<Object[]> clientesConToken = new ArrayList<>(clientesRaw.size());
-            for (Object[] c : clientesRaw) {
-                int cid = ((Number) c[0]).intValue();
-                clientesConToken.add(new Object[]{IdCodec.encode(IdCodec.ENTIDAD_CLIENTE, cid), c[1], cid});
+            if (clienteSeleccionadoId > 0) {
+                BuscadorDAO.ClienteOpcion cli = buscadorDAO.obtenerClienteActivoPorId(clienteSeleccionadoId);
+                request.setAttribute("clienteInicial", cli);
+                if (cli != null) {
+                    request.setAttribute("clienteTokenActual", cli.id());
+                }
             }
-            request.setAttribute("clientes", clientesConToken);
             request.setAttribute("sucursales", dao.listarSucursales());
             request.setAttribute("seguros", dao.listarSeguros());
 
@@ -301,7 +304,12 @@ public class ReservaAlquilerServlet extends HttpServlet {
             return 0;
         }
         try {
-            return IdCodec.decode(IdCodec.ENTIDAD_CLIENTE, token);
+            int clienteId = IdCodec.decode(IdCodec.ENTIDAD_CLIENTE, token);
+            if (buscadorDAO.obtenerClienteActivoPorId(clienteId) == null) {
+                errores.add("El cliente seleccionado no existe o se encuentra inactivo.");
+                return 0;
+            }
+            return clienteId;
         } catch (IdInvalidoException e) {
             errores.add("El cliente seleccionado no es válido.");
             return 0;
