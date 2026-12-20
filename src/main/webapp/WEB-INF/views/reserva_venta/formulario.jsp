@@ -31,26 +31,27 @@
     </c:if>
 
     <form class="formulario" method="post" action="${ctx}/reservas-venta">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
 
         <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
             <h3>Datos del Cliente y Vehículo</h3>
             <div class="campo">
-                <label for="clienteId">Cliente (Natural o Jurídico)</label>
-                <select id="clienteId" name="clienteId" required>
+                <label for="clienteToken">Cliente (Natural o Jurídico)</label>
+                <select id="clienteToken" name="clienteToken" required>
                     <option value="">-- Seleccione el Cliente Comprador --</option>
                     <c:forEach var="c" items="${clientes}">
-                        <option value="${c[0]}" ${c[0] == reserva.clienteId ? 'selected' : ''}>[ID: ${c[0]}] <c:out value="${c[1]}" /></option>
+                        <option value="${c[0]}" ${c[2] == reserva.clienteId ? 'selected' : ''}><c:out value="${c[1]}" /></option>
                     </c:forEach>
                 </select>
             </div>
 
             <div class="campo">
-                <label for="vehiculoId">Vehículo Disponible (Catálogo de Venta)</label>
-                <select id="vehiculoId" name="vehiculoId" required>
+                <label for="vehiculoToken">Vehículo Disponible (Catálogo de Venta)</label>
+                <select id="vehiculoToken" name="vehiculoToken" required>
                     <option value="">-- Seleccione un Vehículo para Separar --</option>
                     <c:forEach var="v" items="${vehiculos}">
-                        <option value="${v[0]}" ${v[0] == reserva.vehiculoId ? 'selected' : ''}><c:out value="${v[1]}" /></option>
+                        <option value="${v[0]}" ${v[2] == reserva.vehiculoId ? 'selected' : ''}><c:out value="${v[1]}" /></option>
                     </c:forEach>
                 </select>
             </div>

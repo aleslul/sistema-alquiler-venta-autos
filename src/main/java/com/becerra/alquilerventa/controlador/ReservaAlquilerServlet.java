@@ -4,13 +4,16 @@ import com.becerra.alquilerventa.dao.ReservaAlquilerDAO;
 import com.becerra.alquilerventa.dao.impl.ReservaAlquilerDAOImpl;
 import com.becerra.alquilerventa.modelo.ReservaAlquiler;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
+import com.becerra.alquilerventa.util.CodigoFormato;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
+import com.becerra.alquilerventa.util.IdCodec;
+import com.becerra.alquilerventa.util.IdInvalidoException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
-
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -18,7 +21,7 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Pattern;
 
-@WebServlet("/reservas-alquiler")
+@WebServlet(urlPatterns = {"/reservas-alquiler", "/reservas-alquiler/*"})
 public class ReservaAlquilerServlet extends HttpServlet {
 
     private static final String VISTA_LISTAR = "/WEB-INF/views/reserva_alquiler/listar.jsp";
@@ -33,65 +36,95 @@ public class ReservaAlquilerServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
-        String accion = request.getParameter("accion");
-        if (accion == null) accion = "listar";
+        String path = request.getPathInfo();
 
-        switch (accion) {
-            case "nuevo" -> mostrarFormulario(request, response, null, false);
-            case "disponibilidad" -> {
+        if (path == null || path.equals("/")) {
+            listar(request, response);
+            return;
+        }
+
+        if (path.equals("/nuevo") || path.equals("/nuevo/")) {
+            if ("1".equals(request.getParameter("consultar"))) {
                 List<String> errores = new ArrayList<>();
-                boolean ok = validarPeriodo(request, errores);
-                mostrarFormulario(request, response, errores, ok);
+                int clienteId = decodificarClienteOpcional(request, errores);
+                boolean ok = validarPeriodo(request, clienteId, errores);
+                mostrarFormulario(request, response, errores, ok, clienteId, Collections.emptySet(), Collections.emptyMap());
+            } else {
+                mostrarFormulario(request, response, null, false, 0, Collections.emptySet(), Collections.emptyMap());
             }
-            case "ver" -> ver(request, response);
-            default -> listar(request, response);
+            return;
+        }
+
+        String limpio = path.startsWith("/") ? path.substring(1) : path;
+        if (limpio.endsWith("/")) {
+            limpio = limpio.substring(0, limpio.length() - 1);
+        }
+        if (!limpio.contains("/")) {
+            ver(request, response, limpio);
+            return;
+        }
+
+        response.sendError(HttpServletResponse.SC_NOT_FOUND);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
+        String accion = request.getParameter("accion");
+
+        if ("guardar".equals(accion)) {
+            guardar(request, response);
+        } else if ("cancelar".equals(accion)) {
+            cancelar(request, response);
+        } else {
+            response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
         }
     }
 
-   @Override
-        protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-            request.setCharacterEncoding("UTF-8");
-            String accion = request.getParameter("accion");
-
-            if ("guardar".equals(accion)) {
-                guardar(request, response);
-            } else if ("cancelar".equals(accion)) {
-                cancelar(request, response);
-            } else {
-                response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
-            }
+    private void cancelar(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        int reservaId;
+        try {
+            reservaId = IdCodec.decode(IdCodec.ENTIDAD_RESERVA_ALQUILER, texto(request, "token"));
+        } catch (IdInvalidoException e) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
         }
 
-        private void cancelar(HttpServletRequest request, HttpServletResponse response) throws IOException {
-            try {
-                int reservaId = Integer.parseInt(request.getParameter("id"));
-                UsuarioSesion usuarioActual = (UsuarioSesion) request.getAttribute("usuarioActual");
-                dao.cancelarReserva(reservaId, usuarioActual.getId());
-                request.getSession().setAttribute("mensaje", "Reserva de alquiler #" + reservaId + " cancelada. Los vehículos han sido liberados en el inventario.");
-            } catch (Exception e) {
-                request.getSession().setAttribute("error", "Error al cancelar la reserva: " + mensajeRaiz(e));
-            }
-            response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
+        try {
+            UsuarioSesion usuarioActual = (UsuarioSesion) request.getAttribute("usuarioActual");
+            dao.cancelarReserva(reservaId, usuarioActual.getId());
+            String codigo = CodigoFormato.reservaAlquiler(reservaId, LocalDateTime.now());
+            FlashUtil.guardarMensaje(request, "Reserva de alquiler " + codigo + " cancelada. Los vehículos han sido liberados en el inventario.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se pudo cancelar la reserva de alquiler."));
         }
+        response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
+    }
 
     private void listar(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
         try {
             request.setAttribute("reservas", dao.listar());
         } catch (RuntimeException e) {
-            request.setAttribute("error", "No se pudo cargar las reservas: " + mensajeRaiz(e));
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudo cargar las reservas de alquiler."));
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
     }
 
-    private void ver(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        moverMensajeFlash(request);
+    private void ver(HttpServletRequest request, HttpServletResponse response, String token) throws ServletException, IOException {
+        FlashUtil.mover(request);
+        int id;
         try {
-            int id = Integer.parseInt(request.getParameter("id"));
+            id = IdCodec.decode(IdCodec.ENTIDAD_RESERVA_ALQUILER, token);
+        } catch (IdInvalidoException e) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        try {
             ReservaAlquiler ra = dao.obtener(id);
             if (ra == null) {
-                request.getSession().setAttribute("error", "La reserva no existe.");
-                response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
             request.setAttribute("reserva", ra);
@@ -100,18 +133,30 @@ public class ReservaAlquilerServlet extends HttpServlet {
             request.setAttribute("seguro", dao.detalleSeguro(id));
             request.setAttribute("transacciones", dao.detalleTransacciones(id));
             request.getRequestDispatcher(VISTA_DETALLE).forward(request, response);
-        } catch (NumberFormatException e) {
-            request.getSession().setAttribute("error", "ID de reserva no válido.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se pudo cargar el detalle de la reserva."));
             response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
         }
     }
 
-
     private void mostrarFormulario(HttpServletRequest request, HttpServletResponse response,
-                                   List<String> errores, boolean buscar) throws ServletException, IOException {
+                                   List<String> errores, boolean buscar, int clienteSeleccionadoId,
+                                   Set<Integer> seleccionados, Map<Integer, Map<String, String>> conductores)
+            throws ServletException, IOException {
         request.setAttribute("errores", errores);
+        request.setAttribute("clienteSeleccionadoId", clienteSeleccionadoId);
+        if (clienteSeleccionadoId > 0) {
+            request.setAttribute("clienteTokenActual", IdCodec.encode(IdCodec.ENTIDAD_CLIENTE, clienteSeleccionadoId));
+        }
+
         try {
-            request.setAttribute("clientes", dao.listarClientes());
+            List<Object[]> clientesRaw = dao.listarClientes();
+            List<Object[]> clientesConToken = new ArrayList<>(clientesRaw.size());
+            for (Object[] c : clientesRaw) {
+                int cid = ((Number) c[0]).intValue();
+                clientesConToken.add(new Object[]{IdCodec.encode(IdCodec.ENTIDAD_CLIENTE, cid), c[1], cid});
+            }
+            request.setAttribute("clientes", clientesConToken);
             request.setAttribute("sucursales", dao.listarSucursales());
             request.setAttribute("seguros", dao.listarSeguros());
 
@@ -122,75 +167,89 @@ public class ReservaAlquilerServlet extends HttpServlet {
                 request.setAttribute("vehiculos", dao.vehiculosDisponibles(suc, rec, dev));
                 request.setAttribute("accesorios", dao.accesoriosDisponibles(suc, rec, dev));
                 request.setAttribute("buscado", true);
-
-                Set<Integer> seleccionados = new HashSet<>();
-                String[] marcados = request.getParameterValues("vehiculoId");
-                if (marcados != null) {
-                    for (String s : marcados) {
-                        try { seleccionados.add(Integer.parseInt(s)); } catch (NumberFormatException ignorar) { }
-                    }
-                }
                 request.setAttribute("seleccionados", seleccionados);
+                request.setAttribute("conductores", conductores);
             }
         } catch (RuntimeException e) {
-            request.setAttribute("error", "No se pudieron cargar los datos: " + mensajeRaiz(e));
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los datos para la reserva."));
         }
         request.getRequestDispatcher(VISTA_FORMULARIO).forward(request, response);
     }
 
-
     private void guardar(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         List<String> errores = new ArrayList<>();
+        int clienteId = decodificarClienteOpcional(request, errores);
 
-        if (!validarPeriodo(request, errores)) {
-            mostrarFormulario(request, response, errores, false);
+        if (!validarPeriodo(request, clienteId, errores)) {
+            mostrarFormulario(request, response, errores, false, clienteId, Collections.emptySet(), Collections.emptyMap());
             return;
         }
 
         LocalDateTime recogida = fecha(request, "fechaRecogida");
         LocalDateTime devolucion = fecha(request, "fechaDevolucion");
 
-        Set<Integer> vehiculoIds = new LinkedHashSet<>();
-        String[] marcados = request.getParameterValues("vehiculoId");
+        Map<Integer, String> vehiculosTokens = new LinkedHashMap<>();
+        String[] marcados = request.getParameterValues("vehiculoToken");
         if (marcados != null) {
-            for (String s : marcados) {
-                try { vehiculoIds.add(Integer.parseInt(s)); } catch (NumberFormatException ignorar) { }
+            for (String tok : marcados) {
+                try {
+                    int vid = IdCodec.decode(IdCodec.ENTIDAD_VEHICULO, tok);
+                    vehiculosTokens.put(vid, tok);
+                } catch (IdInvalidoException e) {
+                    errores.add("Uno de los vehículos seleccionados no es válido.");
+                }
             }
         }
-        if (vehiculoIds.isEmpty()) errores.add("Seleccione al menos un vehículo.");
+        if (vehiculosTokens.isEmpty()) {
+            errores.add("Seleccione al menos un vehículo.");
+        }
 
+        Map<Integer, Map<String, String>> conductores = new HashMap<>();
         StringBuilder jsonVeh = new StringBuilder("[");
         boolean primero = true;
-        for (int id : vehiculoIds) {
-            String nombres = texto(request, "nombres_" + id);
-            String apellidos = texto(request, "apellidos_" + id);
-            String licencia = texto(request, "licencia_" + id).toUpperCase();
-            String vencTxt = texto(request, "venc_" + id);
+        int indice = 0;
 
+        for (Map.Entry<Integer, String> entry : vehiculosTokens.entrySet()) {
+            indice++;
+            int id = entry.getKey();
+            String tok = entry.getValue();
+            String nombres = texto(request, "nombres_" + tok);
+            String apellidos = texto(request, "apellidos_" + tok);
+            String licencia = texto(request, "licencia_" + tok).toUpperCase();
+            String vencTxt = texto(request, "venc_" + tok);
+
+            Map<String, String> datosCond = new HashMap<>();
+            datosCond.put("nombres", nombres);
+            datosCond.put("apellidos", apellidos);
+            datosCond.put("licencia", licencia);
+            datosCond.put("venc", vencTxt);
+            conductores.put(id, datosCond);
+
+            String etiqueta = "Vehículo #" + indice;
             if (nombres.isEmpty() || !NOMBRE.matcher(nombres).matches())
-                errores.add("Vehículo #" + id + ": ingrese los nombres del conductor (solo letras).");
+                errores.add(etiqueta + ": ingrese los nombres del conductor (solo letras).");
             if (apellidos.isEmpty() || !NOMBRE.matcher(apellidos).matches())
-                errores.add("Vehículo #" + id + ": ingrese los apellidos del conductor (solo letras).");
+                errores.add(etiqueta + ": ingrese los apellidos del conductor (solo letras).");
             if (!LICENCIA.matcher(licencia).matches())
-                errores.add("Vehículo #" + id + ": la licencia debe tener 8 o 9 caracteres alfanuméricos.");
+                errores.add(etiqueta + ": la licencia debe tener 8 o 9 caracteres alfanuméricos.");
 
             LocalDate venc = null;
             try {
                 venc = LocalDate.parse(vencTxt);
                 if (venc.isBefore(devolucion.toLocalDate()))
-                    errores.add("Vehículo #" + id + ": la licencia vence antes de la devolución prevista.");
+                    errores.add(etiqueta + ": la licencia vence antes de la devolución prevista.");
             } catch (DateTimeParseException e) {
-                errores.add("Vehículo #" + id + ": fecha de vencimiento de licencia inválida.");
+                errores.add(etiqueta + ": fecha de vencimiento de licencia inválida.");
             }
 
             if (!primero) jsonVeh.append(',');
             primero = false;
             jsonVeh.append("{\"vehiculoId\":").append(id)
-                   .append(",\"nombres\":\"").append(esc(nombres))
-                   .append("\",\"apellidos\":\"").append(esc(apellidos))
-                   .append("\",\"licencia\":\"").append(esc(licencia))
-                   .append("\",\"vencimiento\":\"").append(venc == null ? "" : venc.toString())
-                   .append("\"}");
+                    .append(",\"nombres\":\"").append(esc(nombres))
+                    .append("\",\"apellidos\":\"").append(esc(apellidos))
+                    .append("\",\"licencia\":\"").append(esc(licencia))
+                    .append("\",\"vencimiento\":\"").append(venc == null ? "" : venc.toString())
+                    .append("\"}");
         }
         jsonVeh.append(']');
 
@@ -212,12 +271,12 @@ public class ReservaAlquilerServlet extends HttpServlet {
         jsonAcc.append(']');
 
         if (!errores.isEmpty()) {
-            mostrarFormulario(request, response, errores, true);
+            mostrarFormulario(request, response, errores, true, clienteId, vehiculosTokens.keySet(), conductores);
             return;
         }
 
         ReservaAlquiler ra = new ReservaAlquiler();
-        ra.setClienteId(entero(request, "clienteId"));
+        ra.setClienteId(clienteId);
         ra.setSucursalRecogidaId(entero(request, "sucursalRecogidaId"));
         ra.setSucursalDevolucionId(entero(request, "sucursalDevolucionId"));
         ra.setFechaHoraRecogida(recogida);
@@ -227,18 +286,31 @@ public class ReservaAlquilerServlet extends HttpServlet {
             UsuarioSesion usuario = (UsuarioSesion) request.getAttribute("usuarioActual");
             int id = dao.registrar(ra, jsonVeh.toString(), jsonAcc.toString(),
                     entero(request, "seguroId"), usuario.getId());
-            request.getSession().setAttribute("mensaje", "Reserva de alquiler #" + id + " registrada y cobrada correctamente.");
-            response.sendRedirect(request.getContextPath() + "/reservas-alquiler?accion=ver&id=" + id);
+            String codigo = CodigoFormato.reservaAlquiler(id, LocalDateTime.now());
+            FlashUtil.guardarMensaje(request, "Reserva de alquiler " + codigo + " registrada y cobrada correctamente.");
+            response.sendRedirect(request.getContextPath() + "/reservas-alquiler/" + IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, id));
         } catch (RuntimeException e) {
-            errores.add(mensajeRaiz(e));
-            mostrarFormulario(request, response, errores, true);
+            errores.add(ErroresUtil.manejar(e, "No se pudo registrar la reserva de alquiler. Verifique la disponibilidad e intente nuevamente."));
+            mostrarFormulario(request, response, errores, true, clienteId, vehiculosTokens.keySet(), conductores);
         }
     }
 
+    private int decodificarClienteOpcional(HttpServletRequest rq, List<String> errores) {
+        String token = texto(rq, "clienteToken");
+        if (token.isEmpty()) {
+            return 0;
+        }
+        try {
+            return IdCodec.decode(IdCodec.ENTIDAD_CLIENTE, token);
+        } catch (IdInvalidoException e) {
+            errores.add("El cliente seleccionado no es válido.");
+            return 0;
+        }
+    }
 
-    private boolean validarPeriodo(HttpServletRequest rq, List<String> errores) {
+    private boolean validarPeriodo(HttpServletRequest rq, int clienteId, List<String> errores) {
         int antes = errores.size();
-        if (entero(rq, "clienteId") <= 0) errores.add("Seleccione el cliente.");
+        if (clienteId <= 0) errores.add("Seleccione el cliente.");
         if (entero(rq, "sucursalRecogidaId") <= 0) errores.add("Seleccione la sucursal de recogida.");
         if (entero(rq, "sucursalDevolucionId") <= 0) errores.add("Seleccione la sucursal de devolución.");
 
@@ -284,23 +356,5 @@ public class ReservaAlquilerServlet extends HttpServlet {
             }
         }
         return sb.toString();
-    }
-
-    private String mensajeRaiz(Throwable e) {
-        Throwable t = e;
-        while (t.getCause() != null) t = t.getCause();
-        return t.getMessage() != null ? t.getMessage() : t.toString();
-    }
-
-    private void moverMensajeFlash(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) return;
-        for (String tipo : new String[]{"mensaje", "error"}) {
-            Object valor = session.getAttribute(tipo);
-            if (valor != null) {
-                request.setAttribute(tipo, valor);
-                session.removeAttribute(tipo);
-            }
-        }
     }
 }

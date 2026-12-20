@@ -1,6 +1,7 @@
 package com.becerra.alquilerventa.seguridad;
 
 import com.becerra.alquilerventa.dao.impl.TokenSesionDAO;
+import com.becerra.alquilerventa.util.CsrfUtil;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.Filter;
@@ -12,9 +13,25 @@ import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 
 @WebFilter("/*")
 public class SeguridadFiltro implements Filter {
+
+    private static final System.Logger LOGGER = System.getLogger(SeguridadFiltro.class.getName());
+
+    /**
+     * Prefijos protegidos con validación CSRF en solicitudes POST.
+     * Configurable para que los módulos de otros compañeros puedan añadirse
+     * progresivamente sin romper sus formularios actuales.
+     */
+    private static final List<String> PREFIJOS_CSRF = List.of(
+            "/login",
+            "/personas",
+            "/reservas-alquiler",
+            "/reservas-venta"
+    );
+
     private final TokenSesionDAO tokenDAO = new TokenSesionDAO();
 
     @Override
@@ -22,8 +39,28 @@ public class SeguridadFiltro implements Filter {
         HttpServletRequest req = (HttpServletRequest) rq;
         HttpServletResponse res = (HttpServletResponse) rs;
         String ruta = req.getRequestURI().substring(req.getContextPath().length());
-        
-        if (ruta.isEmpty()) ruta = "/";
+
+        if (ruta.isEmpty()) {
+            ruta = "/";
+        }
+
+        if (esRecursoEstatico(ruta)) {
+            chain.doFilter(rq, rs);
+            return;
+        }
+
+        // Exponer token CSRF por sesión para las vistas JSP (incluido /login)
+        CsrfUtil.obtenerOCrear(req);
+
+        // Validar CSRF en todo POST perteneciente a los prefijos configurados
+        if ("POST".equalsIgnoreCase(req.getMethod()) && requiereCsrf(ruta)) {
+            if (!CsrfUtil.esValido(req)) {
+                LOGGER.log(System.Logger.Level.WARNING, "Solicitud POST bloqueada por CSRF inválido en ruta: {0}", ruta);
+                req.setAttribute("errorDetalle", "Tu sesión de formulario expiró o el token de seguridad no es válido. Vuelve atrás, recarga la página e inténtalo nuevamente.");
+                res.sendError(HttpServletResponse.SC_FORBIDDEN, "Token CSRF inválido o ausente.");
+                return;
+            }
+        }
 
         if (esPublica(ruta)) {
             chain.doFilter(rq, rs);
@@ -64,13 +101,25 @@ public class SeguridadFiltro implements Filter {
 
         res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         res.setHeader("Pragma", "no-cache");
-        
+
         chain.doFilter(rq, rs);
     }
 
+    private boolean esRecursoEstatico(String ruta) {
+        return ruta.startsWith("/assets/") || ruta.equals("/favicon.ico");
+    }
+
     private boolean esPublica(String ruta) {
-        return ruta.equals("/login") || ruta.equals("/logout") || 
-               ruta.startsWith("/assets/") || ruta.equals("/favicon.ico");
+        return ruta.equals("/login") || ruta.equals("/logout");
+    }
+
+    private boolean requiereCsrf(String ruta) {
+        for (String prefijo : PREFIJOS_CSRF) {
+            if (ruta.equals(prefijo) || ruta.startsWith(prefijo + "/")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void noAutenticado(HttpServletRequest req, HttpServletResponse res, String ruta, String motivo) throws IOException {

@@ -23,7 +23,9 @@
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
-            <a class="btn" href="${ctx}/personas?accion=nuevo">+ Nueva Persona</a>
+            <c:if test="${usuarioActual.admin}">
+                <a class="btn" href="${ctx}/personas/nuevo">+ Nueva Persona</a>
+            </c:if>
         </div>
     </div>
 
@@ -66,17 +68,17 @@
         <table class="tabla" id="tablaPersonas">
             <thead>
                 <tr>
-                    <th>ID</th>
+                    <th>#</th>
                     <th>Tipo</th>
                     <th>Nombre / Razón social</th>
                     <th>Documento</th>
                     <th>Contacto</th>
                     <th>Estado</th>
-                    <th>Acciones</th>
+                    <c:if test="${usuarioActual.admin}"><th>Acciones</th></c:if>
                 </tr>
             </thead>
             <tbody>
-                <c:forEach var="p" items="${personas}">
+                <c:forEach var="p" items="${personas}" varStatus="st">
                     <c:choose>
                         <c:when test="${p.codigoTipo == 'TRABAJADOR'}"><c:set var="grupo" value="TRABAJADOR" /><c:set var="claseTipo" value="tipo-trabajador" /></c:when>
                         <c:when test="${p.codigoTipo == 'CLIENTE_NATURAL'}"><c:set var="grupo" value="CLIENTE" /><c:set var="claseTipo" value="tipo-natural" /></c:when>
@@ -86,7 +88,7 @@
                     <tr data-grupo="${grupo}"
                         data-tipo="${p.codigoTipo}"
                         data-texto="${fn:escapeXml(fn:toLowerCase(p.nombreCompleto))} ${fn:escapeXml(fn:toLowerCase(p.numeroDocumento))} ${fn:escapeXml(fn:toLowerCase(p.correo))} ${fn:escapeXml(fn:toLowerCase(p.codigoTipo == 'TRABAJADOR' ? p.codigoEmpleado : ''))}">
-                        <td class="celda-id">${p.personaId}</td>
+                        <td class="celda-id">${st.index + 1}</td>
                         <td><span class="tipo ${claseTipo}"><c:out value="${p.tipoRegistro}" /></span></td>
                         <td>
                             <span class="celda-principal"><c:out value="${p.nombreCompleto}" /></span>
@@ -105,16 +107,19 @@
                             </c:if>
                         </td>
                         <td><span class="badge ${p.estadoUsuario == 'Activo' ? 'badge-activo' : 'badge-inactivo'}"><c:out value="${p.estadoUsuario}" /></span></td>
-                        <td>
-                            <div class="acciones">
-                                <a class="btn btn-sm btn-secundario" href="${ctx}/personas?accion=editar&id=${p.personaId}">Editar</a>
-                                <form method="post" action="${ctx}/personas" onsubmit="return confirm('¿Eliminar a la persona con ID ${p.personaId}?');">
-                                    <input type="hidden" name="accion" value="eliminar">
-                                    <input type="hidden" name="id" value="${p.personaId}">
-                                    <button type="submit" class="btn btn-sm btn-peligro">Eliminar</button>
-                                </form>
-                            </div>
-                        </td>
+                        <c:if test="${usuarioActual.admin}">
+                            <td>
+                                <div class="acciones">
+                                    <a class="btn btn-sm btn-secundario" href="${ctx}/personas/${p.token}/editar">Editar</a>
+                                    <form method="post" action="${ctx}/personas" onsubmit="return confirm('¿Eliminar el registro seleccionado?');">
+                                        <input type="hidden" name="csrfToken" value="${csrfToken}">
+                                        <input type="hidden" name="accion" value="eliminar">
+                                        <input type="hidden" name="token" value="${p.token}">
+                                        <button type="submit" class="btn btn-sm btn-peligro">Eliminar</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </c:if>
                     </tr>
                 </c:forEach>
 

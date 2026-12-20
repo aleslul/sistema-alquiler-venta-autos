@@ -5,7 +5,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Detalle de Reserva #${reserva.reservaId}</title>
+    <title>Detalle de Reserva <c:out value="${reserva.codigoFormateado}"/></title>
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
 </head>
@@ -13,7 +13,7 @@
 <div class="contenedor">
     <div class="encabezado">
         <div>
-            <h1>Detalle de Reserva #${reserva.reservaId}</h1>
+            <h1>Detalle de Reserva <c:out value="${reserva.codigoFormateado}"/></h1>
             <p class="subtitulo">Información completa de alquiler y pagos</p>
         </div>
         <div class="acciones">

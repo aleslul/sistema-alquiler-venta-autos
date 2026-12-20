@@ -47,6 +47,8 @@ public class Persona implements Serializable {
     private String tipoRegistro;
     @Transient
     private String nombreCompleto;
+    @Transient
+    private String token;
 
     public Persona() {}
 
@@ -85,4 +87,6 @@ public class Persona implements Serializable {
     public void setTipoRegistro(String tipoRegistro) { this.tipoRegistro = tipoRegistro; }
     public String getNombreCompleto() { return nombreCompleto; }
     public void setNombreCompleto(String nombreCompleto) { this.nombreCompleto = nombreCompleto; }
+    public String getToken() { return token; }
+    public void setToken(String token) { this.token = token; }
 }

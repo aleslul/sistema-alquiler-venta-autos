@@ -4,6 +4,8 @@ import com.becerra.alquilerventa.seguridad.AutenticacionServicio;
 import com.becerra.alquilerventa.seguridad.AutenticacionServicio.AutenticacionException;
 import com.becerra.alquilerventa.seguridad.CookieUtil;
 import com.becerra.alquilerventa.seguridad.JwtUtil;
+import com.becerra.alquilerventa.util.CsrfUtil;
+import com.becerra.alquilerventa.util.ErroresUtil;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -52,10 +54,15 @@ public class LoginServlet extends HttpServlet {
             );
             
             CookieUtil.guardar(req, res, tg.token(), JwtUtil.getMinutos() * 60);
+            CsrfUtil.rotar(req);
             res.sendRedirect(req.getContextPath() + "/index.jsp");
             
         } catch (AutenticacionException e) {
             req.setAttribute("error", e.getMessage());
+            req.setAttribute("correo", correo);
+            req.getRequestDispatcher(VISTA).forward(req, res);
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudo iniciar sesión en este momento. Intente nuevamente."));
             req.setAttribute("correo", correo);
             req.getRequestDispatcher(VISTA).forward(req, res);
         }

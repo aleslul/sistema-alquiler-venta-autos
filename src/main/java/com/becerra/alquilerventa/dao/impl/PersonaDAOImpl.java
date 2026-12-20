@@ -3,6 +3,7 @@ package com.becerra.alquilerventa.dao.impl;
 import com.becerra.alquilerventa.config.JPAUtil;
 import com.becerra.alquilerventa.dao.PersonaDAO;
 import com.becerra.alquilerventa.modelo.*;
+import com.becerra.alquilerventa.util.IdCodec;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.ParameterMode;
@@ -48,6 +49,7 @@ public class PersonaDAOImpl implements PersonaDAO {
                 p.setPasswordHash(str(r[8]));
                 p.setTipoRegistro(tipoReg);
                 p.setNombreCompleto(str(r[11]));
+                p.setToken(IdCodec.encode(IdCodec.ENTIDAD_PERSONA, p.getPersonaId()));
                 lista.add(p);
             }
             return lista;
@@ -106,6 +108,7 @@ public class PersonaDAOImpl implements PersonaDAO {
             p.setDireccion(str(r[5]));
             p.setEstadoUsuario(str(r[6]));
             p.setPasswordHash(str(r[7]));
+            p.setToken(IdCodec.encode(IdCodec.ENTIDAD_PERSONA, p.getPersonaId()));
             return p;
         } finally {
             em.close();

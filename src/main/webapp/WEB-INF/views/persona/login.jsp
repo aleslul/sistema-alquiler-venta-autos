@@ -1,4 +1,4 @@
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" session="false" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <!DOCTYPE html>
@@ -32,6 +32,7 @@
         </c:if>
 
         <form method="post" action="${ctx}/login" autocomplete="off">
+            <input type="hidden" name="csrfToken" value="${csrfToken}">
             <label for="correo">Correo Electrónico</label>
             <input type="email" id="correo" name="correo" maxlength="100" value="<c:out value='${correo}'/>" required autofocus>
             

@@ -18,7 +18,7 @@
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
-            <a class="btn" href="${ctx}/reservas-alquiler?accion=nuevo">+ Nueva Reserva</a>
+            <a class="btn" href="${ctx}/reservas-alquiler/nuevo">+ Nueva Reserva</a>
         </div>
     </div>
 
@@ -43,7 +43,7 @@
             <tbody>
                 <c:forEach var="r" items="${reservas}">
                     <tr>
-                        <td class="celda-id">#${r.reservaId}</td>
+                        <td class="celda-id"><c:out value="${r.codigoFormateado}"/></td>
                         <td><span class="celda-principal"><c:out value="${r.nombreCliente}"/></span></td>
                         <td>${r.recogidaTexto}</td>
                         <td>${r.devPrevistaTexto}</td>
@@ -53,12 +53,13 @@
                         <td><span class="badge ${r.nombreEstado == 'Confirmada' ? 'badge-activo' : (r.nombreEstado == 'Finalizada' ? 'tipo-juridico' : 'badge-inactivo')}"><c:out value="${r.nombreEstado}"/></span></td>
                         <td>
                             <div class="acciones" style="display: flex; gap: 8px;">
-                                <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-alquiler?accion=ver&id=${r.reservaId}">Detalle</a>
+                                <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-alquiler/${r.token}">Detalle</a>
                                 
                                 <c:if test="${r.nombreEstado == 'Confirmada'}">
                                     <form method="post" action="${ctx}/reservas-alquiler" onsubmit="return confirm('¿Cancelar esta reserva de alquiler? Los vehículos volverán al estado Disponible.');" style="margin:0;">
+                                        <input type="hidden" name="csrfToken" value="${csrfToken}">
                                         <input type="hidden" name="accion" value="cancelar">
-                                        <input type="hidden" name="id" value="${r.reservaId}">
+                                        <input type="hidden" name="token" value="${r.token}">
                                         <button type="submit" class="btn btn-sm btn-peligro">Cancelar</button>
                                     </form>
                                 </c:if>

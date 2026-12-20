@@ -4,30 +4,56 @@ public final class Permisos {
     private Permisos() { }
 
     public static boolean permitido(String rol, String metodo, String ruta, String accion) {
-        if (rol == null) return false;
+        if (rol == null || ruta == null) {
+            return false;
+        }
 
-        // El Administrador tiene acceso total
+        String rutaNorm = normalizarRuta(ruta);
+        String metodoNorm = metodo == null ? "GET" : metodo.trim().toUpperCase();
+
         if (rol.equalsIgnoreCase("Administrador")) {
             return true;
         }
 
-        // Si es Operador o Asesor de Ventas, restringimos
         if (rol.equalsIgnoreCase("Operador_Alquiler") || rol.equalsIgnoreCase("Asesor_Ventas")) {
-            return permitidoTrabajador(ruta, accion);
+            return permitidoTrabajador(metodoNorm, rutaNorm, accion);
         }
 
-        // Si es Cliente (Natural o Jurídico), solo acceso a páginas públicas/perfil
-        return ruta.equals("/") || ruta.equals("/index.jsp") || ruta.startsWith("/catalogo");
+        // Cliente (Natural o Jurídico): solo inicio y catálogo público
+        return rutaNorm.equals("/") || rutaNorm.equals("/index.jsp")
+                || rutaNorm.equals("/catalogo") || rutaNorm.startsWith("/catalogo/");
     }
 
-    private static boolean permitidoTrabajador(String ruta, String accion) {
-        // Un trabajador normal NO debería poder eliminar ni crear sucursales o usuarios clave
+    private static boolean permitidoTrabajador(String metodo, String ruta, String accion) {
         if (ruta.equals("/TestJPA.jsp")) {
             return false;
         }
-        if (ruta.equals("/personas") || ruta.equals("/sucursales")) {
-            return accion == null || accion.equals("listar"); // Solo lectura
+
+        // Personas: estrictamente solo lectura en GET /personas (sin /nuevo, /{token}/editar ni POST)
+        if (ruta.equals("/personas") || ruta.startsWith("/personas/")) {
+            return "GET".equals(metodo)
+                    && ruta.equals("/personas")
+                    && (accion == null || accion.equals("listar"));
         }
-        return true; 
+
+        // Sucursales: mantener compatibilidad con la regla actual del compañero
+        if (ruta.equals("/sucursales") || ruta.startsWith("/sucursales/")) {
+            return "GET".equals(metodo)
+                    && ruta.equals("/sucursales")
+                    && (accion == null || accion.equals("listar"));
+        }
+
+        return true;
+    }
+
+    private static String normalizarRuta(String ruta) {
+        String r = ruta.trim();
+        if (r.isEmpty()) {
+            return "/";
+        }
+        if (r.length() > 1 && r.endsWith("/")) {
+            return r.substring(0, r.length() - 1);
+        }
+        return r;
     }
 }

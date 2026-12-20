@@ -5,6 +5,8 @@ import com.becerra.alquilerventa.dao.ReservaAlquilerDAO;
 import com.becerra.alquilerventa.modelo.AccesorioDisponible;
 import com.becerra.alquilerventa.modelo.ReservaAlquiler;
 import com.becerra.alquilerventa.modelo.VehiculoDisponible;
+import com.becerra.alquilerventa.util.CodigoFormato;
+import com.becerra.alquilerventa.util.IdCodec;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.ParameterMode;
@@ -38,6 +40,8 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
                 ra.setCantidadVehiculos(entero(r[9]));
                 ra.setPlacas(str(r[10]));
                 ra.setDepositoGarantia(decimal(r[11]));
+                ra.setCodigoFormateado(CodigoFormato.reservaAlquiler(ra.getReservaId(), ra.getFechaCreacion()));
+                ra.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, ra.getReservaId()));
                 lista.add(ra);
             }
             return lista;
@@ -47,8 +51,62 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public ReservaAlquiler obtener(int reservaId) {
-        return listar().stream().filter(r -> r.getReservaId() == reservaId).findFirst().orElse(null);
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            String sql = """
+                    SELECT r.Reserva_ID,
+                           r.Fecha_Creacion,
+                           er.Nombre AS Estado_Reserva,
+                           r.Monto_Total,
+                           ISNULL(cn.Nombres + ' ' + cn.Apellidos, cj.Razon_Social) AS Nombre_Cliente,
+                           sr.Nombre AS Sucursal_Recogida,
+                           sd.Nombre AS Sucursal_Devolucion,
+                           ra.Fecha_Hora_Recogida,
+                           ra.Fecha_Hora_Dev_Prevista,
+                           (SELECT COUNT(*) FROM dbo.Detalle_Reserva_Alquiler d WHERE d.Reserva_ID = r.Reserva_ID) AS Cant_Vehiculos,
+                           (SELECT STRING_AGG(v.Placa, ', ')
+                              FROM dbo.Detalle_Reserva_Alquiler d
+                              INNER JOIN dbo.Vehiculo v ON v.Vehiculo_ID = d.Vehiculo_ID
+                              WHERE d.Reserva_ID = r.Reserva_ID) AS Placas,
+                           ISNULL((SELECT SUM(t.Monto)
+                                     FROM dbo.Transaccion t
+                                     INNER JOIN dbo.Tipo_Transaccion tt ON tt.Tipo_Transaccion_ID = t.Tipo_Transaccion_ID
+                                     WHERE t.Reserva_ID = r.Reserva_ID AND tt.Nombre = N'Depósito Garantía'), 0) AS Deposito_Garantia
+                    FROM dbo.Reserva r
+                    INNER JOIN dbo.Reserva_Alquiler ra ON ra.Reserva_ID = r.Reserva_ID
+                    INNER JOIN dbo.Estado_Reserva er   ON er.Estado_Reserva_ID = r.Estado_Reserva_ID
+                    INNER JOIN dbo.Sucursal sr         ON sr.Sucursal_ID = ra.Sucursal_Recogida_ID
+                    INNER JOIN dbo.Sucursal sd         ON sd.Sucursal_ID = ra.Sucursal_Devolucion_ID
+                    LEFT JOIN dbo.Cliente_Natural cn   ON cn.Cliente_ID = r.Cliente_ID
+                    LEFT JOIN dbo.Cliente_Juridico cj  ON cj.Cliente_ID = r.Cliente_ID
+                    WHERE r.Reserva_ID = :id
+                    """;
+            List<Object[]> filas = em.createNativeQuery(sql).setParameter("id", reservaId).getResultList();
+            if (filas.isEmpty()) {
+                return null;
+            }
+            Object[] r = filas.get(0);
+            ReservaAlquiler ra = new ReservaAlquiler();
+            ra.setReservaId(entero(r[0]));
+            ra.setFechaCreacion(fecha(r[1]));
+            ra.setNombreEstado(str(r[2]));
+            ra.setMontoTotal(decimal(r[3]));
+            ra.setNombreCliente(str(r[4]));
+            ra.setNombreSucursalRecogida(str(r[5]));
+            ra.setNombreSucursalDevolucion(str(r[6]));
+            ra.setFechaHoraRecogida(fecha(r[7]));
+            ra.setFechaHoraDevPrevista(fecha(r[8]));
+            ra.setCantidadVehiculos(entero(r[9]));
+            ra.setPlacas(str(r[10]));
+            ra.setDepositoGarantia(decimal(r[11]));
+            ra.setCodigoFormateado(CodigoFormato.reservaAlquiler(ra.getReservaId(), ra.getFechaCreacion()));
+            ra.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, ra.getReservaId()));
+            return ra;
+        } finally {
+            em.close();
+        }
     }
 
     @Override
@@ -113,6 +171,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
                 v.setKilometraje(entero(r[9]));
                 v.setTarifaDiaria(decimal(r[10]));
                 v.setDepositoGarantia(decimal(r[11]));
+                v.setToken(IdCodec.encode(IdCodec.ENTIDAD_VEHICULO, v.getVehiculoId()));
                 lista.add(v);
             }
             return lista;

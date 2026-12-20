@@ -16,6 +16,7 @@ public final class CookieUtil {
         cookie.setSecure(JwtUtil.isCookieSegura()); 
         cookie.setPath(req.getContextPath().isEmpty() ? "/" : req.getContextPath());
         cookie.setMaxAge(duracionSegundos);
+        cookie.setAttribute("SameSite", "Lax");
         res.addCookie(cookie);
     }
 
@@ -33,7 +34,8 @@ public final class CookieUtil {
         cookie.setHttpOnly(true);
         cookie.setSecure(JwtUtil.isCookieSegura());
         cookie.setPath(req.getContextPath().isEmpty() ? "/" : req.getContextPath());
-        cookie.setMaxAge(0); 
+        cookie.setMaxAge(0);
+        cookie.setAttribute("SameSite", "Lax");
         res.addCookie(cookie);
     }
 }

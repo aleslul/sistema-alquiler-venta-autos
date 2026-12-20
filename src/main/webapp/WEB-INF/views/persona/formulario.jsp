@@ -39,8 +39,9 @@
     </c:if>
 
     <form class="formulario" method="post" action="${ctx}/personas">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
-        <input type="hidden" name="personaId" value="${esEdicion ? persona.personaId : ''}">
+        <input type="hidden" name="personaToken" value="${esEdicion ? persona.token : ''}">
 
         <!-- ===== Datos generales de la persona ===== -->
         <div class="grid-2">

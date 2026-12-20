@@ -28,17 +28,17 @@
         </div>
     </c:if>
 
-    <form class="formulario" method="get" action="${ctx}/reservas-alquiler">
-        <input type="hidden" name="accion" value="disponibilidad">
+    <form class="formulario" method="get" action="${ctx}/reservas-alquiler/nuevo">
+        <input type="hidden" name="consultar" value="1">
         <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
             <h3>1. Cliente y Fechas</h3>
             <div class="grid-2">
                 <div class="campo">
                     <label>Cliente Titular</label>
-                    <select name="clienteId" required>
+                    <select name="clienteToken" required>
                         <option value="">-- Seleccione --</option>
                         <c:forEach var="c" items="${clientes}">
-                            <option value="${c[0]}" ${param.clienteId == c[0].toString() ? 'selected' : ''}><c:out value="${c[1]}"/></option>
+                            <option value="${c[0]}" ${clienteSeleccionadoId == c[2] ? 'selected' : ''}><c:out value="${c[1]}"/></option>
                         </c:forEach>
                     </select>
                 </div>
@@ -82,8 +82,9 @@
 
     <c:if test="${buscado}">
     <form class="formulario" method="post" action="${ctx}/reservas-alquiler" id="formReserva">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
-        <input type="hidden" name="clienteId" value="<c:out value='${param.clienteId}'/>">
+        <input type="hidden" name="clienteToken" value="<c:out value='${clienteTokenActual}'/>">
         <input type="hidden" name="sucursalRecogidaId" value="<c:out value='${param.sucursalRecogidaId}'/>">
         <input type="hidden" name="sucursalDevolucionId" value="<c:out value='${param.sucursalDevolucionId}'/>">
         <input type="hidden" name="fechaRecogida" id="fechaRecogida" value="<c:out value='${param.fechaRecogida}'/>">
@@ -111,9 +112,10 @@
                             </thead>
                             <tbody>
                             <c:forEach var="v" items="${vehiculos}">
+                                <c:set var="cond" value="${conductores[v.vehiculoId]}" />
                                 <tr>
                                     <td style="text-align:center;">
-                                        <input type="checkbox" class="chk-veh" name="vehiculoId" value="${v.vehiculoId}"
+                                        <input type="checkbox" class="chk-veh" name="vehiculoToken" value="${v.token}"
                                                data-tarifa="${v.tarifaDiaria}" data-deposito="${v.depositoGarantia}"
                                                ${seleccionados.contains(v.vehiculoId) ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer;">
                                     </td>
@@ -124,17 +126,17 @@
                                     <td style="color:var(--marino); font-weight:600;">S/ ${v.tarifaDiaria}</td>
                                     <td>S/ ${v.depositoGarantia}</td>
                                 </tr>
-                                <tr class="fila-conductor" id="cond_${v.vehiculoId}" style="display:none; background: #fbfdff;">
+                                <tr class="fila-conductor" id="cond_${v.token}" style="display:none; background: #fbfdff;">
                                     <td></td>
                                     <td colspan="6" style="padding-bottom: 20px;">
                                         <span style="font-weight:600; color:var(--azul); display:block; margin-bottom:10px;">Datos del Conductor (<c:out value="${v.placa}"/>)</span>
                                         <div class="grid-2">
-                                            <div class="campo"><label>Nombres</label><input type="text" name="nombres_${v.vehiculoId}" value="<c:out value='${param["nombres_".concat(v.vehiculoId)]}'/>"></div>
-                                            <div class="campo"><label>Apellidos</label><input type="text" name="apellidos_${v.vehiculoId}" value="<c:out value='${param["apellidos_".concat(v.vehiculoId)]}'/>"></div>
+                                            <div class="campo"><label>Nombres</label><input type="text" name="nombres_${v.token}" value="<c:out value='${cond.nombres}'/>"></div>
+                                            <div class="campo"><label>Apellidos</label><input type="text" name="apellidos_${v.token}" value="<c:out value='${cond.apellidos}'/>"></div>
                                         </div>
                                         <div class="grid-2">
-                                            <div class="campo"><label>N° Licencia</label><input type="text" name="licencia_${v.vehiculoId}" maxlength="9" value="<c:out value='${param["licencia_".concat(v.vehiculoId)]}'/>"></div>
-                                            <div class="campo"><label>Vencimiento Licencia</label><input type="date" name="venc_${v.vehiculoId}" value="<c:out value='${param["venc_".concat(v.vehiculoId)]}'/>"></div>
+                                            <div class="campo"><label>N° Licencia</label><input type="text" name="licencia_${v.token}" maxlength="9" value="<c:out value='${cond.licencia}'/>"></div>
+                                            <div class="campo"><label>Vencimiento Licencia</label><input type="date" name="venc_${v.token}" value="<c:out value='${cond.venc}'/>"></div>
                                         </div>
                                     </td>
                                 </tr>

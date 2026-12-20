@@ -15,6 +15,7 @@ public class VehiculoDisponible {
     private int kilometraje;
     private BigDecimal tarifaDiaria;
     private BigDecimal depositoGarantia;
+    private String token;
 
     public int getVehiculoId() { return vehiculoId; }
     public void setVehiculoId(int v) { this.vehiculoId = v; }
@@ -40,4 +41,6 @@ public class VehiculoDisponible {
     public void setTarifaDiaria(BigDecimal v) { this.tarifaDiaria = v; }
     public BigDecimal getDepositoGarantia() { return depositoGarantia; }
     public void setDepositoGarantia(BigDecimal v) { this.depositoGarantia = v; }
+    public String getToken() { return token; }
+    public void setToken(String token) { this.token = token; }
 }

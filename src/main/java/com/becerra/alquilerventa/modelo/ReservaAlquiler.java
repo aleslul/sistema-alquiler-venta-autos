@@ -42,6 +42,10 @@ public class ReservaAlquiler extends Reserva {
     private String placas;
     @Transient
     private BigDecimal depositoGarantia;
+    @Transient
+    private String token;
+    @Transient
+    private String codigoFormateado;
 
     public ReservaAlquiler() { 
         setTipoReserva("Alquiler"); 
@@ -72,6 +76,10 @@ public class ReservaAlquiler extends Reserva {
     public void setPlacas(String v) { this.placas = v; }
     public BigDecimal getDepositoGarantia() { return depositoGarantia; }
     public void setDepositoGarantia(BigDecimal v) { this.depositoGarantia = v; }
+    public String getToken() { return token; }
+    public void setToken(String token) { this.token = token; }
+    public String getCodigoFormateado() { return codigoFormateado; }
+    public void setCodigoFormateado(String codigoFormateado) { this.codigoFormateado = codigoFormateado; }
     
     public String getRecogidaTexto() { return fechaHoraRecogida == null ? "" : fechaHoraRecogida.format(FMT); }
     public String getDevPrevistaTexto() { return fechaHoraDevPrevista == null ? "" : fechaHoraDevPrevista.format(FMT); }
