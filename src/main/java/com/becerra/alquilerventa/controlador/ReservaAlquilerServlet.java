@@ -11,6 +11,7 @@ import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
+import com.becerra.alquilerventa.util.Pagina;
 import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -33,6 +34,8 @@ public class ReservaAlquilerServlet extends HttpServlet {
 
     private static final Pattern LICENCIA = Pattern.compile("[A-Za-z0-9]{8,9}");
     private static final Pattern NOMBRE = Pattern.compile("[\\p{L} ]+");
+
+    private static final int TAMANO_PAGINA = 20;
 
     private final ReservaAlquilerDAO dao = new ReservaAlquilerDAOImpl();
     private final BuscadorDAO buscadorDAO = new BuscadorDAOImpl();
@@ -108,10 +111,21 @@ public class ReservaAlquilerServlet extends HttpServlet {
     private void listar(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         FlashUtil.mover(request);
         request.setAttribute("etiquetaColumnaIdentificador", VehiculoIdentificador.ETIQUETA_COLUMNA_LISTADO);
+        String q = texto(request, "q");
+        String estado = texto(request, "estado");
+        int paginaNum = Math.max(1, entero(request, "pagina"));
+
+        request.setAttribute("filtroQ", q);
+        request.setAttribute("filtroEstado", estado);
+
         try {
-            request.setAttribute("reservas", dao.listar());
+            Pagina<ReservaAlquiler> pagina = dao.listarPaginado(q, estado, paginaNum, TAMANO_PAGINA);
+            request.setAttribute("pagina", pagina);
+            request.setAttribute("reservas", pagina.elementos());
         } catch (RuntimeException e) {
             request.setAttribute("error", ErroresUtil.manejar(e, "No se pudo cargar las reservas de alquiler."));
+            request.setAttribute("pagina", Pagina.of(List.of(), 1, TAMANO_PAGINA, 0));
+            request.setAttribute("reservas", List.of());
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
     }

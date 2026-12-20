@@ -1,32 +1,68 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:choose>
+    <c:when test="${reserva.nombreEstado == 'Confirmada'}"><c:set var="claseEst" value="badge-confirmada" /></c:when>
+    <c:when test="${reserva.nombreEstado == 'Finalizada'}"><c:set var="claseEst" value="badge-finalizada" /></c:when>
+    <c:when test="${reserva.nombreEstado == 'Cancelada'}"><c:set var="claseEst" value="badge-cancelada" /></c:when>
+    <c:otherwise><c:set var="claseEst" value="badge-pendiente" /></c:otherwise>
+</c:choose>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Detalle de Venta <c:out value="${reserva.codigoFormateado}" /></title>
+    <title>Detalle de Venta <c:out value="${reserva.codigoFormateado}" /> | Becerra Autos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
 </head>
 <body>
+
+<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+    <jsp:param name="activo" value="venta" />
+</jsp:include>
+
+<jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
+
 <div class="contenedor">
     <div class="encabezado">
         <div>
-            <h1>Detalle de Venta <c:out value="${reserva.codigoFormateado}" /></h1>
+            <h1>Detalle de Venta <span class="codigo-pill" style="font-size: 16px; vertical-align: middle;"><c:out value="${reserva.codigoFormateado}" /></span></h1>
             <p class="subtitulo">Información de separación, condiciones económicas y movimientos de caja</p>
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/reservas-venta">&larr; Volver al listado</a>
             <c:if test="${reserva.nombreEstado != 'Cancelada'}">
-                <a class="btn" href="${ctx}/reservas-venta/${reserva.token}/proforma.pdf" target="_blank" rel="noopener">Proforma PDF</a>
+                <a class="btn btn-proforma" href="${ctx}/reservas-venta/${reserva.token}/proforma.pdf" target="_blank" rel="noopener">Proforma PDF</a>
             </c:if>
         </div>
     </div>
 
-    <c:if test="${not empty mensaje}"><div class="alerta alerta-exito"><c:out value="${mensaje}" /></div></c:if>
-    <c:if test="${not empty error}"><div class="alerta alerta-error"><c:out value="${error}" /></div></c:if>
+    <div class="ui-kpi-grid">
+        <div class="ui-kpi-card destacado">
+            <span class="ui-kpi-etiqueta">Precio Acordado</span>
+            <span class="ui-kpi-valor">S/ ${reserva.precioAcordado}</span>
+        </div>
+        <div class="ui-kpi-card verde">
+            <span class="ui-kpi-etiqueta">Separación (No reembolsable)</span>
+            <span class="ui-kpi-valor" style="color: #18794b;">S/ ${reserva.montoSeparacion}</span>
+        </div>
+        <div class="ui-kpi-card">
+            <span class="ui-kpi-etiqueta">Saldo Pendiente</span>
+            <span class="ui-kpi-valor" style="color: var(--azul);">S/ ${reserva.saldoPendiente}</span>
+        </div>
+        <div class="ui-kpi-card">
+            <span class="ui-kpi-etiqueta">Estado Actual</span>
+            <div style="margin-top: 6px;">
+                <span class="badge-estado ${claseEst}"><c:out value="${reserva.nombreEstado}" /></span>
+            </div>
+        </div>
+    </div>
 
     <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
         <h3>Información General</h3>
@@ -35,12 +71,6 @@
                 <span class="celda-secundaria">Cliente Comprador</span>
                 <span class="celda-principal"><c:out value="${reserva.nombreCliente}" /></span>
                 <span class="celda-secundaria"><c:out value="${reserva.documentoCliente}" /></span>
-            </div>
-            <div>
-                <span class="celda-secundaria">Estado Actual</span>
-                <span class="badge ${reserva.nombreEstado == 'Confirmada' ? 'badge-activo' : (reserva.nombreEstado == 'Finalizada' ? 'tipo-juridico' : 'badge-inactivo')}">
-                    <c:out value="${reserva.nombreEstado}" />
-                </span>
             </div>
             <div>
                 <span class="celda-secundaria">Vehículo (<c:out value="${not empty etiquetaIdentificador ? etiquetaIdentificador : 'Placa / Identificador'}" />)</span>
@@ -53,43 +83,29 @@
                 <span class="celda-secundaria"><c:out value="${reserva.nombreModalidad}" /></span>
             </div>
             <div>
-                <span class="celda-secundaria">Fecha de Registro</span>
-                <span><c:out value="${reserva.creacionTexto}" /></span>
-            </div>
-            <div>
-                <span class="celda-secundaria">Entrega Pactada / Real</span>
-                <span>Pactada: <c:out value="${reserva.entregaPactadaTexto}" /></span>
-                <span class="celda-secundaria">Real: <c:out value="${reserva.entregaRealTexto}" /></span>
-            </div>
-        </div>
-    </div>
-
-    <div class="seccion-tipo" style="display:block; border-left: 4px solid #27ae60; background: #ebf7f0;">
-        <h3 style="color: #1e8449;">Resumen Económico</h3>
-        <div class="grid-2">
-            <div>
-                <span class="celda-secundaria">Precio Acordado</span>
-                <strong style="font-size: 18px; color: var(--marino);">S/ ${reserva.precioAcordado}</strong>
-            </div>
-            <div>
-                <span class="celda-secundaria">Monto de Separación (No reembolsable)</span>
-                <strong style="font-size: 18px; color: #1e8449;">S/ ${reserva.montoSeparacion}</strong>
-            </div>
-            <div>
-                <span class="celda-secundaria">Saldo Pendiente</span>
-                <strong style="font-size: 18px; color: var(--azul);">S/ ${reserva.saldoPendiente}</strong>
+                <span class="celda-secundaria">Registro y Fechas de Entrega</span>
+                <span>Registrada: <c:out value="${reserva.creacionTexto}" /></span>
+                <span class="celda-secundaria">Pactada: <c:out value="${reserva.entregaPactadaTexto}" /> · Real: <c:out value="${reserva.entregaRealTexto}" /></span>
             </div>
         </div>
 
         <c:if test="${reserva.nombreEstado == 'Confirmada'}">
-            <div class="acciones" style="margin-top: 18px;">
-                <form method="post" action="${ctx}/reservas-venta" onsubmit="return confirm('¿Confirmar pago del saldo y entregar el vehículo?');" style="margin:0;">
+            <div class="acciones" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borde);">
+                <form method="post" action="${ctx}/reservas-venta"
+                      data-confirmar="¿Confirmar el pago del saldo pendiente (S/ ${reserva.saldoPendiente}) y entregar definitivamente el vehículo?"
+                      data-confirmar-titulo="Liquidar y entregar venta"
+                      data-confirmar-boton="Confirmar liquidación"
+                      data-confirmar-tipo="exito">
                     <input type="hidden" name="csrfToken" value="${csrfToken}">
                     <input type="hidden" name="accion" value="liquidar">
                     <input type="hidden" name="token" value="${reserva.token}">
-                    <button type="submit" class="btn" style="background-color: #27ae60; border-color: #27ae60;">Liquidar y Entregar</button>
+                    <button type="submit" class="btn btn-exito">Liquidar y Entregar</button>
                 </form>
-                <form method="post" action="${ctx}/reservas-venta" onsubmit="return confirm('¿Cancelar la reserva? El monto de separación NO será reembolsado y el auto se liberará.');" style="margin:0;">
+                <form method="post" action="${ctx}/reservas-venta"
+                      data-confirmar="¿Cancelar la reserva ${fn:escapeXml(reserva.codigoFormateado)}? El monto de separación NO será reembolsado y el vehículo volverá a estar Disponible."
+                      data-confirmar-titulo="Cancelar separación de venta"
+                      data-confirmar-boton="Sí, cancelar"
+                      data-confirmar-tipo="peligro">
                     <input type="hidden" name="csrfToken" value="${csrfToken}">
                     <input type="hidden" name="accion" value="cancelar">
                     <input type="hidden" name="token" value="${reserva.token}">
@@ -118,7 +134,7 @@
                         <td><c:out value="${t[0]}" /></td>
                         <td style="font-weight:600; color: var(--marino);">S/ ${t[1]}</td>
                         <td><c:out value="${t[2]}" /></td>
-                        <td><span class="badge ${t[3] == 'Cancelado' || t[3] == 'Pagado' ? 'badge-activo' : 'badge-inactivo'}"><c:out value="${t[3]}" /></span></td>
+                        <td><span class="badge-estado ${t[3] == 'Cancelado' || t[3] == 'Pagado' ? 'badge-activo' : 'badge-pendiente'}"><c:out value="${t[3]}" /></span></td>
                         <td><c:out value="${t[4]}" /></td>
                     </tr>
                 </c:forEach>
@@ -130,5 +146,7 @@
         </div>
     </div>
 </div>
+
+<script src="${ctx}/assets/js/ui-componentes.js"></script>
 </body>
 </html>

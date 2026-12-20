@@ -1,39 +1,89 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:choose>
+    <c:when test="${reserva.nombreEstado == 'Confirmada'}"><c:set var="claseEst" value="badge-confirmada" /></c:when>
+    <c:when test="${reserva.nombreEstado == 'Finalizada'}"><c:set var="claseEst" value="badge-finalizada" /></c:when>
+    <c:when test="${reserva.nombreEstado == 'Cancelada'}"><c:set var="claseEst" value="badge-cancelada" /></c:when>
+    <c:when test="${reserva.nombreEstado == 'En curso'}"><c:set var="claseEst" value="badge-en-curso" /></c:when>
+    <c:otherwise><c:set var="claseEst" value="badge-pendiente" /></c:otherwise>
+</c:choose>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Detalle de Reserva <c:out value="${reserva.codigoFormateado}"/></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detalle de Reserva <c:out value="${reserva.codigoFormateado}" /> | Becerra Autos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
 </head>
 <body>
+
+<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+    <jsp:param name="activo" value="alquiler" />
+</jsp:include>
+
+<jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
+
 <div class="contenedor">
     <div class="encabezado">
         <div>
-            <h1>Detalle de Reserva <c:out value="${reserva.codigoFormateado}"/></h1>
-            <p class="subtitulo">Información completa de alquiler y pagos</p>
+            <h1>Detalle de Reserva <span class="codigo-pill" style="font-size: 16px; vertical-align: middle;"><c:out value="${reserva.codigoFormateado}" /></span></h1>
+            <p class="subtitulo">Información completa de alquiler, conductores asignados y pagos</p>
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/reservas-alquiler">&larr; Volver al listado</a>
         </div>
     </div>
 
-    <c:if test="${not empty mensaje}"><div class="alerta alerta-exito"><c:out value="${mensaje}"/></div></c:if>
+    <div class="ui-kpi-grid">
+        <div class="ui-kpi-card destacado">
+            <span class="ui-kpi-etiqueta">Total Alquiler</span>
+            <span class="ui-kpi-valor">S/ ${reserva.montoTotal}</span>
+        </div>
+        <div class="ui-kpi-card verde">
+            <span class="ui-kpi-etiqueta">Garantía Reembolsable</span>
+            <span class="ui-kpi-valor" style="color: #18794b;">S/ ${reserva.depositoGarantia}</span>
+        </div>
+        <div class="ui-kpi-card">
+            <span class="ui-kpi-etiqueta">Unidades Reservadas</span>
+            <span class="ui-kpi-valor">${reserva.cantidadVehiculos}</span>
+        </div>
+        <div class="ui-kpi-card">
+            <span class="ui-kpi-etiqueta">Estado Actual</span>
+            <div style="margin-top: 6px;">
+                <span class="badge-estado ${claseEst}"><c:out value="${reserva.nombreEstado}" /></span>
+            </div>
+        </div>
+    </div>
 
     <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
         <h3>Información General</h3>
-        <div class="grid-2" style="margin-bottom: 15px;">
-            <div><span class="celda-secundaria">Cliente Titular</span><span class="celda-principal"><c:out value="${reserva.nombreCliente}"/></span></div>
-            <div><span class="celda-secundaria">Estado Actual</span><span class="badge ${reserva.nombreEstado == 'Confirmada' ? 'badge-activo' : 'badge-inactivo'}"><c:out value="${reserva.nombreEstado}"/></span></div>
-            <div><span class="celda-secundaria">Fecha Creación</span><span>${reserva.creacionTexto}</span></div>
-            <div><span class="celda-secundaria">Total Alquiler</span><strong style="color:var(--marino);">S/ ${reserva.montoTotal}</strong> (Garantía: S/ ${reserva.depositoGarantia})</div>
+        <div class="grid-2" style="margin-bottom: 14px;">
+            <div>
+                <span class="celda-secundaria">Cliente Titular</span>
+                <span class="celda-principal"><c:out value="${reserva.nombreCliente}" /></span>
+            </div>
+            <div>
+                <span class="celda-secundaria">Fecha de Registro</span>
+                <span><c:out value="${reserva.creacionTexto}" /></span>
+            </div>
         </div>
         <div class="grid-2">
-            <div><span class="celda-secundaria">Recogida</span><span>${reserva.recogidaTexto} <br> <c:out value="${reserva.nombreSucursalRecogida}"/></span></div>
-            <div><span class="celda-secundaria">Devolución Prevista</span><span>${reserva.devPrevistaTexto} <br> <c:out value="${reserva.nombreSucursalDevolucion}"/></span></div>
+            <div>
+                <span class="celda-secundaria">Recogida</span>
+                <span><c:out value="${reserva.recogidaTexto}" /></span>
+                <span class="celda-secundaria"><c:out value="${reserva.nombreSucursalRecogida}" /></span>
+            </div>
+            <div>
+                <span class="celda-secundaria">Devolución Prevista</span>
+                <span><c:out value="${reserva.devPrevistaTexto}" /></span>
+                <span class="celda-secundaria"><c:out value="${reserva.nombreSucursalDevolucion}" /></span>
+            </div>
         </div>
     </div>
 
@@ -41,13 +91,27 @@
         <h3>Vehículos y Conductores</h3>
         <div class="tabla-contenedor">
             <table class="tabla">
-                <thead><tr><th><c:out value="${not empty etiquetaIdentificador ? etiquetaIdentificador : 'Placa / Identificador'}"/></th><th>Vehículo</th><th>Conductor Asignado</th><th>Licencia</th><th>Vence</th><th>Tarifa/día</th><th>Subtotal</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th><c:out value="${not empty etiquetaIdentificador ? etiquetaIdentificador : 'Placa / Identificador'}" /></th>
+                        <th>Vehículo</th>
+                        <th>Conductor Asignado</th>
+                        <th>Licencia</th>
+                        <th>Vence</th>
+                        <th>Tarifa/día</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
                 <tbody>
                 <c:forEach var="v" items="${vehiculos}">
                     <tr>
-                        <td><strong><c:out value="${v[0]}"/></strong></td><td><c:out value="${v[1]}"/></td><td><c:out value="${v[2]}"/></td>
-                        <td><c:out value="${v[3]}"/></td><td><c:out value="${v[4]}"/></td>
-                        <td>S/ ${v[5]}</td><td style="font-weight:600; color:var(--marino);">S/ ${v[6]}</td>
+                        <td><strong><c:out value="${v[0]}" /></strong></td>
+                        <td><c:out value="${v[1]}" /></td>
+                        <td><c:out value="${v[2]}" /></td>
+                        <td><c:out value="${v[3]}" /></td>
+                        <td><c:out value="${v[4]}" /></td>
+                        <td>S/ ${v[5]}</td>
+                        <td style="font-weight:600; color:var(--marino);">S/ ${v[6]}</td>
                     </tr>
                 </c:forEach>
                 </tbody>
@@ -66,7 +130,7 @@
                             <thead><tr><th>Accesorio</th><th>Cant.</th><th>Unit.</th><th>Subtotal</th></tr></thead>
                             <tbody>
                             <c:forEach var="a" items="${accesorios}">
-                                <tr><td><c:out value="${a[0]}"/></td><td>${a[1]}</td><td>S/ ${a[2]}</td><td>S/ ${a[3]}</td></tr>
+                                <tr><td><c:out value="${a[0]}" /></td><td>${a[1]}</td><td>S/ ${a[2]}</td><td>S/ ${a[3]}</td></tr>
                             </c:forEach>
                             </tbody>
                         </table>
@@ -84,7 +148,7 @@
                             <thead><tr><th>Seguro</th><th>Costo/día</th><th>Costo Total</th></tr></thead>
                             <tbody>
                             <c:forEach var="s" items="${seguro}">
-                                <tr><td><c:out value="${s[0]}"/></td><td>S/ ${s[1]}</td><td>S/ ${s[2]}</td></tr>
+                                <tr><td><c:out value="${s[0]}" /></td><td>S/ ${s[1]}</td><td>S/ ${s[2]}</td></tr>
                             </c:forEach>
                             </tbody>
                         </table>
@@ -94,19 +158,21 @@
         </div>
     </div>
 
-    <div class="seccion-tipo" style="display:block; border-left: 4px solid #27ae60; background: #ebf7f0;">
-        <h3 style="color: #1e8449;">Movimientos Financieros</h3>
+    <div class="seccion-tipo" style="display:block; border-left: 4px solid #1e8e5a; background: #eff9f3;">
+        <h3 style="color: #18794b;">Movimientos Financieros</h3>
         <div class="tabla-contenedor">
             <table class="tabla">
-                <thead style="background-color: #27ae60;">
+                <thead>
                     <tr><th>Concepto</th><th>Monto</th><th>Fecha</th><th>Estado</th><th>Cajero / Responsable</th></tr>
                 </thead>
                 <tbody>
                 <c:forEach var="t" items="${transacciones}">
                     <tr>
-                        <td><c:out value="${t[0]}"/></td><td style="font-weight:600; color: #1e8449;">S/ ${t[1]}</td><td>${t[2]}</td>
-                        <td><span class="badge ${t[3] == 'Cancelado' ? 'badge-activo' : 'badge-inactivo'}"><c:out value="${t[3]}"/></span></td>
-                        <td><c:out value="${t[4]}"/></td>
+                        <td><c:out value="${t[0]}" /></td>
+                        <td style="font-weight:600; color: #18794b;">S/ ${t[1]}</td>
+                        <td><c:out value="${t[2]}" /></td>
+                        <td><span class="badge-estado ${t[3] == 'Cancelado' || t[3] == 'Pagado' ? 'badge-activo' : 'badge-pendiente'}"><c:out value="${t[3]}" /></span></td>
+                        <td><c:out value="${t[4]}" /></td>
                     </tr>
                 </c:forEach>
                 </tbody>
@@ -114,5 +180,7 @@
         </div>
     </div>
 </div>
+
+<script src="${ctx}/assets/js/ui-componentes.js"></script>
 </body>
 </html>

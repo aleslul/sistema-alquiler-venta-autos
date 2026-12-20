@@ -5,10 +5,12 @@ import com.becerra.alquilerventa.dao.ReservaVentaDAO;
 import com.becerra.alquilerventa.modelo.ReservaVenta;
 import com.becerra.alquilerventa.util.CodigoFormato;
 import com.becerra.alquilerventa.util.IdCodec;
+import com.becerra.alquilerventa.util.Pagina;
 import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.ParameterMode;
+import jakarta.persistence.Query;
 import jakarta.persistence.StoredProcedureQuery;
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -54,6 +56,112 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
         } finally {
             em.close();
         }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Pagina<ReservaVenta> listarPaginado(String q, String estado, int pagina, int tamano) {
+        int tam = Math.max(1, tamano);
+        int pag = Math.max(1, pagina);
+        String texto = q == null ? "" : q.trim();
+        String est = estado == null ? "" : estado.trim();
+        String colId = VehiculoIdentificador.SQL_COLUMNA;
+
+        String joins = """
+                FROM dbo.Reserva_Venta rv
+                INNER JOIN dbo.Reserva r           ON r.Reserva_ID = rv.Reserva_ID
+                INNER JOIN dbo.Estado_Reserva er   ON er.Estado_Reserva_ID = r.Estado_Reserva_ID
+                INNER JOIN dbo.Persona p           ON p.Persona_ID = r.Cliente_ID
+                LEFT JOIN dbo.Cliente_Natural cn   ON cn.Cliente_ID = p.Persona_ID
+                LEFT JOIN dbo.Cliente_Juridico cj  ON cj.Cliente_ID = p.Persona_ID
+                INNER JOIN dbo.Vehiculo v          ON v.Vehiculo_ID = rv.Vehiculo_ID
+                INNER JOIN dbo.Modelo mo           ON mo.Modelo_ID = v.Modelo_ID
+                INNER JOIN dbo.Marca ma            ON ma.Marca_ID = mo.Marca_ID
+                INNER JOIN dbo.Modalidad_Compra mc ON mc.Modalidad_Compra_ID = rv.Modalidad_Compra_ID
+                INNER JOIN dbo.Sucursal s          ON s.Sucursal_ID = rv.Sucursal_Entrega_ID
+                """;
+
+        StringBuilder where = new StringBuilder(" WHERE 1 = 1 ");
+        if (!texto.isEmpty()) {
+            where.append("""
+                      AND (
+                            COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(cn.Nombres, '') + ' ' + ISNULL(cn.Apellidos, ''))), ''), cj.Razon_Social) LIKE :q
+                         OR p.Numero_Documento LIKE :q
+                         OR %s LIKE :q
+                         OR (ma.Nombre + ' ' + mo.Nombre) LIKE :q
+                         OR s.Nombre LIKE :q
+                         OR CONCAT('RV-', YEAR(r.Fecha_Creacion), '-', RIGHT('000000' + CAST(r.Reserva_ID AS VARCHAR(10)), 6)) LIKE :q
+                      )
+                    """.formatted(colId));
+        }
+        if (!est.isEmpty() && !"TODOS".equalsIgnoreCase(est)) {
+            where.append(" AND er.Nombre = :estado ");
+        }
+
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            Query countQ = em.createNativeQuery("SELECT COUNT(*) " + joins + where);
+            aplicarFiltros(countQ, texto, est);
+            long total = ((Number) countQ.getSingleResult()).longValue();
+
+            int totalPags = total <= 0 ? 1 : (int) Math.ceil((double) total / tam);
+            if (pag > totalPags) pag = totalPags;
+            int offset = (pag - 1) * tam;
+
+            String selectSql = """
+                    SELECT r.Reserva_ID,
+                           r.Fecha_Creacion,
+                           er.Nombre AS Estado_Reserva,
+                           rv.Precio_Acordado,
+                           rv.Monto_Separacion,
+                           rv.Fecha_Entrega_Pactada,
+                           COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(cn.Nombres, '') + ' ' + ISNULL(cn.Apellidos, ''))), ''), cj.Razon_Social) AS Nombre_Cliente,
+                           %s AS Identificador_Vehiculo,
+                           mc.Nombre AS Modalidad_Compra,
+                           s.Nombre AS Sucursal_Entrega,
+                           ma.Nombre + ' ' + mo.Nombre + ' (' + CAST(v.Anio AS VARCHAR(4)) + ')' AS Descripcion_Vehiculo
+                    """.formatted(colId) + joins + where + """
+                    ORDER BY r.Fecha_Creacion DESC
+                    OFFSET :offset ROWS FETCH NEXT :tamano ROWS ONLY
+                    """;
+
+            Query dataQ = em.createNativeQuery(selectSql);
+            aplicarFiltros(dataQ, texto, est);
+            dataQ.setParameter("offset", offset);
+            dataQ.setParameter("tamano", tam);
+
+            List<Object[]> filas = dataQ.getResultList();
+            List<ReservaVenta> lista = new ArrayList<>(filas.size());
+            for (Object[] r : filas) {
+                ReservaVenta rv = new ReservaVenta();
+                int id = entero(r[0]);
+                LocalDateTime creacion = fechaHora(r[1]);
+
+                rv.setReservaId(id);
+                rv.setFechaCreacion(creacion);
+                rv.setNombreEstado(str(r[2]));
+                rv.setTipoReserva("Venta");
+                rv.setPrecioAcordado(decimal(r[3]));
+                rv.setMontoSeparacion(decimal(r[4]));
+                rv.setFechaEntregaPactada(fecha(r[5]));
+                rv.setNombreCliente(str(r[6]) != null ? str(r[6]).trim() : "");
+                rv.setIdentificadorVehiculo(VehiculoIdentificador.mostrar(str(r[7])));
+                rv.setNombreModalidad(str(r[8]));
+                rv.setNombreSucursalEntrega(str(r[9]));
+                rv.setDescripcionVehiculo(str(r[10]));
+                rv.setCodigoFormateado(CodigoFormato.reservaVenta(id, creacion));
+                rv.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_VENTA, id));
+                lista.add(rv);
+            }
+            return Pagina.of(lista, pag, tam, total);
+        } finally {
+            em.close();
+        }
+    }
+
+    private void aplicarFiltros(Query q, String texto, String est) {
+        if (!texto.isEmpty()) q.setParameter("q", "%" + texto + "%");
+        if (!est.isEmpty() && !"TODOS".equalsIgnoreCase(est)) q.setParameter("estado", est);
     }
 
     @Override

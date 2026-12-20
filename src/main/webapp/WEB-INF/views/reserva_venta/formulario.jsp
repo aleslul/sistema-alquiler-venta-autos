@@ -14,8 +14,14 @@
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/buscador-select.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+    <jsp:param name="activo" value="venta" />
+    <jsp:param name="angosto" value="true" />
+</jsp:include>
+<jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
@@ -177,12 +183,13 @@
 
         <div class="acciones acciones-formulario">
             <a class="btn btn-secundario" href="${ctx}/reservas-venta">Cancelar</a>
-            <button type="button" id="btnVistaPreviaProforma" class="btn btn-secundario">Vista previa de proforma</button>
-            <button type="submit" class="btn" style="background-color: #27ae60; border-color: #27ae60;">Confirmar Separación y Cobrar</button>
+            <button type="button" id="btnVistaPreviaProforma" class="btn btn-proforma">Vista previa de proforma</button>
+            <button type="submit" class="btn btn-exito" data-texto-carga="Registrando...">Confirmar Separación y Cobrar</button>
         </div>
     </form>
 </div>
 
+<script src="${ctx}/assets/js/ui-componentes.js"></script>
 <script src="${ctx}/assets/js/buscador-select.js"></script>
 <script>
 (function () {
@@ -265,7 +272,9 @@
                 if (typeof formVenta.reportValidity === 'function') {
                     formVenta.reportValidity();
                 }
-                alert('Seleccione el cliente y el vehículo antes de ver la proforma.');
+                if (window.UiComponentes) {
+                    window.UiComponentes.mostrarToast('error', 'Seleccione el cliente y el vehículo antes de ver la proforma.');
+                }
                 return;
             }
             var actionOriginal = formVenta.getAttribute('action');

@@ -13,13 +13,21 @@
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/buscador-select.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+    <jsp:param name="activo" value="alquiler" />
+</jsp:include>
+<jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
 <div class="contenedor">
     <div class="encabezado">
         <div>
             <h1>Nueva Reserva de Alquiler</h1>
             <p class="subtitulo">Consulte disponibilidad y registre el alquiler de múltiples vehículos</p>
+        </div>
+        <div class="acciones">
+            <a class="btn btn-secundario" href="${ctx}/reservas-alquiler">&larr; Volver al listado</a>
         </div>
     </div>
 
@@ -220,7 +228,7 @@
 
         <div class="acciones acciones-formulario">
             <a class="btn btn-secundario" href="${ctx}/reservas-alquiler">Cancelar</a>
-            <button type="submit" class="btn" style="background-color: #27ae60; border-color: #27ae60;">Registrar y Cobrar</button>
+            <button type="submit" class="btn btn-exito" data-texto-carga="Registrando...">Registrar y Cobrar</button>
         </div>
     </form>
 
@@ -274,6 +282,7 @@
     </script>
     </c:if>
 </div>
+<script src="${ctx}/assets/js/ui-componentes.js"></script>
 <script src="${ctx}/assets/js/buscador-select.js"></script>
 </body>
 </html>

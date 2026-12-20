@@ -10,6 +10,7 @@ import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
+import com.becerra.alquilerventa.util.Pagina;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -26,6 +27,8 @@ public class PersonaServlet extends HttpServlet {
 
     private static final String VISTA_LISTAR = "/WEB-INF/views/persona/listar.jsp";
     private static final String VISTA_FORMULARIO = "/WEB-INF/views/persona/formulario.jsp";
+
+    private static final int TAMANO_PAGINA = 20;
 
     private final PersonaDAO personaDAO = new PersonaDAOImpl();
 
@@ -76,12 +79,39 @@ public class PersonaServlet extends HttpServlet {
     private void listar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         FlashUtil.mover(request);
+        String q = texto(request, "q");
+        String estado = texto(request, "estado");
+        String grupo = texto(request, "grupo");
+        if (grupo.isEmpty()) grupo = "TODOS";
+        String subtipo = "CLIENTE".equalsIgnoreCase(grupo) ? texto(request, "subtipo") : "TODOS";
+        if (subtipo.isEmpty()) subtipo = "TODOS";
+        int paginaNum = parsePagina(request.getParameter("pagina"));
+
+        request.setAttribute("filtroQ", q);
+        request.setAttribute("filtroEstado", estado);
+        request.setAttribute("filtroGrupo", grupo.toUpperCase());
+        request.setAttribute("filtroSubtipo", subtipo.toUpperCase());
+
         try {
-            request.setAttribute("personas", personaDAO.listar());
+            Pagina<Persona> pagina = personaDAO.listarPaginado(q, estado, grupo, subtipo, paginaNum, TAMANO_PAGINA);
+            request.setAttribute("pagina", pagina);
+            request.setAttribute("personas", pagina.elementos());
         } catch (RuntimeException e) {
             request.setAttribute("error", ErroresUtil.manejar(e, "No se pudo cargar el listado de personas."));
+            request.setAttribute("pagina", Pagina.of(List.of(), 1, TAMANO_PAGINA, 0));
+            request.setAttribute("personas", List.of());
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
+    }
+
+    private int parsePagina(String raw) {
+        if (raw == null || raw.isBlank()) return 1;
+        try {
+            int p = Integer.parseInt(raw.trim());
+            return Math.max(1, p);
+        } catch (NumberFormatException e) {
+            return 1;
+        }
     }
 
     private void editar(HttpServletRequest request, HttpServletResponse response, String token)

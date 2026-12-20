@@ -7,10 +7,12 @@ import com.becerra.alquilerventa.modelo.ReservaAlquiler;
 import com.becerra.alquilerventa.modelo.VehiculoDisponible;
 import com.becerra.alquilerventa.util.CodigoFormato;
 import com.becerra.alquilerventa.util.IdCodec;
+import com.becerra.alquilerventa.util.Pagina;
 import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.ParameterMode;
+import jakarta.persistence.Query;
 import jakarta.persistence.StoredProcedureQuery;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -49,6 +51,119 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
         } finally {
             em.close();
         }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Pagina<ReservaAlquiler> listarPaginado(String q, String estado, int pagina, int tamano) {
+        int tam = Math.max(1, tamano);
+        int pag = Math.max(1, pagina);
+        String texto = q == null ? "" : q.trim();
+        String est = estado == null ? "" : estado.trim();
+        String colId = VehiculoIdentificador.SQL_COLUMNA;
+
+        String joins = """
+                FROM dbo.Reserva r
+                INNER JOIN dbo.Reserva_Alquiler ra ON ra.Reserva_ID = r.Reserva_ID
+                INNER JOIN dbo.Estado_Reserva er   ON er.Estado_Reserva_ID = r.Estado_Reserva_ID
+                INNER JOIN dbo.Sucursal sr         ON sr.Sucursal_ID = ra.Sucursal_Recogida_ID
+                INNER JOIN dbo.Sucursal sd         ON sd.Sucursal_ID = ra.Sucursal_Devolucion_ID
+                INNER JOIN dbo.Persona p           ON p.Persona_ID = r.Cliente_ID
+                LEFT JOIN dbo.Cliente_Natural cn   ON cn.Cliente_ID = r.Cliente_ID
+                LEFT JOIN dbo.Cliente_Juridico cj  ON cj.Cliente_ID = r.Cliente_ID
+                """;
+
+        StringBuilder where = new StringBuilder(" WHERE 1 = 1 ");
+        if (!texto.isEmpty()) {
+            where.append("""
+                      AND (
+                            ISNULL(cn.Nombres + ' ' + cn.Apellidos, cj.Razon_Social) LIKE :q
+                         OR p.Numero_Documento LIKE :q
+                         OR sr.Nombre LIKE :q
+                         OR sd.Nombre LIKE :q
+                         OR CONCAT('RA-', YEAR(r.Fecha_Creacion), '-', RIGHT('000000' + CAST(r.Reserva_ID AS VARCHAR(10)), 6)) LIKE :q
+                         OR EXISTS (
+                                SELECT 1
+                                FROM dbo.Detalle_Reserva_Alquiler d
+                                INNER JOIN dbo.Vehiculo v ON v.Vehiculo_ID = d.Vehiculo_ID
+                                WHERE d.Reserva_ID = r.Reserva_ID
+                                  AND %s LIKE :q
+                            )
+                      )
+                    """.formatted(colId));
+        }
+        if (!est.isEmpty() && !"TODOS".equalsIgnoreCase(est)) {
+            where.append(" AND er.Nombre = :estado ");
+        }
+
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            Query countQ = em.createNativeQuery("SELECT COUNT(*) " + joins + where);
+            aplicarFiltros(countQ, texto, est);
+            long total = ((Number) countQ.getSingleResult()).longValue();
+
+            int totalPags = total <= 0 ? 1 : (int) Math.ceil((double) total / tam);
+            if (pag > totalPags) pag = totalPags;
+            int offset = (pag - 1) * tam;
+
+            String selectSql = """
+                    SELECT r.Reserva_ID,
+                           r.Fecha_Creacion,
+                           er.Nombre AS Estado_Reserva,
+                           r.Monto_Total,
+                           ISNULL(cn.Nombres + ' ' + cn.Apellidos, cj.Razon_Social) AS Nombre_Cliente,
+                           sr.Nombre AS Sucursal_Recogida,
+                           sd.Nombre AS Sucursal_Devolucion,
+                           ra.Fecha_Hora_Recogida,
+                           ra.Fecha_Hora_Dev_Prevista,
+                           (SELECT COUNT(*) FROM dbo.Detalle_Reserva_Alquiler d WHERE d.Reserva_ID = r.Reserva_ID) AS Cant_Vehiculos,
+                           (SELECT STRING_AGG(%s, ', ')
+                              FROM dbo.Detalle_Reserva_Alquiler d
+                              INNER JOIN dbo.Vehiculo v ON v.Vehiculo_ID = d.Vehiculo_ID
+                              WHERE d.Reserva_ID = r.Reserva_ID) AS Identificadores,
+                           ISNULL((SELECT SUM(t.Monto)
+                                     FROM dbo.Transaccion t
+                                     INNER JOIN dbo.Tipo_Transaccion tt ON tt.Tipo_Transaccion_ID = t.Tipo_Transaccion_ID
+                                     WHERE t.Reserva_ID = r.Reserva_ID AND tt.Nombre = N'Depósito Garantía'), 0) AS Deposito_Garantia
+                    """.formatted(colId) + joins + where + """
+                    ORDER BY r.Fecha_Creacion DESC
+                    OFFSET :offset ROWS FETCH NEXT :tamano ROWS ONLY
+                    """;
+
+            Query dataQ = em.createNativeQuery(selectSql);
+            aplicarFiltros(dataQ, texto, est);
+            dataQ.setParameter("offset", offset);
+            dataQ.setParameter("tamano", tam);
+
+            List<Object[]> filas = dataQ.getResultList();
+            List<ReservaAlquiler> lista = new ArrayList<>(filas.size());
+            for (Object[] r : filas) {
+                ReservaAlquiler ra = new ReservaAlquiler();
+                ra.setReservaId(entero(r[0]));
+                ra.setFechaCreacion(fecha(r[1]));
+                ra.setNombreEstado(str(r[2]));
+                ra.setMontoTotal(decimal(r[3]));
+                ra.setNombreCliente(str(r[4]));
+                ra.setNombreSucursalRecogida(str(r[5]));
+                ra.setNombreSucursalDevolucion(str(r[6]));
+                ra.setFechaHoraRecogida(fecha(r[7]));
+                ra.setFechaHoraDevPrevista(fecha(r[8]));
+                ra.setCantidadVehiculos(entero(r[9]));
+                ra.setIdentificadoresVehiculos(VehiculoIdentificador.mostrar(str(r[10])));
+                ra.setDepositoGarantia(decimal(r[11]));
+                ra.setCodigoFormateado(CodigoFormato.reservaAlquiler(ra.getReservaId(), ra.getFechaCreacion()));
+                ra.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, ra.getReservaId()));
+                lista.add(ra);
+            }
+            return Pagina.of(lista, pag, tam, total);
+        } finally {
+            em.close();
+        }
+    }
+
+    private void aplicarFiltros(Query q, String texto, String est) {
+        if (!texto.isEmpty()) q.setParameter("q", "%" + texto + "%");
+        if (!est.isEmpty() && !"TODOS".equalsIgnoreCase(est)) q.setParameter("estado", est);
     }
 
     @Override

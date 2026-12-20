@@ -16,6 +16,7 @@ import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
+import com.becerra.alquilerventa.util.Pagina;
 import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.ServletException;
@@ -37,6 +38,8 @@ public class ReservaVentaServlet extends HttpServlet {
     private static final String VISTA_LISTAR = "/WEB-INF/views/reserva_venta/listar.jsp";
     private static final String VISTA_FORMULARIO = "/WEB-INF/views/reserva_venta/formulario.jsp";
     private static final String VISTA_DETALLE = "/WEB-INF/views/reserva_venta/detalle.jsp";
+
+    private static final int TAMANO_PAGINA = 20;
 
     private final ReservaVentaDAO reservaVentaDAO = new ReservaVentaDAOImpl();
     private final BuscadorDAO buscadorDAO = new BuscadorDAOImpl();
@@ -140,12 +143,32 @@ public class ReservaVentaServlet extends HttpServlet {
     private void listar(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         FlashUtil.mover(request);
         request.setAttribute("etiquetaColumnaIdentificador", VehiculoIdentificador.ETIQUETA_COLUMNA_LISTADO);
+        String q = texto(request, "q");
+        String estado = texto(request, "estado");
+        int paginaNum = parsePagina(request.getParameter("pagina"));
+
+        request.setAttribute("filtroQ", q);
+        request.setAttribute("filtroEstado", estado);
+
         try {
-            request.setAttribute("reservas", reservaVentaDAO.listar());
+            Pagina<ReservaVenta> pagina = reservaVentaDAO.listarPaginado(q, estado, paginaNum, TAMANO_PAGINA);
+            request.setAttribute("pagina", pagina);
+            request.setAttribute("reservas", pagina.elementos());
         } catch (RuntimeException e) {
             request.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las reservas de venta."));
+            request.setAttribute("pagina", Pagina.of(List.of(), 1, TAMANO_PAGINA, 0));
+            request.setAttribute("reservas", List.of());
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
+    }
+
+    private int parsePagina(String raw) {
+        if (raw == null || raw.isBlank()) return 1;
+        try {
+            return Math.max(1, Integer.parseInt(raw.trim()));
+        } catch (NumberFormatException e) {
+            return 1;
+        }
     }
 
     private void ver(HttpServletRequest request, HttpServletResponse response, String token) throws ServletException, IOException {

@@ -14,8 +14,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+    <jsp:param name="activo" value="personas" />
+    <jsp:param name="angosto" value="true" />
+</jsp:include>
+<jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
@@ -326,5 +332,6 @@ function togglePassword(inputId, btnElement) {
     }
 }
 </script>
+<script src="${ctx}/assets/js/ui-componentes.js"></script>
 </body>
 </html>
