@@ -65,6 +65,9 @@
                         <td>
                             <div class="acciones">
                                 <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-venta/${r.token}">Detalle</a>
+                                <c:if test="${r.nombreEstado != 'Cancelada'}">
+                                    <a class="btn btn-sm" href="${ctx}/reservas-venta/${r.token}/proforma.pdf" target="_blank" rel="noopener">Proforma</a>
+                                </c:if>
                                 <c:if test="${r.nombreEstado == 'Confirmada'}">
                                     <form method="post" action="${ctx}/reservas-venta" onsubmit="return confirm('¿Confirmar pago del saldo y entregar el vehículo?');" style="margin:0;">
                                         <input type="hidden" name="csrfToken" value="${csrfToken}">

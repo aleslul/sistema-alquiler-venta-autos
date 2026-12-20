@@ -177,6 +177,7 @@
 
         <div class="acciones acciones-formulario">
             <a class="btn btn-secundario" href="${ctx}/reservas-venta">Cancelar</a>
+            <button type="button" id="btnVistaPreviaProforma" class="btn btn-secundario">Vista previa de proforma</button>
             <button type="submit" class="btn" style="background-color: #27ae60; border-color: #27ae60;">Confirmar Separación y Cobrar</button>
         </div>
     </form>
@@ -253,6 +254,37 @@
     inputPrecio.addEventListener('input', recalcularSaldo);
     inputSep.addEventListener('input', recalcularSaldo);
     recalcularSaldo();
+
+    var btnVistaPrevia = document.getElementById('btnVistaPreviaProforma');
+    var formVenta = document.getElementById('formReservaVenta');
+    if (btnVistaPrevia && formVenta) {
+        btnVistaPrevia.addEventListener('click', function () {
+            var cliToken = formVenta.querySelector('input[name="clienteToken"]');
+            var vehToken = formVenta.querySelector('input[name="vehiculoToken"]');
+            if (!cliToken || !cliToken.value || !vehToken || !vehToken.value) {
+                if (typeof formVenta.reportValidity === 'function') {
+                    formVenta.reportValidity();
+                }
+                alert('Seleccione el cliente y el vehículo antes de ver la proforma.');
+                return;
+            }
+            var actionOriginal = formVenta.getAttribute('action');
+            var targetOriginal = formVenta.getAttribute('target') || '';
+
+            formVenta.setAttribute('action', '${ctx}/reservas-venta/proforma/vista-previa');
+            formVenta.setAttribute('target', '_blank');
+            formVenta.submit();
+
+            setTimeout(function () {
+                formVenta.setAttribute('action', actionOriginal);
+                if (targetOriginal) {
+                    formVenta.setAttribute('target', targetOriginal);
+                } else {
+                    formVenta.removeAttribute('target');
+                }
+            }, 150);
+        });
+    }
 })();
 </script>
 </body>

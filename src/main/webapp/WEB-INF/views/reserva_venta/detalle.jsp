@@ -19,6 +19,9 @@
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/reservas-venta">&larr; Volver al listado</a>
+            <c:if test="${reserva.nombreEstado != 'Cancelada'}">
+                <a class="btn" href="${ctx}/reservas-venta/${reserva.token}/proforma.pdf" target="_blank" rel="noopener">Proforma PDF</a>
+            </c:if>
         </div>
     </div>
 

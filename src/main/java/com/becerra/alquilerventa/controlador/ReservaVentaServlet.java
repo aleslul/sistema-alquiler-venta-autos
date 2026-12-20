@@ -2,11 +2,15 @@ package com.becerra.alquilerventa.controlador;
 
 import com.becerra.alquilerventa.config.JPAUtil;
 import com.becerra.alquilerventa.dao.BuscadorDAO;
+import com.becerra.alquilerventa.dao.ProformaVentaDAO;
 import com.becerra.alquilerventa.dao.ReservaVentaDAO;
 import com.becerra.alquilerventa.dao.impl.BuscadorDAOImpl;
+import com.becerra.alquilerventa.dao.impl.ProformaVentaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaVentaDAOImpl;
 import com.becerra.alquilerventa.modelo.ReservaVenta;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
+import com.becerra.alquilerventa.servicio.ProformaDatos;
+import com.becerra.alquilerventa.servicio.ProformaPdfServicio;
 import com.becerra.alquilerventa.util.CodigoFormato;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
@@ -36,6 +40,8 @@ public class ReservaVentaServlet extends HttpServlet {
 
     private final ReservaVentaDAO reservaVentaDAO = new ReservaVentaDAOImpl();
     private final BuscadorDAO buscadorDAO = new BuscadorDAOImpl();
+    private final ProformaVentaDAO proformaVentaDAO = new ProformaVentaDAOImpl();
+    private final ProformaPdfServicio proformaPdfServicio = new ProformaPdfServicio();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -55,8 +61,14 @@ public class ReservaVentaServlet extends HttpServlet {
         if (limpio.endsWith("/")) {
             limpio = limpio.substring(0, limpio.length() - 1);
         }
-        if (!limpio.contains("/")) {
-            ver(request, response, limpio);
+        String[] segmentos = limpio.split("/");
+
+        if (segmentos.length == 1) {
+            ver(request, response, segmentos[0]);
+            return;
+        }
+        if (segmentos.length == 2 && "proforma.pdf".equals(segmentos[1])) {
+            descargarProforma(request, response, segmentos[0]);
             return;
         }
 
@@ -66,6 +78,12 @@ public class ReservaVentaServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
+        String path = request.getPathInfo();
+        if ("/proforma/vista-previa".equals(path) || "/proforma/vista-previa/".equals(path)) {
+            vistaPreviaProforma(request, response);
+            return;
+        }
+
         String accion = request.getParameter("accion");
 
         if ("guardar".equals(accion)) {
@@ -270,6 +288,163 @@ public class ReservaVentaServlet extends HttpServlet {
             errores.add(ErroresUtil.manejar(e, "No se pudo procesar la separación. Verifique que el vehículo siga disponible."));
             mostrarFormulario(request, response, rv, errores);
         }
+    }
+
+    private void descargarProforma(HttpServletRequest request, HttpServletResponse response, String token) throws IOException {
+        int id;
+        try {
+            id = IdCodec.decode(IdCodec.ENTIDAD_RESERVA_VENTA, token);
+        } catch (IdInvalidoException e) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        try {
+            UsuarioSesion usuario = (UsuarioSesion) request.getAttribute("usuarioActual");
+            String asesor = usuario != null ? usuario.getNombre() : "Asesor de Ventas";
+            ProformaDatos datos = proformaVentaDAO.obtenerPorReservaId(id, asesor);
+
+            if (datos == null) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+            if (!"Confirmada".equalsIgnoreCase(datos.estadoReserva())
+                    && !"Finalizada".equalsIgnoreCase(datos.estadoReserva())) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+
+            byte[] pdf = proformaPdfServicio.generar(datos);
+            enviarPdf(response, pdf, "Proforma-" + datos.numeroProforma() + ".pdf");
+        } catch (RuntimeException e) {
+            ErroresUtil.registrarError("Error al generar la proforma PDF de la venta.", e);
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private void vistaPreviaProforma(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        List<String> errores = new ArrayList<>();
+        int clienteId = 0;
+        int vehiculoId = 0;
+        int sucursalId = 0;
+        int modalidadId = 0;
+        BigDecimal precioAcordado = null;
+        BigDecimal montoSeparacion = BigDecimal.ZERO;
+        LocalDate fechaEntrega = null;
+
+        try {
+            clienteId = IdCodec.decode(IdCodec.ENTIDAD_CLIENTE, texto(request, "clienteToken"));
+        } catch (IdInvalidoException e) {
+            errores.add("Seleccione un cliente válido.");
+        }
+
+        try {
+            vehiculoId = IdCodec.decode(IdCodec.ENTIDAD_VEHICULO, texto(request, "vehiculoToken"));
+        } catch (IdInvalidoException e) {
+            errores.add("Seleccione un vehículo disponible.");
+        }
+
+        try {
+            sucursalId = Integer.parseInt(texto(request, "sucursalEntregaId"));
+            if (sucursalId <= 0) errores.add("Seleccione una sucursal de entrega.");
+        } catch (NumberFormatException e) {
+            errores.add("Seleccione una sucursal de entrega.");
+        }
+
+        try {
+            modalidadId = Integer.parseInt(texto(request, "modalidadCompraId"));
+            if (modalidadId <= 0) errores.add("Seleccione una modalidad de compra.");
+        } catch (NumberFormatException e) {
+            errores.add("Seleccione una modalidad de compra.");
+        }
+
+        String precioTxt = texto(request, "precioAcordado");
+        if (!precioTxt.isEmpty()) {
+            try {
+                precioAcordado = new BigDecimal(precioTxt);
+                if (precioAcordado.compareTo(BigDecimal.ZERO) <= 0) {
+                    errores.add("El precio acordado debe ser mayor a 0.");
+                }
+            } catch (NumberFormatException e) {
+                errores.add("Precio acordado inválido.");
+            }
+        }
+
+        String sepTxt = texto(request, "montoSeparacion");
+        if (!sepTxt.isEmpty()) {
+            try {
+                montoSeparacion = new BigDecimal(sepTxt);
+                if (montoSeparacion.compareTo(BigDecimal.ZERO) < 0) {
+                    errores.add("El monto de separación no puede ser negativo.");
+                }
+            } catch (NumberFormatException e) {
+                errores.add("Monto de separación inválido.");
+            }
+        }
+
+        String fechaTxt = texto(request, "fechaEntregaPactada");
+        if (!fechaTxt.isEmpty()) {
+            try {
+                fechaEntrega = LocalDate.parse(fechaTxt);
+            } catch (DateTimeParseException e) {
+                errores.add("Fecha de entrega pactada inválida.");
+            }
+        }
+
+        if (!errores.isEmpty()) {
+            responderErrorVistaPrevia(response, errores);
+            return;
+        }
+
+        try {
+            UsuarioSesion usuario = (UsuarioSesion) request.getAttribute("usuarioActual");
+            String asesor = usuario != null ? usuario.getNombre() : "Asesor de Ventas";
+            ProformaDatos borrador = proformaVentaDAO.construirBorrador(
+                    clienteId, vehiculoId, sucursalId, modalidadId,
+                    precioAcordado, montoSeparacion, fechaEntrega, asesor);
+
+            if (borrador == null) {
+                responderErrorVistaPrevia(response, List.of("Verifique que el cliente esté activo y que el vehículo, sucursal y modalidad existan."));
+                return;
+            }
+
+            byte[] pdf = proformaPdfServicio.generar(borrador);
+            enviarPdf(response, pdf, "Proforma-PF-BORRADOR.pdf");
+        } catch (RuntimeException e) {
+            String msg = ErroresUtil.manejar(e, "No se pudo generar la vista previa de la proforma.");
+            responderErrorVistaPrevia(response, List.of(msg));
+        }
+    }
+
+    private void enviarPdf(HttpServletResponse response, byte[] pdf, String nombreArchivo) throws IOException {
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "inline; filename=\"" + nombreArchivo + "\"");
+        response.setContentLength(pdf.length);
+        response.getOutputStream().write(pdf);
+        response.getOutputStream().flush();
+    }
+
+    private void responderErrorVistaPrevia(HttpServletResponse response, List<String> errores) throws IOException {
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setContentType("text/html; charset=UTF-8");
+        response.setCharacterEncoding("UTF-8");
+        StringBuilder html = new StringBuilder("""
+                <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Vista previa incompleta</title>
+                <style>body{font-family:"Segoe UI",Arial,sans-serif;background:#f4f8fc;color:#1f2a52;padding:40px 16px;}
+                .box{max-width:520px;margin:0 auto;background:#fff;border:1px solid #d6e6f3;border-radius:14px;padding:28px;box-shadow:0 8px 24px rgba(45,62,122,.1);}
+                h2{color:#2d3e7a;margin-top:0;}ul{padding-left:20px;color:#8e2f28;}button{margin-top:14px;padding:10px 18px;border:0;border-radius:8px;background:#445bdb;color:#fff;font-weight:600;cursor:pointer;}</style>
+                </head><body><div class="box"><h2>Complete los datos para generar la vista previa</h2><ul>
+                """);
+        for (String err : errores) {
+            html.append("<li>").append(escaparHtml(err)).append("</li>");
+        }
+        html.append("</ul><button onclick=\"window.close()\">Cerrar pestaña</button></div></body></html>");
+        response.getWriter().write(html.toString());
+    }
+
+    private static String escaparHtml(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private String texto(HttpServletRequest req, String nombre) {
