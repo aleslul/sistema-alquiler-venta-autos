@@ -3,9 +3,12 @@ package com.becerra.alquilerventa.dao.impl;
 import com.becerra.alquilerventa.config.JPAUtil;
 import com.becerra.alquilerventa.dao.PersonaDAO;
 import com.becerra.alquilerventa.modelo.*;
+import com.becerra.alquilerventa.util.IdCodec;
+import com.becerra.alquilerventa.util.Pagina;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.ParameterMode;
+import jakarta.persistence.Query;
 import jakarta.persistence.StoredProcedureQuery;
 
 import java.sql.Date;
@@ -48,12 +51,149 @@ public class PersonaDAOImpl implements PersonaDAO {
                 p.setPasswordHash(str(r[8]));
                 p.setTipoRegistro(tipoReg);
                 p.setNombreCompleto(str(r[11]));
+                p.setToken(IdCodec.encode(IdCodec.ENTIDAD_PERSONA, p.getPersonaId()));
                 lista.add(p);
             }
             return lista;
         } finally {
             em.close();
         }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Pagina<Persona> listarPaginado(String q, String estado, String grupo, String subtipo, int pagina, int tamano) {
+        int tam = Math.max(1, tamano);
+        int pag = Math.max(1, pagina);
+        String texto = q == null ? "" : q.trim();
+        String est = estado == null ? "" : estado.trim();
+        String grp = grupo == null ? "TODOS" : grupo.trim().toUpperCase();
+        String sub = subtipo == null ? "TODOS" : subtipo.trim().toUpperCase();
+
+        StringBuilder where = new StringBuilder(" WHERE 1 = 1 ");
+        if (!texto.isEmpty()) {
+            where.append("""
+                      AND (
+                            p.Numero_Documento LIKE :q
+                         OR p.Correo LIKE :q
+                         OR (cn.Nombres + ' ' + cn.Apellidos) LIKE :q
+                         OR cj.Razon_Social LIKE :q
+                         OR (t.Nombres + ' ' + t.Apellidos) LIKE :q
+                         OR t.Codigo_Empleado LIKE :q
+                      )
+                    """);
+        }
+        if (!est.isEmpty() && !"TODOS".equalsIgnoreCase(est)) {
+            where.append(" AND eu.Nombre = :estado ");
+        }
+        if ("CLIENTE".equals(grp)) {
+            if ("CLIENTE_NATURAL".equals(sub)) {
+                where.append(" AND cn.Cliente_ID IS NOT NULL ");
+            } else if ("CLIENTE_JURIDICO".equals(sub)) {
+                where.append(" AND cj.Cliente_ID IS NOT NULL ");
+            } else {
+                where.append(" AND (cn.Cliente_ID IS NOT NULL OR cj.Cliente_ID IS NOT NULL) ");
+            }
+        } else if ("TRABAJADOR".equals(grp)) {
+            where.append(" AND t.Trabajador_ID IS NOT NULL ");
+        }
+
+        String joins = """
+                FROM dbo.Persona p
+                INNER JOIN dbo.Tipo_Documento td  ON p.Tipo_Documento_ID = td.Tipo_Documento_ID
+                INNER JOIN dbo.Estado_Usuario eu  ON p.Estado_Usuario_ID = eu.Estado_Usuario_ID
+                LEFT JOIN dbo.Cliente_Natural cn  ON cn.Cliente_ID = p.Persona_ID
+                LEFT JOIN dbo.Cliente_Juridico cj ON cj.Cliente_ID = p.Persona_ID
+                LEFT JOIN dbo.Trabajador t        ON t.Trabajador_ID = p.Persona_ID
+                """;
+
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            Query countQuery = em.createNativeQuery("SELECT COUNT(*) " + joins + where);
+            aplicarFiltrosPersona(countQuery, texto, est);
+            long total = ((Number) countQuery.getSingleResult()).longValue();
+
+            int totalPaginas = total <= 0 ? 1 : (int) Math.ceil((double) total / tam);
+            if (pag > totalPaginas) {
+                pag = totalPaginas;
+            }
+            int offset = (pag - 1) * tam;
+
+            String selectSql = """
+                    SELECT p.Persona_ID,
+                           p.Tipo_Documento_ID,
+                           td.Nombre AS Nombre_Tipo_Documento,
+                           p.Numero_Documento,
+                           p.Correo,
+                           p.Telefono,
+                           p.Direccion,
+                           eu.Nombre AS Estado_Usuario,
+                           p.Password_Hash,
+                           t.Codigo_Empleado,
+                           CASE WHEN cn.Cliente_ID IS NOT NULL THEN 'Cliente Natural'
+                                WHEN cj.Cliente_ID IS NOT NULL THEN 'Cliente Jurídico'
+                                WHEN t.Trabajador_ID IS NOT NULL THEN 'Trabajador'
+                                ELSE 'Sin Rol' END AS Tipo_Registro,
+                           CASE WHEN cn.Cliente_ID IS NOT NULL THEN cn.Nombres + ' ' + cn.Apellidos
+                                WHEN cj.Cliente_ID IS NOT NULL THEN cj.Razon_Social
+                                WHEN t.Trabajador_ID IS NOT NULL THEN t.Nombres + ' ' + t.Apellidos
+                                ELSE NULL END AS Nombre_Completo
+                    """ + joins + where + """
+                    ORDER BY p.Persona_ID DESC
+                    OFFSET :offset ROWS FETCH NEXT :tamano ROWS ONLY
+                    """;
+
+            Query dataQuery = em.createNativeQuery(selectSql);
+            aplicarFiltrosPersona(dataQuery, texto, est);
+            dataQuery.setParameter("offset", offset);
+            dataQuery.setParameter("tamano", tam);
+
+            List<Object[]> filas = dataQuery.getResultList();
+            List<Persona> lista = new ArrayList<>(filas.size());
+            for (Object[] r : filas) {
+                lista.add(mapearFilaListado(r));
+            }
+            return Pagina.of(lista, pag, tam, total);
+        } finally {
+            em.close();
+        }
+    }
+
+    private void aplicarFiltrosPersona(Query q, String texto, String est) {
+        if (!texto.isEmpty()) {
+            q.setParameter("q", "%" + texto + "%");
+        }
+        if (!est.isEmpty() && !"TODOS".equalsIgnoreCase(est)) {
+            q.setParameter("estado", est);
+        }
+    }
+
+    private Persona mapearFilaListado(Object[] r) {
+        String tipoReg = str(r[10]);
+        Persona p = switch (tipoReg != null ? tipoReg : "") {
+            case "Trabajador" -> {
+                Trabajador t = new Trabajador();
+                t.setCodigoEmpleado(str(r[9]));
+                yield t;
+            }
+            case "Cliente Natural" -> new ClienteNatural();
+            case "Cliente Jurídico" -> new ClienteJuridico();
+            default -> new Persona();
+        };
+
+        p.setPersonaId(entero(r[0]));
+        p.setTipoDocumentoId(entero(r[1]));
+        p.setNombreTipoDocumento(str(r[2]));
+        p.setNumeroDocumento(str(r[3]));
+        p.setCorreo(str(r[4]));
+        p.setTelefono(str(r[5]));
+        p.setDireccion(str(r[6]));
+        p.setEstadoUsuario(str(r[7]));
+        p.setPasswordHash(str(r[8]));
+        p.setTipoRegistro(tipoReg);
+        p.setNombreCompleto(str(r[11]));
+        p.setToken(IdCodec.encode(IdCodec.ENTIDAD_PERSONA, p.getPersonaId()));
+        return p;
     }
 
     @Override
@@ -106,6 +246,7 @@ public class PersonaDAOImpl implements PersonaDAO {
             p.setDireccion(str(r[5]));
             p.setEstadoUsuario(str(r[6]));
             p.setPasswordHash(str(r[7]));
+            p.setToken(IdCodec.encode(IdCodec.ENTIDAD_PERSONA, p.getPersonaId()));
             return p;
         } finally {
             em.close();
@@ -271,5 +412,37 @@ public class PersonaDAOImpl implements PersonaDAO {
         if (o instanceof LocalDate ld) return ld;
         if (o instanceof Date d) return d.toLocalDate();
         return LocalDate.parse(o.toString());
+    }
+    @Override
+    @SuppressWarnings("unchecked")
+    public Persona buscarParaLogin(String correo) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_persona_login");
+            entrada(sp, 1, String.class, correo);
+            List<Object[]> filas = sp.getResultList();
+            if (filas.isEmpty()) return null;
+            
+            Object[] r = filas.get(0);
+            Persona p = new Persona();
+            p.setPersonaId(entero(r[0]));
+            p.setCorreo(str(r[1]));
+            p.setPasswordHash(str(r[2]));
+            p.setEstadoUsuario(str(r[3]));
+            p.setTipoRegistro(str(r[4])); // Guarda temporalmente el Rol
+            p.setNombreCompleto(str(r[5]));
+            return p;
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public void registrarAcceso(int idPersona) {
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_persona_registrar_acceso");
+            entrada(sp, 1, Integer.class, idPersona);
+            sp.execute();
+        });
     }
 }

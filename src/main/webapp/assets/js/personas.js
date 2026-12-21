@@ -1,61 +1,46 @@
-
+/* ============================================================
+   Controles de filtros en servidor para /personas
+   Reemplaza el antiguo filtrado en el navegador: actualiza los
+   parámetros de consulta (grupo, subtipo, estado, q) y envía el
+   formulario GET para que el servidor filtre y pagine (20/pág).
+   ============================================================ */
 (function () {
-    var filas = Array.prototype.slice.call(document.querySelectorAll('#tablaPersonas tbody tr[data-grupo]'));
-    var filaVacia = document.getElementById('filaSinResultados');
-    var buscador = document.getElementById('buscador');
-    var contador = document.getElementById('contadorFilas');
-    var subfiltro = document.getElementById('subfiltroClientes');
+    "use strict";
 
-    var grupo = 'TODOS';     // TODOS | CLIENTE | TRABAJADOR
-    var subtipo = 'TODOS';   // TODOS | CLIENTE_NATURAL | CLIENTE_JURIDICO
+    var form = document.getElementById("formFiltrosPersonas");
+    if (!form) return;
 
-    function aplicar() {
-        var texto = buscador.value.trim().toLowerCase();
-        var visibles = 0;
+    var inputGrupo = document.getElementById("inputGrupo");
+    var inputSubtipo = document.getElementById("inputSubtipo");
+    var selectEstado = document.getElementById("filtroEstado");
+    var subfiltro = document.getElementById("subfiltroClientes");
 
-        filas.forEach(function (fila) {
-            var ok = true;
-            if (grupo !== 'TODOS' && fila.getAttribute('data-grupo') !== grupo) ok = false;
-            if (ok && grupo === 'CLIENTE' && subtipo !== 'TODOS' && fila.getAttribute('data-tipo') !== subtipo) ok = false;
-            if (ok && texto && fila.getAttribute('data-texto').indexOf(texto) === -1) ok = false;
-
-            fila.style.display = ok ? '' : 'none';
-            if (ok) visibles++;
-        });
-
-        contador.textContent = visibles;
-        if (filaVacia) filaVacia.style.display = (visibles === 0 && filas.length > 0) ? '' : 'none';
+    function enviarFiltros() {
+        form.submit();
     }
 
-    function activar(contenedor, boton) {
-        contenedor.querySelectorAll('button').forEach(function (b) { b.classList.remove('activo'); });
-        boton.classList.add('activo');
-    }
-
-    document.querySelectorAll('#filtroGrupo button').forEach(function (boton) {
-        boton.addEventListener('click', function () {
-            grupo = boton.getAttribute('data-valor');
-            activar(document.getElementById('filtroGrupo'), boton);
-
-            // El sub-filtro solo tiene sentido para clientes
-            subfiltro.classList.toggle('visible', grupo === 'CLIENTE');
-            if (grupo !== 'CLIENTE') {
-                subtipo = 'TODOS';
-                activar(document.getElementById('filtroSubtipo'),
-                        document.querySelector('#filtroSubtipo button[data-valor="TODOS"]'));
+    document.querySelectorAll("#filtroGrupo button").forEach(function (boton) {
+        boton.addEventListener("click", function () {
+            var valor = boton.getAttribute("data-valor") || "TODOS";
+            if (inputGrupo) inputGrupo.value = valor;
+            if (valor !== "CLIENTE" && inputSubtipo) {
+                inputSubtipo.value = "TODOS";
             }
-            aplicar();
+            if (subfiltro) {
+                subfiltro.classList.toggle("visible", valor === "CLIENTE");
+            }
+            enviarFiltros();
         });
     });
 
-    document.querySelectorAll('#filtroSubtipo button').forEach(function (boton) {
-        boton.addEventListener('click', function () {
-            subtipo = boton.getAttribute('data-valor');
-            activar(document.getElementById('filtroSubtipo'), boton);
-            aplicar();
+    document.querySelectorAll("#filtroSubtipo button").forEach(function (boton) {
+        boton.addEventListener("click", function () {
+            if (inputSubtipo) inputSubtipo.value = boton.getAttribute("data-valor") || "TODOS";
+            enviarFiltros();
         });
     });
 
-    buscador.addEventListener('input', aplicar);
-    aplicar();
+    if (selectEstado) {
+        selectEstado.addEventListener("change", enviarFiltros);
+    }
 })();

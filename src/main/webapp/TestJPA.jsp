@@ -1,14 +1,12 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ page import="jakarta.persistence.EntityManager,
                  com.becerra.alquilerventa.config.JPAUtil,
-                 com.becerra.alquilerventa.modelo.Empresa,
-                 com.becerra.alquilerventa.modelo.Sucursal,
                  java.util.List" %>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Prueba de JPA - Sucursales</title>
+    <title>Prueba de JPA General</title>
 </head>
 <body style="font-family: Segoe UI, sans-serif; padding: 30px;">
 <%
@@ -16,15 +14,26 @@
     try {
         em = JPAUtil.getEntityManager();
 
-        List<?> empresas = em.createStoredProcedureQuery("sp_listar_empresas", Empresa.class)
-                             .getResultList();
-        List<?> sucursales = em.createStoredProcedureQuery("sp_listar_sucursales", Sucursal.class)
-                               .getResultList();
+        // Pruebas de la rama Sucursales
+        List<?> empresas = em.createStoredProcedureQuery("sp_listar_empresas").getResultList();
+        List<?> sucursales = em.createStoredProcedureQuery("sp_listar_sucursales_combo").getResultList();
+        
+        // Pruebas de la rama Personas
+        List<?> tiposDoc = em.createStoredProcedureQuery("sp_listar_tipos_documento").getResultList();
+        List<?> roles = em.createStoredProcedureQuery("sp_listar_roles_trabajador").getResultList();
+        List<?> personas = em.createStoredProcedureQuery("sp_listar_personas").getResultList();
 
         out.println("<h2 style='color:green'>✓ JPA (Hibernate) y procedimientos funcionando correctamente</h2>");
-        out.println("<p><strong>Empresas registradas:</strong> " + empresas.size() + "</p>");
-        out.println("<p><strong>Sucursales registradas:</strong> " + sucursales.size() + "</p>");
-        out.println("<p><a href='" + request.getContextPath() + "/sucursales'>Ir al CRUD de Sucursales</a></p>");
+        out.println("<h3>Módulo Sucursales</h3>");
+        out.println("<p><strong>Empresas:</strong> " + empresas.size() + " registradas</p>");
+        out.println("<p><strong>Sucursales Activas:</strong> " + sucursales.size() + " registradas</p>");
+        
+        out.println("<h3>Módulo Personas</h3>");
+        out.println("<p><strong>Tipos de documento:</strong> " + tiposDoc.size() + " registrados</p>");
+        out.println("<p><strong>Roles de trabajador:</strong> " + roles.size() + " registrados</p>");
+        out.println("<p><strong>Personas y Usuarios:</strong> " + personas.size() + " registrados</p>");
+        
+        out.println("<hr><p><a href='" + request.getContextPath() + "/index.jsp'>Volver al inicio</a></p>");
     } catch (Exception e) {
         out.println("<h2 style='color:red'>✕ Error en JPA: " + e.getMessage() + "</h2>");
         Throwable causa = e.getCause();

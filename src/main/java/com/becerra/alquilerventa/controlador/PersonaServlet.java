@@ -1,42 +1,64 @@
 package com.becerra.alquilerventa.controlador;
+
 import com.becerra.alquilerventa.dao.PersonaDAO;
 import com.becerra.alquilerventa.dao.impl.PersonaDAOImpl;
 import com.becerra.alquilerventa.modelo.ClienteJuridico;
 import com.becerra.alquilerventa.modelo.ClienteNatural;
 import com.becerra.alquilerventa.modelo.Persona;
 import com.becerra.alquilerventa.modelo.Trabajador;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
+import com.becerra.alquilerventa.util.IdCodec;
+import com.becerra.alquilerventa.util.IdInvalidoException;
+import com.becerra.alquilerventa.util.Pagina;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import jakarta.persistence.PersistenceException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-@WebServlet("/personas")
+@WebServlet(urlPatterns = {"/personas", "/personas/*"})
 public class PersonaServlet extends HttpServlet {
 
     private static final String VISTA_LISTAR = "/WEB-INF/views/persona/listar.jsp";
     private static final String VISTA_FORMULARIO = "/WEB-INF/views/persona/formulario.jsp";
+
+    private static final int TAMANO_PAGINA = 20;
 
     private final PersonaDAO personaDAO = new PersonaDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String accion = request.getParameter("accion");
-        if (accion == null) accion = "listar";
+        String path = request.getPathInfo();
 
-        switch (accion) {
-            case "nuevo" -> mostrarFormulario(request, response, new Persona(), null);
-            case "editar" -> editar(request, response);
-            default -> listar(request, response);
+        if (path == null || path.equals("/")) {
+            listar(request, response);
+            return;
         }
+
+        if (path.equals("/nuevo") || path.equals("/nuevo/")) {
+            mostrarFormulario(request, response, new Persona(), null);
+            return;
+        }
+
+        String limpio = path.startsWith("/") ? path.substring(1) : path;
+        if (limpio.endsWith("/")) {
+            limpio = limpio.substring(0, limpio.length() - 1);
+        }
+        String[] segmentos = limpio.split("/");
+
+        if (segmentos.length == 2 && "editar".equals(segmentos[1])) {
+            editar(request, response, segmentos[0]);
+            return;
+        }
+
+        response.sendError(HttpServletResponse.SC_NOT_FOUND);
     }
 
     @Override
@@ -56,31 +78,61 @@ public class PersonaServlet extends HttpServlet {
 
     private void listar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
+        String q = texto(request, "q");
+        String estado = texto(request, "estado");
+        String grupo = texto(request, "grupo");
+        if (grupo.isEmpty()) grupo = "TODOS";
+        String subtipo = "CLIENTE".equalsIgnoreCase(grupo) ? texto(request, "subtipo") : "TODOS";
+        if (subtipo.isEmpty()) subtipo = "TODOS";
+        int paginaNum = parsePagina(request.getParameter("pagina"));
+
+        request.setAttribute("filtroQ", q);
+        request.setAttribute("filtroEstado", estado);
+        request.setAttribute("filtroGrupo", grupo.toUpperCase());
+        request.setAttribute("filtroSubtipo", subtipo.toUpperCase());
+
         try {
-            request.setAttribute("personas", personaDAO.listar());
-        } catch (PersistenceException e) {
-            request.setAttribute("error", "No se pudo cargar las personas: " + e.getMessage());
+            Pagina<Persona> pagina = personaDAO.listarPaginado(q, estado, grupo, subtipo, paginaNum, TAMANO_PAGINA);
+            request.setAttribute("pagina", pagina);
+            request.setAttribute("personas", pagina.elementos());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudo cargar el listado de personas."));
+            request.setAttribute("pagina", Pagina.of(List.of(), 1, TAMANO_PAGINA, 0));
+            request.setAttribute("personas", List.of());
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
     }
 
-    private void editar(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
+    private int parsePagina(String raw) {
+        if (raw == null || raw.isBlank()) return 1;
         try {
-            int id = Integer.parseInt(request.getParameter("id"));
+            int p = Integer.parseInt(raw.trim());
+            return Math.max(1, p);
+        } catch (NumberFormatException e) {
+            return 1;
+        }
+    }
+
+    private void editar(HttpServletRequest request, HttpServletResponse response, String token)
+            throws ServletException, IOException {
+        int id;
+        try {
+            id = IdCodec.decode(IdCodec.ENTIDAD_PERSONA, token);
+        } catch (IdInvalidoException e) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        try {
             Persona p = personaDAO.obtenerPorId(id);
             if (p == null) {
-                guardarMensajeFlash(request, "error", "La persona no existe.");
-                redirigirAlListado(request, response);
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
             mostrarFormulario(request, response, p, null);
-        } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID de persona no válido.");
-            redirigirAlListado(request, response);
-        } catch (PersistenceException e) {
-            guardarMensajeFlash(request, "error", "Error al obtener la persona: " + e.getMessage());
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se pudo obtener la información de la persona."));
             redirigirAlListado(request, response);
         }
     }
@@ -88,7 +140,19 @@ public class PersonaServlet extends HttpServlet {
     private void guardar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         List<String> errores = new ArrayList<>();
-        Persona p = leerFormulario(request, errores);
+        String tokenPersona = texto(request, "personaToken");
+        int personaId = 0;
+
+        if (!tokenPersona.isEmpty()) {
+            try {
+                personaId = IdCodec.decode(IdCodec.ENTIDAD_PERSONA, tokenPersona);
+            } catch (IdInvalidoException e) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+        }
+
+        Persona p = leerFormulario(request, personaId, tokenPersona, errores);
 
         if (!errores.isEmpty()) {
             mostrarFormulario(request, response, p, errores);
@@ -98,28 +162,33 @@ public class PersonaServlet extends HttpServlet {
         try {
             if (p.getPersonaId() > 0) {
                 personaDAO.actualizar(p);
-                guardarMensajeFlash(request, "mensaje", "Persona actualizada correctamente.");
+                FlashUtil.guardarMensaje(request, "Persona actualizada correctamente.");
             } else {
                 personaDAO.insertar(p);
-                guardarMensajeFlash(request, "mensaje", "Persona registrada correctamente.");
+                FlashUtil.guardarMensaje(request, "Persona registrada correctamente.");
             }
             redirigirAlListado(request, response);
-        } catch (PersistenceException e) {
-            errores.add("Error al guardar (verifique que el Documento, el Correo o el Código de empleado no estén duplicados): " + e.getMessage());
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo guardar el registro. Verifique que el documento, correo o código no estén duplicados."));
             mostrarFormulario(request, response, p, errores);
         }
     }
 
     private void eliminar(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
+        int id;
         try {
-            int id = Integer.parseInt(request.getParameter("id"));
+            id = IdCodec.decode(IdCodec.ENTIDAD_PERSONA, texto(request, "token"));
+        } catch (IdInvalidoException e) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        try {
             personaDAO.eliminar(id);
-            guardarMensajeFlash(request, "mensaje", "Persona eliminada correctamente.");
-        } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID no válido.");
-        } catch (PersistenceException e) {
-            guardarMensajeFlash(request, "error", "No se puede eliminar porque tiene registros asociados: " + e.getMessage());
+            FlashUtil.guardarMensaje(request, "Persona eliminada correctamente.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se puede eliminar a la persona porque tiene registros asociados."));
         }
         redirigirAlListado(request, response);
     }
@@ -127,6 +196,9 @@ public class PersonaServlet extends HttpServlet {
     private void mostrarFormulario(HttpServletRequest request, HttpServletResponse response,
                                    Persona persona, List<String> errores)
             throws ServletException, IOException {
+        if (persona.getPersonaId() > 0 && (persona.getToken() == null || persona.getToken().isBlank())) {
+            persona.setToken(IdCodec.encode(IdCodec.ENTIDAD_PERSONA, persona.getPersonaId()));
+        }
         request.setAttribute("persona", persona);
         request.setAttribute("errores", errores);
         request.setAttribute("tipoRegistro", persona.getCodigoTipo());
@@ -141,27 +213,26 @@ public class PersonaServlet extends HttpServlet {
             request.setAttribute("tiposDocumento", personaDAO.listarTiposDocumento());
             request.setAttribute("rolesTrabajador", personaDAO.listarRolesTrabajador());
             request.setAttribute("sucursales", personaDAO.listarSucursales());
-        } catch (PersistenceException e) {
-            request.setAttribute("error", "No se pudieron cargar las listas desplegables: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las listas desplegables."));
         }
         request.getRequestDispatcher(VISTA_FORMULARIO).forward(request, response);
     }
 
-
-    private Persona leerFormulario(HttpServletRequest request, List<String> errores) {
+    private Persona leerFormulario(HttpServletRequest request, int personaId, String personaToken, List<String> errores) {
         Persona p = switch (texto(request, "tipoRegistro")) {
             case Persona.CLIENTE_NATURAL -> leerClienteNatural(request, errores);
             case Persona.CLIENTE_JURIDICO -> leerClienteJuridico(request, errores);
             case Persona.TRABAJADOR -> leerTrabajador(request, errores);
             default -> {
-            errores.add("Debe seleccionar un rol para la persona.");
-            yield new Persona();
+                errores.add("Debe seleccionar un rol para la persona.");
+                yield new Persona();
             }
         };
 
-        String id = request.getParameter("personaId");
-        if (id != null && !id.isBlank()) {
-            p.setPersonaId(Integer.parseInt(id));
+        if (personaId > 0) {
+            p.setPersonaId(personaId);
+            p.setToken(personaToken);
         }
 
         try {
@@ -176,7 +247,15 @@ public class PersonaServlet extends HttpServlet {
         p.setTelefono(texto(request, "telefono"));
         p.setDireccion(texto(request, "direccion"));
         p.setEstadoUsuario(texto(request, "estadoUsuario"));
-        p.setPasswordHash(texto(request, "passwordHash"));
+
+        String claveIngresada = texto(request, "passwordHash");
+        String claveActual = texto(request, "passwordHashActual");
+
+        if (!claveIngresada.isEmpty()) {
+            p.setPasswordHash(org.mindrot.jbcrypt.BCrypt.hashpw(claveIngresada, org.mindrot.jbcrypt.BCrypt.gensalt()));
+        } else {
+            p.setPasswordHash(claveActual.isEmpty() ? null : claveActual);
+        }
 
         if (p.getNumeroDocumento().isEmpty()) errores.add("El número de documento es obligatorio.");
         if (p.getCorreo().isEmpty()) errores.add("El correo es obligatorio.");
@@ -250,22 +329,6 @@ public class PersonaServlet extends HttpServlet {
     private String texto(HttpServletRequest request, String nombre) {
         String valor = request.getParameter(nombre);
         return valor == null ? "" : valor.trim();
-    }
-
-    private void guardarMensajeFlash(HttpServletRequest request, String tipo, String texto) {
-        request.getSession().setAttribute(tipo, texto);
-    }
-
-    private void moverMensajeFlash(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) return;
-        for (String tipo : new String[]{"mensaje", "error"}) {
-            Object valor = session.getAttribute(tipo);
-            if (valor != null) {
-                request.setAttribute(tipo, valor);
-                session.removeAttribute(tipo);
-            }
-        }
     }
 
     private void redirigirAlListado(HttpServletRequest request, HttpServletResponse response)
