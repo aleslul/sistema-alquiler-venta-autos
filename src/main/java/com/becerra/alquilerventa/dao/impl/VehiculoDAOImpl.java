@@ -9,6 +9,8 @@ import jakarta.persistence.ParameterMode;
 import jakarta.persistence.StoredProcedureQuery;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -48,6 +50,7 @@ public class VehiculoDAOImpl implements VehiculoDAO {
 
     @Override
     public boolean existePlaca(String placa, int idExcluir) {
+        if (placa == null || placa.isBlank()) return false;
         EntityManager em = JPAUtil.getEntityManager();
         try {
             StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_vehiculo_existe_placa");
@@ -62,14 +65,30 @@ public class VehiculoDAOImpl implements VehiculoDAO {
     }
 
     @Override
+    public boolean existeIdentificador(String identificador, int idExcluir) {
+        if (identificador == null || identificador.isBlank()) return false;
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_vehiculo_existe_identificador");
+            entrada(sp, 1, String.class, identificador);
+            entrada(sp, 2, Integer.class, idExcluir);
+            sp.registerStoredProcedureParameter(3, Integer.class, ParameterMode.OUT);
+            sp.execute();
+            return entero(sp.getOutputParameterValue(3)) > 0;
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
     public void insertar(Vehiculo v) {
         enTransaccion(em -> {
             StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_insertar_vehiculo");
-            datosVehiculo(sp, 1, v); // posiciones 1 a 13
-            sp.registerStoredProcedureParameter(14, Integer.class, ParameterMode.OUT);
+            datosVehiculo(sp, 1, v); // posiciones 1 a 15
+            sp.registerStoredProcedureParameter(16, Integer.class, ParameterMode.OUT);
             sp.execute();
 
-            v.setVehiculoId(entero(sp.getOutputParameterValue(14)));
+            v.setVehiculoId(entero(sp.getOutputParameterValue(16)));
             guardarModalidadEspecifica(em, v);
         });
     }
@@ -79,7 +98,7 @@ public class VehiculoDAOImpl implements VehiculoDAO {
         enTransaccion(em -> {
             StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_actualizar_vehiculo");
             entrada(sp, 1, Integer.class, v.getVehiculoId());
-            datosVehiculo(sp, 2, v); // posiciones 2 a 14
+            datosVehiculo(sp, 2, v); // posiciones 2 a 16
             sp.execute();
 
             guardarModalidadEspecifica(em, v);
@@ -166,6 +185,79 @@ public class VehiculoDAOImpl implements VehiculoDAO {
         }
     }
 
+    // ===================== GALERÍA DE IMÁGENES =====================
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<VehiculoImagen> listarImagenes(int vehiculoId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        List<VehiculoImagen> lista = new ArrayList<>();
+        try {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_listar_imagenes_vehiculo");
+            entrada(sp, 1, Integer.class, vehiculoId);
+            List<Object[]> filas = sp.getResultList();
+            for (Object[] r : filas) {
+                VehiculoImagen img = new VehiculoImagen();
+                img.setVehiculoImagenId(entero(r[0]));
+                img.setVehiculoId(entero(r[1]));
+                img.setUrl(str(r[2]));
+                img.setPublicId(str(r[3]));
+                img.setEsPrincipal(logico(r[4]));
+                img.setOrden(entero(r[5]));
+                if (r.length > 6 && r[6] != null) {
+                    if (r[6] instanceof Timestamp ts) {
+                        img.setFechaRegistro(ts.toLocalDateTime());
+                    } else if (r[6] instanceof LocalDateTime ldt) {
+                        img.setFechaRegistro(ldt);
+                    }
+                }
+                lista.add(img);
+            }
+            return lista;
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    public VehiculoImagen insertarImagen(VehiculoImagen imagen) {
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_insertar_vehiculo_imagen");
+            entrada(sp, 1, Integer.class, imagen.getVehiculoId());
+            entrada(sp, 2, String.class,  imagen.getUrl());
+            entrada(sp, 3, String.class,  imagen.getPublicId());
+            entrada(sp, 4, Boolean.class, imagen.isEsPrincipal());
+            entrada(sp, 5, Integer.class, imagen.getOrden());
+            sp.registerStoredProcedureParameter(6, Integer.class, ParameterMode.OUT);
+            sp.execute();
+            imagen.setVehiculoImagenId(entero(sp.getOutputParameterValue(6)));
+        });
+        return imagen;
+    }
+
+    @Override
+    public void marcarImagenPrincipal(int vehiculoId, int vehiculoImagenId) {
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_marcar_imagen_principal");
+            entrada(sp, 1, Integer.class, vehiculoId);
+            entrada(sp, 2, Integer.class, vehiculoImagenId);
+            sp.execute();
+        });
+    }
+
+    @Override
+    public String eliminarImagen(int vehiculoImagenId) {
+        final String[] publicId = new String[1];
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_eliminar_vehiculo_imagen");
+            entrada(sp, 1, Integer.class, vehiculoImagenId);
+            sp.registerStoredProcedureParameter(2, String.class, ParameterMode.OUT);
+            sp.execute();
+            publicId[0] = str(sp.getOutputParameterValue(2));
+        });
+        return publicId[0];
+    }
+
     // ===================== MÉTODOS DE APOYO =====================
 
     private void guardarModalidadEspecifica(EntityManager em, Vehiculo v) {
@@ -192,13 +284,15 @@ public class VehiculoDAOImpl implements VehiculoDAO {
         entrada(sp, desde + 3,  Integer.class, v.getTipoTransmisionId());
         entrada(sp, desde + 4,  Integer.class, v.getTipoCombustibleId());
         entrada(sp, desde + 5,  Integer.class, v.getSucursalActualId());
-        entrada(sp, desde + 6,  String.class,  v.getPlaca());
+        entrada(sp, desde + 6,  String.class,  (v.getPlaca() == null || v.getPlaca().isBlank()) ? null : v.getPlaca());
         entrada(sp, desde + 7,  Integer.class, v.getAnio());
         entrada(sp, desde + 8,  Integer.class, v.getKilometrajeActual());
         entrada(sp, desde + 9,  Integer.class, v.getNumPasajeros());
         entrada(sp, desde + 10, Integer.class, v.getNumPuertas());
         entrada(sp, desde + 11, Boolean.class, v.isAireAcondicionado());
         entrada(sp, desde + 12, String.class,  v.getModalidad());
+        entrada(sp, desde + 13, String.class,  v.getIdentificador());
+        entrada(sp, desde + 14, Integer.class, v.getCapacidadMaleteroLitros());
     }
 
     private Vehiculo mapearFila(Object[] r) {
@@ -244,6 +338,15 @@ public class VehiculoDAOImpl implements VehiculoDAO {
         v.setNombreTransmision(str(r[19]));
         v.setNombreCombustible(str(r[20]));
         v.setNombreSucursal(str(r[21]));
+        if (r.length > 28) {
+            v.setImagenPrincipalUrl(str(r[28]));
+        }
+        if (r.length > 29) {
+            v.setIdentificador(str(r[29]));
+        }
+        if (r.length > 30) {
+            v.setCapacidadMaleteroLitros(entero(r[30]));
+        }
 
         return v;
     }

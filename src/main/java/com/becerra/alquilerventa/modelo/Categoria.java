@@ -24,9 +24,6 @@ public class Categoria implements Serializable {
     @Column(name = "Tarifa_Diaria_Base", precision = 10, scale = 2, nullable = false)
     private BigDecimal tarifaDiariaBase;
 
-    @Column(name = "Capacidad_Maletas", nullable = false)
-    private int capacidadMaletas;
-
     @Transient
     private String nombreEstado;
 
@@ -36,12 +33,11 @@ public class Categoria implements Serializable {
     public Categoria() {}
 
     public Categoria(int categoriaId, int estadoCategoriaId, String nombre,
-                     BigDecimal tarifaDiariaBase, int capacidadMaletas) {
+                     BigDecimal tarifaDiariaBase) {
         this.categoriaId = categoriaId;
         this.estadoCategoriaId = estadoCategoriaId;
         this.nombre = nombre;
         this.tarifaDiariaBase = tarifaDiariaBase;
-        this.capacidadMaletas = capacidadMaletas;
     }
 
     // Método de apoyo para el JSP (${cat.activa})
@@ -60,9 +56,6 @@ public class Categoria implements Serializable {
 
     public BigDecimal getTarifaDiariaBase() { return tarifaDiariaBase; }
     public void setTarifaDiariaBase(BigDecimal tarifaDiariaBase) { this.tarifaDiariaBase = tarifaDiariaBase; }
-
-    public int getCapacidadMaletas() { return capacidadMaletas; }
-    public void setCapacidadMaletas(int capacidadMaletas) { this.capacidadMaletas = capacidadMaletas; }
 
     public String getNombreEstado() { return nombreEstado; }
     public void setNombreEstado(String nombreEstado) { this.nombreEstado = nombreEstado; }

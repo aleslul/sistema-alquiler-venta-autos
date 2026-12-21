@@ -27,13 +27,14 @@
         background-size: 20px 20px;
         color: var(--suc-texto);
         margin: 0;
-        padding: 40px 20px;
+        padding: 0 0 40px 0;
         min-height: 100vh;
     }
 
     .top-bar {
         max-width: 1200px;
-        margin: 0 auto 30px auto;
+        margin: 30px auto 30px auto;
+        padding: 0 20px 15px 20px;
         display: flex;
         justify-content: space-between;
         align-items: flex-end;
@@ -260,11 +261,13 @@
     </style>
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+    <jsp:param name="activo" value="sucursales" />
+</jsp:include>
 
     <div class="top-bar">
         <h1>Red de Sucursales</h1>
         <div class="top-bar-acciones">
-            <a class="btn btn-outline" href="${ctx}/index.jsp">Volver al Inicio</a>
             <a class="btn btn-principal" href="${ctx}/sucursales?accion=nuevo">+ Registrar Sede</a>
         </div>
     </div>

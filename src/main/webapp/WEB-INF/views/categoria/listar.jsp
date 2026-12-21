@@ -16,15 +16,16 @@
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+    <jsp:param name="activo" value="categorias" />
+</jsp:include>
 <div class="contenedor">
     <div class="encabezado">
         <div>
             <h1>Categorías de Vehículos</h1>
-            <p class="subtitulo">Tarifas diarias base, capacidad de maletas y estado operativo</p>
+            <p class="subtitulo">Tarifas diarias base y estado operativo</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
-            <a class="btn btn-secundario" href="${ctx}/marcas">Marcas</a>
             <a class="btn" href="${ctx}/categorias?accion=nuevo">+ Nueva Categoría</a>
         </div>
     </div>
@@ -62,7 +63,6 @@
                     <th>ID</th>
                     <th>Nombre</th>
                     <th class="num">Tarifa Diaria Base</th>
-                    <th class="num">Maletas</th>
                     <th class="num">Vehículos</th>
                     <th>Estado</th>
                     <th>Acciones</th>
@@ -75,7 +75,6 @@
                         <td class="celda-id">${cat.categoriaId}</td>
                         <td><span class="celda-principal"><c:out value="${cat.nombre}" /></span></td>
                         <td class="num">S/ <fmt:formatNumber value="${cat.tarifaDiariaBase}" minFractionDigits="2" maxFractionDigits="2" /></td>
-                        <td class="num">${cat.capacidadMaletas}</td>
                         <td class="num">${cat.totalVehiculos}</td>
                         <td>
                             <span class="badge ${cat.activa ? 'badge-activo' : 'badge-inactivo'}">
@@ -101,10 +100,10 @@
                 </c:forEach>
 
                 <c:if test="${empty categorias and empty error}">
-                    <tr><td colspan="7" class="vacio">No hay categorías registradas.</td></tr>
+                    <tr><td colspan="6" class="vacio">No hay categorías registradas.</td></tr>
                 </c:if>
                 <tr id="filaSinResultados" style="display:none;">
-                    <td colspan="7" class="vacio">Ninguna categoría coincide con los filtros.</td>
+                    <td colspan="6" class="vacio">Ninguna categoría coincide con los filtros.</td>
                 </tr>
             </tbody>
         </table>
@@ -114,7 +113,7 @@
 <script>
 (function () {
     const filas = Array.from(document.querySelectorAll('#tablaCategorias tbody tr[data-estado]'));
-    const botones = docFument.querySelectorAll('#filtroEstado button');
+    const botones = document.querySelectorAll('#filtroEstado button');
     const buscador = document.getElementById('buscador');
     const contador = document.getElementById('contadorFilas');
     const sinResultados = document.getElementById('filaSinResultados');

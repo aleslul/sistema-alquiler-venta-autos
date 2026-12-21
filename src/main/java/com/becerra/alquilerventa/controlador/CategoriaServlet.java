@@ -179,15 +179,6 @@ public class CategoriaServlet extends HttpServlet {
             errores.add("Ingrese una tarifa diaria base válida.");
         }
 
-        try {
-            c.setCapacidadMaletas(Integer.parseInt(texto(req, "capacidadMaletas")));
-            if (c.getCapacidadMaletas() < 0) {
-                errores.add("La capacidad de maletas no puede ser negativa.");
-            }
-        } catch (NumberFormatException e) {
-            errores.add("La capacidad de maletas debe ser un número entero.");
-        }
-
         return c;
     }
 

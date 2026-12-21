@@ -8,6 +8,7 @@ import com.becerra.alquilerventa.dao.impl.CatalogoDAOImpl;
 import com.becerra.alquilerventa.dao.impl.CategoriaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.MarcaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.VehiculoDAOImpl;
+import com.becerra.alquilerventa.modelo.VehiculoImagen;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -16,15 +17,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Collections;
+import java.util.List;
 
-@WebServlet("/catalogo")
+@WebServlet({"/catalogo", "/catalogo/alquiler", "/catalogo/venta"})
 public class CatalogoServlet extends HttpServlet {
 
-    private static final String VISTA_CATALOGO = "/WEB-INF/views/catalogo/catalogo.jsp";
+    private static final String VISTA_ALQUILER = "/WEB-INF/views/catalogo/alquiler.jsp";
+    private static final String VISTA_VENTA    = "/WEB-INF/views/catalogo/venta.jsp";
 
     private final CatalogoDAO catalogoDAO   = new CatalogoDAOImpl();
     private final VehiculoDAO vehiculoDAO   = new VehiculoDAOImpl();
@@ -35,12 +39,16 @@ public class CatalogoServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
 
-        String modo = req.getParameter("modo");
-        if (!"venta".equalsIgnoreCase(modo)) {
-            modo = "alquiler";
-        } else {
-            modo = "venta";
+        // Endpoint JSON para el carrusel del modal de detalle del vehículo
+        if ("imagenes".equalsIgnoreCase(req.getParameter("accion"))) {
+            responderImagenesJson(req, res);
+            return;
         }
+
+        String path = req.getServletPath();
+        String modoParam = req.getParameter("modo");
+        boolean esVenta = "/catalogo/venta".equals(path) || "venta".equalsIgnoreCase(modoParam);
+        String modo = esVenta ? "venta" : "alquiler";
         req.setAttribute("modo", modo);
 
         // 1. Cargar combos de filtros (solo registros activos)
@@ -49,7 +57,7 @@ public class CatalogoServlet extends HttpServlet {
             req.setAttribute("categorias", categoriaDAO.listarActivas());
             req.setAttribute("tiposTransmision", vehiculoDAO.listarTiposTransmision());
             req.setAttribute("tiposCombustible", vehiculoDAO.listarTiposCombustible());
-            if ("venta".equals(modo)) {
+            if (esVenta) {
                 req.setAttribute("marcas", marcaDAO.listarActivas());
                 req.setAttribute("condicionesVehiculo", vehiculoDAO.listarCondicionesVehiculo());
             }
@@ -68,14 +76,44 @@ public class CatalogoServlet extends HttpServlet {
         req.setAttribute("fTipoTransmisionId", tipoTransmisionId);
         req.setAttribute("fTipoCombustibleId", tipoCombustibleId);
 
-        // 3. Ejecutar búsqueda según la pestaña activa
-        if ("venta".equals(modo)) {
+        // 3. Ejecutar búsqueda y despachar a la vista dedicada de cada modalidad
+        if (esVenta) {
             buscarVenta(req, sucursalId, categoriaId, tipoTransmisionId, tipoCombustibleId);
+            req.getRequestDispatcher(VISTA_VENTA).forward(req, res);
         } else {
             buscarAlquiler(req, sucursalId, categoriaId, tipoTransmisionId, tipoCombustibleId);
+            req.getRequestDispatcher(VISTA_ALQUILER).forward(req, res);
+        }
+    }
+
+    private void responderImagenesJson(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        res.setContentType("application/json;charset=UTF-8");
+        res.setHeader("Cache-Control", "no-store");
+
+        Integer vehiculoId = enteroOpcional(req, "id");
+        List<VehiculoImagen> imagenes = Collections.emptyList();
+        if (vehiculoId != null) {
+            try {
+                imagenes = vehiculoDAO.listarImagenes(vehiculoId);
+            } catch (PersistenceException ignored) {
+                imagenes = Collections.emptyList();
+            }
         }
 
-        req.getRequestDispatcher(VISTA_CATALOGO).forward(req, res);
+        StringBuilder json = new StringBuilder("[");
+        for (int i = 0; i < imagenes.size(); i++) {
+            VehiculoImagen img = imagenes.get(i);
+            if (i > 0) json.append(',');
+            json.append("{\"id\":").append(img.getVehiculoImagenId())
+                .append(",\"url\":\"").append(escaparJson(img.getUrl())).append('"')
+                .append(",\"esPrincipal\":").append(img.isEsPrincipal())
+                .append('}');
+        }
+        json.append(']');
+
+        try (PrintWriter out = res.getWriter()) {
+            out.write(json.toString());
+        }
     }
 
     private void buscarAlquiler(HttpServletRequest req,
@@ -173,6 +211,14 @@ public class CatalogoServlet extends HttpServlet {
     private String texto(HttpServletRequest req, String nombre) {
         String v = req.getParameter(nombre);
         return v == null ? "" : v.trim();
+    }
+
+    private String escaparJson(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "")
+                .replace("\n", "");
     }
 
     private String causaRaiz(Throwable t) {

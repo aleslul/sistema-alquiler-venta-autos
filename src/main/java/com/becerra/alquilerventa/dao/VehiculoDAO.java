@@ -7,6 +7,7 @@ public interface VehiculoDAO {
     List<Vehiculo> listar();
     Vehiculo obtenerPorId(int id);
     boolean existePlaca(String placa, int idExcluir);
+    boolean existeIdentificador(String identificador, int idExcluir);
     void insertar(Vehiculo v);
     void actualizar(Vehiculo v);
     void cambiarEstado(int id, int nuevoEstadoId);
@@ -17,4 +18,10 @@ public interface VehiculoDAO {
     List<TipoCombustible> listarTiposCombustible();
     List<CondicionVehiculo> listarCondicionesVehiculo();
     List<Sucursal> listarSucursalesActivas();
+
+    // Galería de imágenes del vehículo
+    List<VehiculoImagen> listarImagenes(int vehiculoId);
+    VehiculoImagen insertarImagen(VehiculoImagen imagen);
+    void marcarImagenPrincipal(int vehiculoId, int vehiculoImagenId);
+    String eliminarImagen(int vehiculoImagenId);
 }

@@ -53,7 +53,15 @@
         <class>com.becerra.alquilerventa.modelo.Vehiculo</class>
         <class>com.becerra.alquilerventa.modelo.VehiculoAlquiler</class>
         <class>com.becerra.alquilerventa.modelo.VehiculoVenta</class>
-
+        <class>com.becerra.alquilerventa.modelo.VehiculoImagen</class>
+        <class>com.becerra.alquilerventa.modelo.TipoInspeccion</class>
+        <class>com.becerra.alquilerventa.modelo.NivelCombustible</class>
+        <class>com.becerra.alquilerventa.modelo.ResultadoInspeccion</class>
+        <class>com.becerra.alquilerventa.modelo.Inspeccion</class>
+        <class>com.becerra.alquilerventa.modelo.GravedadIncidencia</class>
+        <class>com.becerra.alquilerventa.modelo.EstadoPago</class>
+        <class>com.becerra.alquilerventa.modelo.Incidencia</class>
+        <class>com.becerra.alquilerventa.modelo.IncidenciaEvidencia</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
