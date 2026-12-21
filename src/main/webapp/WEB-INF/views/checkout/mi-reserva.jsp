@@ -13,6 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
     <link rel="stylesheet" href="${ctx}/assets/css/checkout-moderno.css">
 </head>
@@ -36,7 +37,7 @@
             <div class="alerta alerta-error"><c:out value="${error}" /></div>
         </c:if>
 
-        <form method="post" action="${ctx}/mi-reserva" autocomplete="off">
+        <form class="formulario" method="post" action="${ctx}/mi-reserva" autocomplete="off">
             <input type="hidden" name="csrfToken" value="${csrfToken}">
             <div class="grid-2">
                 <div class="campo">

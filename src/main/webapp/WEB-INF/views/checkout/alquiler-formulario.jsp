@@ -95,7 +95,7 @@
         </c:when>
 
         <c:otherwise>
-            <form method="post" action="${ctx}/checkout/alquiler" id="formCheckoutAlquiler" autocomplete="off">
+            <form class="formulario" method="post" action="${ctx}/checkout/alquiler" id="formCheckoutAlquiler" autocomplete="off">
                 <input type="hidden" name="csrfToken" value="${csrfToken}">
                 <input type="hidden" name="vehiculoToken" value="${vehiculo.token}">
 
@@ -243,10 +243,11 @@
                                 <section class="checkout-card">
                                     <h2><span class="checkout-paso">2</span> Datos del conductor</h2>
                                     <c:if test="${not empty perfilCliente}">
-                                        <p style="margin: -6px 0 14px; font-size: 0.88rem; color: var(--texto-suave);">
-                                            Titular: <strong><c:out value="${perfilCliente.nombreMostrar}" /></strong> ·
-                                            <c:out value="${perfilCliente.correo}" />
-                                        </p>
+                                        <div class="comprador-banner">
+                                            <span>Titular:</span>
+                                            <strong><c:out value="${perfilCliente.nombreMostrar}" /></strong>
+                                            <span>· <c:out value="${perfilCliente.correo}" /></span>
+                                        </div>
                                     </c:if>
                                     <div class="grid-2">
                                         <div class="campo">
@@ -280,9 +281,23 @@
                         <!-- Paso 3: Pasarela de pago simulada -->
                         <section class="checkout-card">
                             <h2><span class="checkout-paso">3</span> Pago seguro en línea</h2>
-                            <div class="pago-simulado-box">
-                                <p class="pago-simulado-aviso">
-                                    <strong>Modo pasarela de prueba:</strong> Los datos de tarjeta solo validan el formato y nunca se almacenan en la base de datos.
+                            <div class="pago-panel">
+                                <div class="pago-panel-header">
+                                    <span class="pago-panel-titulo">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                                            <line x1="2" y1="10" x2="22" y2="10"></line>
+                                        </svg>
+                                        Tarjeta de crédito o débito
+                                    </span>
+                                    <div class="pago-marcas">
+                                        <span class="pago-marca-chip">VISA</span>
+                                        <span class="pago-marca-chip">MC</span>
+                                        <span class="pago-marca-chip prueba">Modo prueba</span>
+                                    </div>
+                                </div>
+                                <p class="pago-panel-nota">
+                                    Los datos de tarjeta solo validan el formato en esta pasarela de prueba y nunca se almacenan en la base de datos.
                                 </p>
                                 <div class="campo">
                                     <label for="pago_titular">Nombre del titular de la tarjeta</label>
@@ -290,23 +305,21 @@
                                            placeholder="Como figura en la tarjeta"
                                            value="${fn:escapeXml(param.pago_titular)}">
                                 </div>
-                                <div class="grid-2">
+                                <div class="pago-fila-tarjeta">
                                     <div class="campo">
                                         <label for="pago_numero">Número de tarjeta</label>
                                         <input type="text" id="pago_numero" name="pago_numero" maxlength="19" required
                                                placeholder="4532 1234 5678 9010" inputmode="numeric">
                                     </div>
-                                    <div class="grid-2">
-                                        <div class="campo">
-                                            <label for="pago_exp">Vencimiento</label>
-                                            <input type="text" id="pago_exp" name="pago_exp" maxlength="5" required
-                                                   placeholder="MM/AA">
-                                        </div>
-                                        <div class="campo">
-                                            <label for="pago_cvv">CVV</label>
-                                            <input type="password" id="pago_cvv" name="pago_cvv" maxlength="4" required
-                                                   placeholder="123" inputmode="numeric">
-                                        </div>
+                                    <div class="campo">
+                                        <label for="pago_exp">Vencimiento</label>
+                                        <input type="text" id="pago_exp" name="pago_exp" maxlength="5" required
+                                               placeholder="MM/AA" inputmode="numeric">
+                                    </div>
+                                    <div class="campo">
+                                        <label for="pago_cvv">CVV</label>
+                                        <input type="password" id="pago_cvv" name="pago_cvv" maxlength="4" required
+                                               placeholder="123" inputmode="numeric">
                                     </div>
                                 </div>
                             </div>
@@ -405,6 +418,21 @@
     if (fDev) fDev.addEventListener('change', recalcular);
     if (selSeg) selSeg.addEventListener('change', recalcular);
     recalcular();
+
+    var num = document.getElementById('pago_numero');
+    var exp = document.getElementById('pago_exp');
+    if (num) {
+        num.addEventListener('input', function () {
+            var d = num.value.replace(/\D/g, '').slice(0, 16);
+            num.value = d.replace(/(\d{4})(?=\d)/g, '$1 ');
+        });
+    }
+    if (exp) {
+        exp.addEventListener('input', function () {
+            var d = exp.value.replace(/\D/g, '').slice(0, 4);
+            exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+        });
+    }
 })();
 </script>
 </c:if>
