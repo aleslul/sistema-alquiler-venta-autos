@@ -13,14 +13,20 @@ package com.becerra.alquilerventa.util;
  */
 public final class IntegracionModulos {
 
-    // Flags de activación tras integrar la rama del compañero (Inspecciones / Incidencias)
+    // Flags de activación tras integrar la rama del compañero (Catálogo / Inspecciones / Incidencias)
+    public static final boolean USAR_CATALOGO_COMO_INICIO = false;
     public static final boolean EXIGIR_INSPECCION_DEVOLUCION_ALQUILER = false;
     public static final boolean EXIGIR_INSPECCION_PRE_ENTREGA_VENTA = false;
     public static final boolean MOSTRAR_ENLACES_MODULO_VEHICULOS = false;
 
     // Rutas del módulo del compañero (ajustar al hacer merge si difieren)
+    public static final String RUTA_CATALOGO_PUBLICO = "/catalogo";
     public static final String RUTA_INSPECCIONES = "/inspecciones";
     public static final String RUTA_INCIDENCIAS = "/incidencias";
+
+    // Trabajador usado para canal web en SPs que exigen Trabajador_ID (RN-14).
+    // Si es 0, el servicio web resuelve automáticamente un trabajador activo por defecto.
+    public static final int TRABAJADOR_PORTAL_WEB_ID = 0;
 
     // Nombres de catálogos de Inspección (RN-08, RN-25, RN-29)
     public static final String TIPO_INSPECCION_ENTREGA_ALQUILER = "Entrega de Alquiler";

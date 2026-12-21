@@ -2,6 +2,8 @@ package com.becerra.alquilerventa.seguridad;
 
 import com.becerra.alquilerventa.dao.impl.TokenSesionDAO;
 import com.becerra.alquilerventa.util.CsrfUtil;
+import com.becerra.alquilerventa.util.IntegracionModulos;
+import com.becerra.alquilerventa.util.UrlSeguraUtil;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.Filter;
@@ -65,6 +67,9 @@ public class SeguridadFiltro implements Filter {
         }
 
         if (esPublica(ruta)) {
+            if (!ruta.equals("/logout")) {
+                cargarSesionOpcional(req, res);
+            }
             chain.doFilter(rq, rs);
             return;
         }
@@ -116,7 +121,32 @@ public class SeguridadFiltro implements Filter {
     }
 
     private boolean esPublica(String ruta) {
-        return ruta.equals("/login") || ruta.equals("/logout") || ruta.equals("/registro");
+        if (ruta.equals("/login") || ruta.equals("/logout") || ruta.equals("/registro")) {
+            return true;
+        }
+        String rutaCatalogo = IntegracionModulos.RUTA_CATALOGO_PUBLICO;
+        if (ruta.equals(rutaCatalogo) || ruta.startsWith(rutaCatalogo + "/")) {
+            return true;
+        }
+        return IntegracionModulos.USAR_CATALOGO_COMO_INICIO
+                && (ruta.equals("/") || ruta.equals("/index.jsp"));
+    }
+
+    private void cargarSesionOpcional(HttpServletRequest req, HttpServletResponse res) {
+        String token = CookieUtil.leerToken(req);
+        if (token == null) {
+            return;
+        }
+        try {
+            UsuarioSesion usuario = JwtUtil.validar(token);
+            if (tokenDAO.estaActivo(usuario.getJti())) {
+                req.setAttribute("usuarioActual", usuario);
+            } else {
+                CookieUtil.eliminar(req, res);
+            }
+        } catch (JwtException | IllegalArgumentException e) {
+            CookieUtil.eliminar(req, res);
+        }
     }
 
     private boolean requiereCsrf(String ruta) {
@@ -146,6 +176,11 @@ public class SeguridadFiltro implements Filter {
             responderErrorJson(res, HttpServletResponse.SC_UNAUTHORIZED, "Sesión no válida o expirada (" + motivo + ").");
             return;
         }
-        res.sendRedirect(req.getContextPath() + "/login?motivo=" + motivo);
+        String destino = req.getContextPath() + "/login?motivo=" + motivo;
+        String siguiente = UrlSeguraUtil.extraerRutaRetorno(req, ruta);
+        if (siguiente != null) {
+            destino += "&siguiente=" + UrlSeguraUtil.codificarParametro(siguiente);
+        }
+        res.sendRedirect(destino);
     }
 }

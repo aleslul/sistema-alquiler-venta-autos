@@ -11,6 +11,9 @@ public class PermisosTest {
         assertTrue(Permisos.permitido("Administrador", "GET", "/personas/abc123/editar", null));
         assertTrue(Permisos.permitido("Administrador", "POST", "/personas", "guardar"));
         assertTrue(Permisos.permitido("Administrador", "GET", "/TestJPA.jsp", null));
+        assertTrue(Permisos.permitido("Administrador", "get", "/api/clientes/", null));
+        assertTrue(Permisos.permitido("Administrador", "GET", "/api/", null));
+        assertFalse("API solo debe aceptar GET incluso para admin", Permisos.permitido("Administrador", "post", "/api/clientes/", null));
     }
 
     @Test

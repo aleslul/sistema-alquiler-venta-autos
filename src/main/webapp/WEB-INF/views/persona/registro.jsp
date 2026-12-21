@@ -29,7 +29,8 @@
             </span>
             <span>Becerra Autos</span>
         </a>
-        <a class="btn btn-sm btn-secundario" href="${ctx}/login">&larr; Volver a iniciar sesión</a>
+        <a class="btn btn-sm btn-secundario"
+           href="${ctx}/login<c:if test='${not empty siguienteCodificado}'>?siguiente=${siguienteCodificado}</c:if>">&larr; Volver a iniciar sesión</a>
     </div>
 
     <section class="contenedor registro-card">
@@ -57,6 +58,9 @@
         <form class="formulario" id="formRegistroCliente" method="post" action="${ctx}/registro" autocomplete="off">
             <input type="hidden" name="csrfToken" value="${csrfToken}">
             <input type="hidden" name="tipoRegistro" id="tipoRegistro" value="${fn:escapeXml(tipoRegistro)}">
+            <c:if test="${not empty siguiente}">
+                <input type="hidden" name="siguiente" value="<c:out value='${siguiente}'/>">
+            </c:if>
 
             <!-- 1. Selector visual de tipo de cliente -->
             <div class="campo">
@@ -234,12 +238,15 @@
             </div>
 
             <div class="acciones acciones-formulario">
-                <a class="btn btn-secundario" href="${ctx}/login">Cancelar</a>
+                <a class="btn btn-secundario"
+                   href="${ctx}/login<c:if test='${not empty siguienteCodificado}'>?siguiente=${siguienteCodificado}</c:if>">Cancelar</a>
                 <button type="submit" class="btn" data-texto-carga="Creando cuenta...">Crear mi cuenta</button>
             </div>
 
             <div class="login-registro-box" style="margin-top: 20px;">
-                <p>¿Ya tienes una cuenta registrada? <a href="${ctx}/login" style="font-weight: 700;">Inicia sesión aquí</a></p>
+                <p>¿Ya tienes una cuenta registrada?
+                    <a href="${ctx}/login<c:if test='${not empty siguienteCodificado}'>?siguiente=${siguienteCodificado}</c:if>" style="font-weight: 700;">Inicia sesión aquí</a>
+                </p>
             </div>
         </form>
     </section>

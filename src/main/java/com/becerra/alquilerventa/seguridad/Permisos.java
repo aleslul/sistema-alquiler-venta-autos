@@ -13,11 +13,11 @@ public final class Permisos {
 
         if (rol.equalsIgnoreCase("Administrador")) {
             // APIs de búsqueda: solo GET para trabajadores autorizados
-        if (ruta.equals("/api") || ruta.startsWith("/api/")) {
-            return "GET".equals(metodo);
-        }
+            if (rutaNorm.equals("/api") || rutaNorm.startsWith("/api/")) {
+                return "GET".equals(metodoNorm);
+            }
 
-        return true;
+            return true;
         }
 
         if (rol.equalsIgnoreCase("Operador_Alquiler") || rol.equalsIgnoreCase("Asesor_Ventas")) {

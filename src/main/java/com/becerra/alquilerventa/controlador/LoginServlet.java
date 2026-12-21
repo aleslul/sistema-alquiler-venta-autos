@@ -6,6 +6,7 @@ import com.becerra.alquilerventa.seguridad.CookieUtil;
 import com.becerra.alquilerventa.seguridad.JwtUtil;
 import com.becerra.alquilerventa.util.CsrfUtil;
 import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.UrlSeguraUtil;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -27,11 +28,12 @@ public class LoginServlet extends HttpServlet {
             return;
         }
         
+        String siguiente = UrlSeguraUtil.sanitizarSiguiente(req.getParameter("siguiente"));
         String token = CookieUtil.leerToken(req);
         if (token != null) {
             try {
                 JwtUtil.validar(token);
-                res.sendRedirect(req.getContextPath() + "/index.jsp");
+                res.sendRedirect(req.getContextPath() + (siguiente != null ? siguiente : "/index.jsp"));
                 return;
             } catch (JwtException | IllegalArgumentException e) {
                 CookieUtil.eliminar(req, res);
@@ -39,6 +41,7 @@ public class LoginServlet extends HttpServlet {
         }
         
         req.setAttribute("aviso", mensajeMotivo(req.getParameter("motivo")));
+        exponerSiguiente(req, siguiente);
         req.getRequestDispatcher(VISTA).forward(req, res);
     }
 
@@ -47,6 +50,7 @@ public class LoginServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         String correo = req.getParameter("correo");
         String contrasena = req.getParameter("contrasena");
+        String siguiente = UrlSeguraUtil.sanitizarSiguiente(req.getParameter("siguiente"));
         
         try {
             JwtUtil.TokenGenerado tg = auth.iniciarSesion(
@@ -55,16 +59,25 @@ public class LoginServlet extends HttpServlet {
             
             CookieUtil.guardar(req, res, tg.token(), JwtUtil.getMinutos() * 60);
             CsrfUtil.rotar(req);
-            res.sendRedirect(req.getContextPath() + "/index.jsp");
+            res.sendRedirect(req.getContextPath() + (siguiente != null ? siguiente : "/index.jsp"));
             
         } catch (AutenticacionException e) {
             req.setAttribute("error", e.getMessage());
             req.setAttribute("correo", correo);
+            exponerSiguiente(req, siguiente);
             req.getRequestDispatcher(VISTA).forward(req, res);
         } catch (RuntimeException e) {
             req.setAttribute("error", ErroresUtil.manejar(e, "No se pudo iniciar sesión en este momento. Intente nuevamente."));
             req.setAttribute("correo", correo);
+            exponerSiguiente(req, siguiente);
             req.getRequestDispatcher(VISTA).forward(req, res);
+        }
+    }
+
+    private void exponerSiguiente(HttpServletRequest req, String siguiente) {
+        if (siguiente != null) {
+            req.setAttribute("siguiente", siguiente);
+            req.setAttribute("siguienteCodificado", UrlSeguraUtil.codificarParametro(siguiente));
         }
     }
 

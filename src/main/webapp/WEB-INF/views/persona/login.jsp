@@ -53,6 +53,9 @@
 
             <form method="post" action="${ctx}/login" autocomplete="off">
                 <input type="hidden" name="csrfToken" value="${csrfToken}">
+                <c:if test="${not empty siguiente}">
+                    <input type="hidden" name="siguiente" value="<c:out value='${siguiente}'/>">
+                </c:if>
 
                 <div class="login-campo">
                     <label for="correo">Correo Electrónico</label>
@@ -76,7 +79,8 @@
 
             <div class="login-registro-box">
                 <p>¿No tienes cuenta todavía?</p>
-                <a class="btn btn-secundario login-registro-btn" href="${ctx}/registro">Crear cuenta</a>
+                <a class="btn btn-secundario login-registro-btn"
+                   href="${ctx}/registro<c:if test='${not empty siguienteCodificado}'>?siguiente=${siguienteCodificado}</c:if>">Crear cuenta</a>
             </div>
         </section>
     </main>

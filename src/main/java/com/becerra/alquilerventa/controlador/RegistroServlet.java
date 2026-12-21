@@ -9,6 +9,7 @@ import com.becerra.alquilerventa.seguridad.CookieUtil;
 import com.becerra.alquilerventa.seguridad.JwtUtil;
 import com.becerra.alquilerventa.util.CsrfUtil;
 import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.UrlSeguraUtil;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -40,23 +41,25 @@ public class RegistroServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+        String siguiente = UrlSeguraUtil.sanitizarSiguiente(req.getParameter("siguiente"));
         String token = CookieUtil.leerToken(req);
         if (token != null) {
             try {
                 JwtUtil.validar(token);
-                res.sendRedirect(req.getContextPath() + "/index.jsp");
+                res.sendRedirect(req.getContextPath() + (siguiente != null ? siguiente : "/index.jsp"));
                 return;
             } catch (JwtException | IllegalArgumentException e) {
                 CookieUtil.eliminar(req, res);
             }
         }
 
-        mostrarFormulario(req, res, new ClienteNatural(), Persona.CLIENTE_NATURAL, null);
+        mostrarFormulario(req, res, new ClienteNatural(), Persona.CLIENTE_NATURAL, null, siguiente);
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
+        String siguiente = UrlSeguraUtil.sanitizarSiguiente(req.getParameter("siguiente"));
         List<String> errores = new ArrayList<>();
 
         String tipoCliente = texto(req, "tipoRegistro");
@@ -118,7 +121,7 @@ public class RegistroServlet extends HttpServlet {
         }
 
         if (!errores.isEmpty()) {
-            mostrarFormulario(req, res, persona, tipoCliente, errores);
+            mostrarFormulario(req, res, persona, tipoCliente, errores, siguiente);
             return;
         }
 
@@ -127,21 +130,29 @@ public class RegistroServlet extends HttpServlet {
         try {
             personaDAO.insertar(persona);
             CsrfUtil.rotar(req);
-            res.sendRedirect(req.getContextPath() + "/login?motivo=registrado");
+            String destino = req.getContextPath() + "/login?motivo=registrado";
+            if (siguiente != null) {
+                destino += "&siguiente=" + UrlSeguraUtil.codificarParametro(siguiente);
+            }
+            res.sendRedirect(destino);
         } catch (RuntimeException e) {
             errores.add(ErroresUtil.manejar(e, "No se pudo completar el registro. Verifique que su documento o correo no estén ya registrados."));
-            mostrarFormulario(req, res, persona, tipoCliente, errores);
+            mostrarFormulario(req, res, persona, tipoCliente, errores, siguiente);
         }
     }
 
     private void mostrarFormulario(HttpServletRequest req, HttpServletResponse res,
-                                   Persona persona, String tipoRegistro, List<String> errores)
+                                   Persona persona, String tipoRegistro, List<String> errores, String siguiente)
             throws ServletException, IOException {
         req.setAttribute("persona", persona);
         req.setAttribute("tipoRegistro", tipoRegistro);
         req.setAttribute("errores", errores);
         req.setAttribute("clienteNatural", persona instanceof ClienteNatural cn ? cn : new ClienteNatural());
         req.setAttribute("clienteJuridico", persona instanceof ClienteJuridico cj ? cj : new ClienteJuridico());
+        if (siguiente != null) {
+            req.setAttribute("siguiente", siguiente);
+            req.setAttribute("siguienteCodificado", UrlSeguraUtil.codificarParametro(siguiente));
+        }
 
         try {
             req.setAttribute("tiposDocumento", personaDAO.listarTiposDocumento());

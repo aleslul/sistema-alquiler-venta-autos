@@ -1,6 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
+<%@ page import="com.becerra.alquilerventa.seguridad.UsuarioSesion" %>
+<%@ page import="com.becerra.alquilerventa.util.IntegracionModulos" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%
+    if (IntegracionModulos.USAR_CATALOGO_COMO_INICIO) {
+        UsuarioSesion us = (UsuarioSesion) request.getAttribute("usuarioActual");
+        if (us == null || "CLIENTE".equalsIgnoreCase(us.getRol())) {
+            response.sendRedirect(request.getContextPath() + IntegracionModulos.RUTA_CATALOGO_PUBLICO);
+            return;
+        }
+    }
+%>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <c:set var="esCliente" value="${fn:toUpperCase(usuarioActual.rol) == 'CLIENTE'}" />
 <!DOCTYPE html>
