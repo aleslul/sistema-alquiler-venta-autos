@@ -1,9 +1,13 @@
 package com.becerra.alquilerventa.controlador;
 
 import com.becerra.alquilerventa.config.JPAUtil;
+import com.becerra.alquilerventa.dao.AutoservicioDAO;
+import com.becerra.alquilerventa.dao.AutoservicioDAO.ComprobanteAlquilerDatos;
 import com.becerra.alquilerventa.dao.ProformaVentaDAO;
+import com.becerra.alquilerventa.dao.impl.AutoservicioDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ProformaVentaDAOImpl;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
+import com.becerra.alquilerventa.servicio.ComprobanteAlquilerPdfServicio;
 import com.becerra.alquilerventa.servicio.ProformaDatos;
 import com.becerra.alquilerventa.servicio.ProformaPdfServicio;
 import com.becerra.alquilerventa.util.CodigoFormato;
@@ -40,9 +44,12 @@ public class MisReservasServlet extends HttpServlet {
 
     private final ProformaVentaDAO proformaDAO = new ProformaVentaDAOImpl();
     private final ProformaPdfServicio proformaPdf = new ProformaPdfServicio();
+    private final AutoservicioDAO autoservicioDAO = new AutoservicioDAOImpl();
+    private final ComprobanteAlquilerPdfServicio comprobantePdf = new ComprobanteAlquilerPdfServicio();
 
     public record MiAlquiler(
             String codigo,
+            String token,
             String estado,
             String recogida,
             String devolucion,
@@ -86,6 +93,10 @@ public class MisReservasServlet extends HttpServlet {
         String[] seg = limpio.split("/");
         if (seg.length == 2 && "proforma.pdf".equals(seg[1])) {
             descargarMiProforma(req, res, usuario, seg[0]);
+            return;
+        }
+        if (seg.length == 2 && "comprobante.pdf".equals(seg[1])) {
+            descargarMiComprobanteAlquiler(req, res, usuario, seg[0]);
             return;
         }
 
@@ -135,6 +146,7 @@ public class MisReservasServlet extends HttpServlet {
                 LocalDateTime dev = fechaHora(r[4]);
                 alquileres.add(new MiAlquiler(
                         CodigoFormato.reservaAlquiler(id, fc),
+                        IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, id),
                         str(r[2]),
                         rec != null ? rec.format(FMT_FH) : "—",
                         dev != null ? dev.format(FMT_FH) : "—",
@@ -242,6 +254,45 @@ public class MisReservasServlet extends HttpServlet {
         byte[] pdf = proformaPdf.generar(datos);
         res.setContentType("application/pdf");
         res.setHeader("Content-Disposition", "inline; filename=\"Proforma-" + datos.numeroProforma() + ".pdf\"");
+        res.setContentLength(pdf.length);
+        res.getOutputStream().write(pdf);
+        res.getOutputStream().flush();
+    }
+
+    private void descargarMiComprobanteAlquiler(HttpServletRequest req, HttpServletResponse res, UsuarioSesion usuario, String token)
+            throws IOException {
+        int reservaId;
+        try {
+            reservaId = IdCodec.decode(IdCodec.ENTIDAD_RESERVA_ALQUILER, token);
+        } catch (IdInvalidoException e) {
+            res.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            Number pertenece = (Number) em.createNativeQuery(
+                    "SELECT COUNT(*) FROM dbo.Reserva WHERE Reserva_ID = :rid AND Cliente_ID = :cid")
+                    .setParameter("rid", reservaId)
+                    .setParameter("cid", usuario.getId())
+                    .getSingleResult();
+            if (pertenece.intValue() == 0) {
+                res.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+        } finally {
+            em.close();
+        }
+
+        ComprobanteAlquilerDatos datos = autoservicioDAO.obtenerComprobanteAlquiler(reservaId);
+        if (datos == null) {
+            res.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        byte[] pdf = comprobantePdf.generar(datos);
+        res.setContentType("application/pdf");
+        res.setHeader("Content-Disposition", "inline; filename=\"Comprobante-" + datos.codigo() + ".pdf\"");
         res.setContentLength(pdf.length);
         res.getOutputStream().write(pdf);
         res.getOutputStream().flush();

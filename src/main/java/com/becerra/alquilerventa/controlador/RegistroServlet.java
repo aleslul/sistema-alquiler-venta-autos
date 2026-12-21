@@ -1,6 +1,8 @@
 package com.becerra.alquilerventa.controlador;
 
+import com.becerra.alquilerventa.dao.AutoservicioDAO;
 import com.becerra.alquilerventa.dao.PersonaDAO;
+import com.becerra.alquilerventa.dao.impl.AutoservicioDAOImpl;
 import com.becerra.alquilerventa.dao.impl.PersonaDAOImpl;
 import com.becerra.alquilerventa.modelo.ClienteJuridico;
 import com.becerra.alquilerventa.modelo.ClienteNatural;
@@ -38,6 +40,7 @@ public class RegistroServlet extends HttpServlet {
     private static final Pattern CORREO = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private final PersonaDAO personaDAO = new PersonaDAOImpl();
+    private final AutoservicioDAO autoservicioDAO = new AutoservicioDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
@@ -128,7 +131,12 @@ public class RegistroServlet extends HttpServlet {
         persona.setPasswordHash(BCrypt.hashpw(clave, BCrypt.gensalt()));
 
         try {
-            personaDAO.insertar(persona);
+            // Si el cliente había alquilado antes como invitado (Password_Hash IS NULL),
+            // activamos su cuenta y hereda automáticamente su historial en /mis-reservas.
+            boolean activada = autoservicioDAO.activarCuentaInvitadoSiExiste(persona);
+            if (!activada) {
+                personaDAO.insertar(persona);
+            }
             CsrfUtil.rotar(req);
             String destino = req.getContextPath() + "/login?motivo=registrado";
             if (siguiente != null) {

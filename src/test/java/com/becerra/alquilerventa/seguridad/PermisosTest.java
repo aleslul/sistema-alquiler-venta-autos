@@ -46,6 +46,10 @@ public class PermisosTest {
         assertTrue(Permisos.permitido("CLIENTE", "GET", "/catalogo", null));
         assertTrue(Permisos.permitido("CLIENTE", "GET", "/mis-reservas", null));
         assertTrue(Permisos.permitido("CLIENTE", "GET", "/mis-reservas/tok/proforma.pdf", null));
+        assertTrue(Permisos.permitido("CLIENTE", "GET", "/checkout/venta", null));
+        assertTrue(Permisos.permitido("CLIENTE", "POST", "/checkout/venta", null));
+        assertTrue(Permisos.permitido("CLIENTE", "GET", "/checkout/alquiler", null));
+        assertTrue(Permisos.permitido("CLIENTE", "POST", "/checkout/alquiler", null));
         assertFalse(Permisos.permitido("CLIENTE", "POST", "/mis-reservas", null));
         assertFalse(Permisos.permitido("CLIENTE", "GET", "/personas", null));
         assertFalse(Permisos.permitido("CLIENTE", "GET", "/reservas-venta", null));

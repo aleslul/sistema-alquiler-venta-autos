@@ -205,9 +205,11 @@
                     </svg>
                 </div>
                 <h2>Bienvenido, <c:out value="${usuarioActual.nombre}" /></h2>
-                <p>Tu cuenta de cliente está activa. Puedes consultar tu historial de alquileres, compras y descargar tus proformas comerciales en cualquier momento.</p>
+                <p>Tu cuenta de cliente está activa. Puedes alquilar un vehículo, separar tu próximo auto con proforma oficial o revisar tu historial de reservas.</p>
                 <div style="margin-top: 24px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
-                    <a class="btn" href="${ctx}/mis-reservas">Ver Mis Reservas</a>
+                    <a class="btn" href="${ctx}/checkout/alquiler">Alquilar un Vehículo</a>
+                    <a class="btn" href="${ctx}/checkout/venta">Comprar / Separar Vehículo</a>
+                    <a class="btn btn-secundario" href="${ctx}/mis-reservas">Ver Mis Reservas</a>
                     <a class="btn btn-peligro" href="${ctx}/logout">Cerrar Sesión</a>
                 </div>
             </section>

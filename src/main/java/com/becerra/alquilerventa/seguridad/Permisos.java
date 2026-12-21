@@ -29,9 +29,12 @@ public final class Permisos {
             return false;
         }
 
-        // Cliente (Natural o Jurídico): inicio, catálogo público y su propio historial de reservas
+        // Cliente (Natural o Jurídico): inicio, catálogo público, autoservicio de reservas y su historial
         return rutaNorm.equals("/") || rutaNorm.equals("/index.jsp")
                 || rutaNorm.equals("/catalogo") || rutaNorm.startsWith("/catalogo/")
+                || rutaNorm.equals("/checkout/venta") || rutaNorm.startsWith("/checkout/venta/")
+                || rutaNorm.equals("/checkout/alquiler") || rutaNorm.startsWith("/checkout/alquiler/")
+                || rutaNorm.equals("/mi-reserva") || rutaNorm.startsWith("/mi-reserva/")
                 || (("GET".equals(metodoNorm))
                     && (rutaNorm.equals("/mis-reservas") || rutaNorm.startsWith("/mis-reservas/")));
     }

@@ -22,6 +22,8 @@ public final class IdCodec {
     public static final String ENTIDAD_RESERVA_ALQUILER = "reserva_alquiler";
     public static final String ENTIDAD_RESERVA_VENTA = "reserva_venta";
     public static final String ENTIDAD_VEHICULO = "vehiculo";
+    public static final String ENTIDAD_COMPROBANTE_ALQUILER = "comprobante_alquiler";
+    public static final String ENTIDAD_COMPROBANTE_VENTA = "comprobante_venta";
 
     private static final String ALGORITMO = "AES/GCM/NoPadding";
     private static final int TAMANO_IV = 12;

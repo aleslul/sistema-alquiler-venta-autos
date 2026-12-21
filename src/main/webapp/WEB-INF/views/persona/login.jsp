@@ -81,6 +81,11 @@
                 <p>¿No tienes cuenta todavía?</p>
                 <a class="btn btn-secundario login-registro-btn"
                    href="${ctx}/registro<c:if test='${not empty siguienteCodificado}'>?siguiente=${siguienteCodificado}</c:if>">Crear cuenta</a>
+                <div style="margin-top: 14px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 0.84rem;">
+                    <a href="${ctx}/checkout/alquiler">Alquilar sin crear cuenta</a>
+                    <span style="color: #b7c6dc;">·</span>
+                    <a href="${ctx}/mi-reserva">Consultar mi reserva</a>
+                </div>
             </div>
         </section>
     </main>

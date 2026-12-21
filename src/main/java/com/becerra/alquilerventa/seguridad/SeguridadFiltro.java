@@ -33,7 +33,9 @@ public class SeguridadFiltro implements Filter {
             "/personas",
             "/reservas-alquiler",
             "/reservas-venta",
-            "/transacciones"
+            "/transacciones",
+            "/checkout",
+            "/mi-reserva"
     );
 
     private final TokenSesionDAO tokenDAO = new TokenSesionDAO();
@@ -122,6 +124,10 @@ public class SeguridadFiltro implements Filter {
 
     private boolean esPublica(String ruta) {
         if (ruta.equals("/login") || ruta.equals("/logout") || ruta.equals("/registro")) {
+            return true;
+        }
+        if (ruta.equals("/checkout/alquiler") || ruta.startsWith("/checkout/alquiler/")
+                || ruta.equals("/mi-reserva") || ruta.startsWith("/mi-reserva/")) {
             return true;
         }
         String rutaCatalogo = IntegracionModulos.RUTA_CATALOGO_PUBLICO;

@@ -1,8 +1,10 @@
 package com.becerra.alquilerventa.util;
 
+import java.math.BigDecimal;
+
 /**
  * Punto único de configuración para enlazar el módulo de Personas/Reservas/Caja
- * con el módulo en paralelo de Inspecciones e Incidencias (rama vehiculos).
+ * con el módulo en paralelo de Catálogo, Inspecciones e Incidencias (rama vehiculos).
  *
  * Cuando se integren ambas ramas:
  *  - Cambiar EXIGIR_INSPECCION_DEVOLUCION_ALQUILER y/o EXIGIR_INSPECCION_PRE_ENTREGA_VENTA
@@ -27,6 +29,13 @@ public final class IntegracionModulos {
     // Trabajador usado para canal web en SPs que exigen Trabajador_ID (RN-14).
     // Si es 0, el servicio web resuelve automáticamente un trabajador activo por defecto.
     public static final int TRABAJADOR_PORTAL_WEB_ID = 0;
+
+    // Reglas comerciales de separación online en /checkout/venta
+    public static final BigDecimal PORCENTAJE_SEPARACION_VENTA_WEB = new BigDecimal("0.05");
+    public static final BigDecimal MONTO_MINIMO_SEPARACION_VENTA_WEB = new BigDecimal("1000.00");
+
+    // Compatibilidad temporal mientras el compañero adopta IdCodec en /catalogo
+    public static final boolean ACEPTAR_ID_VEHICULO_NUMERICO_EN_CHECKOUT = true;
 
     // Nombres de catálogos de Inspección (RN-08, RN-25, RN-29)
     public static final String TIPO_INSPECCION_ENTREGA_ALQUILER = "Entrega de Alquiler";

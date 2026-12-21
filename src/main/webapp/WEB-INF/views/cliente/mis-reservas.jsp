@@ -29,6 +29,8 @@
             <p class="subtitulo">Historial de tus alquileres, compras y proformas comerciales</p>
         </div>
         <div class="acciones">
+            <a class="btn" href="${ctx}/checkout/alquiler">+ Alquilar</a>
+            <a class="btn" href="${ctx}/checkout/venta">+ Comprar / Separar</a>
             <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
         </div>
     </div>
@@ -103,6 +105,7 @@
                         <th>Sucursales</th>
                         <th>Total / Garantía</th>
                         <th>Estado</th>
+                        <th>Comprobante</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -130,10 +133,15 @@
                             <span class="celda-secundaria" style="color: #18794b;">Garantía: S/ ${a.deposito}</span>
                         </td>
                         <td><span class="badge-estado ${claseA}"><c:out value="${a.estado}" /></span></td>
+                        <td>
+                            <c:if test="${a.estado != 'Cancelada'}">
+                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${a.token}/comprobante.pdf" target="_blank" rel="noopener">Ver PDF</a>
+                            </c:if>
+                        </td>
                     </tr>
                 </c:forEach>
                 <c:if test="${empty alquileres}">
-                    <tr><td colspan="6" class="vacio">Aún no registras reservas de alquiler.</td></tr>
+                    <tr><td colspan="7" class="vacio">Aún no registras reservas de alquiler.</td></tr>
                 </c:if>
                 </tbody>
             </table>

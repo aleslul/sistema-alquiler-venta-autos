@@ -30,8 +30,20 @@
     <c:if test="${not empty usuarioActual and fn:toUpperCase(usuarioActual.rol) == 'CLIENTE'}">
         <nav class="ui-nav" aria-label="Navegación cliente">
             <a href="${ctx}/index.jsp" class="${_activo == 'inicio' ? 'activo' : ''}">Inicio</a>
+            <a href="${ctx}/checkout/alquiler" class="${_activo == 'alquiler-web' ? 'activo' : ''}">Alquilar</a>
+            <a href="${ctx}/checkout/venta" class="${_activo == 'venta-web' ? 'activo' : ''}">Comprar</a>
             <a href="${ctx}/mis-reservas" class="${_activo == 'mis-reservas' ? 'activo' : ''}">Mis Reservas</a>
         </nav>
+    </c:if>
+
+    <c:if test="${empty usuarioActual}">
+        <nav class="ui-nav" aria-label="Navegación pública">
+            <a href="${ctx}/checkout/alquiler" class="${_activo == 'alquiler-web' ? 'activo' : ''}">Alquilar</a>
+            <a href="${ctx}/mi-reserva" class="${_activo == 'mi-reserva' ? 'activo' : ''}">Consultar reserva</a>
+        </nav>
+        <div class="ui-user">
+            <a class="ui-logout-btn" href="${ctx}/login" style="background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.3);">Iniciar sesión</a>
+        </div>
     </c:if>
 
     <c:if test="${not empty usuarioActual}">
