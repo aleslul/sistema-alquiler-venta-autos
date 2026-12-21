@@ -1,0 +1,148 @@
+<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Marcas de Vehículos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+</head>
+<body>
+<div class="contenedor">
+    <div class="encabezado">
+        <div>
+            <h1>Marcas de Vehículos</h1>
+            <p class="subtitulo">Catálogo de fabricantes registrados en la flota</p>
+        </div>
+        <div class="acciones">
+            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
+            <a class="btn btn-secundario" href="${ctx}/categorias">Categorías</a>
+            <a class="btn" href="${ctx}/marcas?accion=nuevo">+ Nueva Marca</a>
+        </div>
+    </div>
+
+    <c:if test="${not empty mensaje}">
+        <div class="alerta alerta-exito"><c:out value="${mensaje}" /></div>
+    </c:if>
+    <c:if test="${not empty error}">
+        <div class="alerta alerta-error"><c:out value="${error}" /></div>
+    </c:if>
+
+    <!-- ===== Filtros en tiempo real ===== -->
+    <div class="filtros">
+        <div class="filtros-fila">
+            <span class="filtros-etiqueta">Estado</span>
+            <div class="segmento" id="filtroEstado">
+                <button type="button" class="activo" data-valor="TODOS">Todas</button>
+                <button type="button" data-valor="ACTIVO">Activas</button>
+                <button type="button" data-valor="INACTIVO">Inactivas</button>
+            </div>
+
+            <div class="buscador">
+                <input type="search" id="buscador" placeholder="Buscar por nombre de marca..." autocomplete="off">
+            </div>
+        </div>
+    </div>
+
+    <p class="contador">Mostrando <strong id="contadorFilas">0</strong> de <strong>${fn:length(marcas)}</strong> marcas</p>
+
+    <!-- ===== Tabla ===== -->
+    <div class="tabla-contenedor">
+        <table class="tabla" id="tablaMarcas">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre de la Marca</th>
+                    <th class="num">Modelos Registrados</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <c:forEach var="m" items="${marcas}">
+                    <tr data-estado="${m.activo ? 'ACTIVO' : 'INACTIVO'}"
+                        data-texto="${fn:escapeXml(fn:toLowerCase(m.nombre))}">
+                        <td class="celda-id">${m.marcaId}</td>
+                        <td><span class="celda-principal"><c:out value="${m.nombre}" /></span></td>
+                        <td class="num">${m.totalModelos}</td>
+                        <td>
+                            <span class="badge ${m.activo ? 'badge-activo' : 'badge-inactivo'}">
+                                ${m.activo ? 'Activo' : 'Inactivo'}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="acciones">
+                                <a class="btn btn-sm btn-secundario" href="${ctx}/marcas?accion=editar&id=${m.marcaId}">Editar</a>
+
+                                <form method="post" action="${ctx}/marcas" style="margin:0;"
+                                      onsubmit="return ${m.activo} ? confirm('¿Desactivar la marca ${fn:escapeXml(m.nombre)}?') : true;">
+                                    <input type="hidden" name="accion" value="estado">
+                                    <input type="hidden" name="id" value="${m.marcaId}">
+                                    <input type="hidden" name="activo" value="${!m.activo}">
+                                    <button type="submit" class="btn btn-sm ${m.activo ? 'btn-peligro' : 'btn-secundario'}">
+                                        ${m.activo ? 'Desactivar' : 'Activar'}
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </c:forEach>
+
+                <c:if test="${empty marcas and empty error}">
+                    <tr><td colspan="5" class="vacio">No hay marcas registradas.</td></tr>
+                </c:if>
+                <tr id="filaSinResultados" style="display:none;">
+                    <td colspan="5" class="vacio">Ninguna marca coincide con los filtros.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+(function () {
+    const filas = Array.from(document.querySelectorAll('#tablaMarcas tbody tr[data-estado]'));
+    const botones = document.querySelectorAll('#filtroEstado button');
+    const buscador = document.getElementById('buscador');
+    const contador = document.getElementById('contadorFilas');
+    const sinResultados = document.getElementById('filaSinResultados');
+    let estadoActual = 'TODOS';
+
+    function aplicarFiltros() {
+        const texto = buscador.value.trim().toLowerCase();
+        let visibles = 0;
+
+        filas.forEach(tr => {
+            const coincideEstado = estadoActual === 'TODOS' || tr.dataset.estado === estadoActual;
+            const coincideTexto = texto === '' || tr.dataset.texto.includes(texto);
+            const mostrar = coincideEstado && coincideTexto;
+            tr.style.display = mostrar ? '' : 'none';
+            if (mostrar) visibles++;
+        });
+
+        contador.textContent = visibles;
+        sinResultados.style.display = (filas.length > 0 && visibles === 0) ? '' : 'none';
+    }
+
+    botones.forEach(btn => {
+        btn.addEventListener('click', () => {
+            botones.forEach(b => b.classList.remove('activo'));
+            btn.classList.add('activo');
+            estadoActual = btn.dataset.valor;
+            aplicarFiltros();
+        });
+    });
+
+    buscador.addEventListener('input', aplicarFiltros);
+    aplicarFiltros();
+})();
+</script>
+</body>
+</html>

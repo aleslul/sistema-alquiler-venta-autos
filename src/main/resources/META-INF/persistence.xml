@@ -18,6 +18,7 @@
         <class>com.becerra.alquilerventa.modelo.Trabajador</class>
         <class>com.becerra.alquilerventa.modelo.TipoDocumento</class>
         <class>com.becerra.alquilerventa.modelo.RolTrabajador</class>
+<<<<<<< HEAD
         <class>com.becerra.alquilerventa.modelo.Cargo</class>
         <class>com.becerra.alquilerventa.modelo.DirectorioEmpresa</class>
         <class>com.becerra.alquilerventa.modelo.SucursalTelefono</class>
@@ -32,6 +33,19 @@
         <class>com.becerra.alquilerventa.modelo.ReservaSeguro</class>
         <class>com.becerra.alquilerventa.modelo.TipoMovimiento</class>
         <class>com.becerra.alquilerventa.modelo.MovimientoFlota</class>
+=======
+        <class>com.becerra.alquilerventa.modelo.EstadoCategoria</class>
+        <class>com.becerra.alquilerventa.modelo.Categoria</class>
+        <class>com.becerra.alquilerventa.modelo.Marca</class>
+        <class>com.becerra.alquilerventa.modelo.Modelo</class>
+        <class>com.becerra.alquilerventa.modelo.EstadoVehiculo</class>
+        <class>com.becerra.alquilerventa.modelo.TipoTransmision</class>
+        <class>com.becerra.alquilerventa.modelo.TipoCombustible</class>
+        <class>com.becerra.alquilerventa.modelo.CondicionVehiculo</class>
+        <class>com.becerra.alquilerventa.modelo.Vehiculo</class>
+        <class>com.becerra.alquilerventa.modelo.VehiculoAlquiler</class>
+        <class>com.becerra.alquilerventa.modelo.VehiculoVenta</class>
+>>>>>>> origin/main
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
