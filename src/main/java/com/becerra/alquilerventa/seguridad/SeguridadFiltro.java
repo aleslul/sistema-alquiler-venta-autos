@@ -30,7 +30,8 @@ public class SeguridadFiltro implements Filter {
             "/registro",
             "/personas",
             "/reservas-alquiler",
-            "/reservas-venta"
+            "/reservas-venta",
+            "/transacciones"
     );
 
     private final TokenSesionDAO tokenDAO = new TokenSesionDAO();

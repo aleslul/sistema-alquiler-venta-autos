@@ -37,6 +37,13 @@
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/reservas-alquiler">&larr; Volver al listado</a>
+            <c:if test="${reserva.nombreEstado == 'Confirmada' or reserva.nombreEstado == 'En curso'}">
+                <a class="btn btn-exito" href="${ctx}/reservas-alquiler/${reserva.token}/liquidar">Liquidar / Devolver</a>
+            </c:if>
+            <c:if test="${mostrarEnlacesCompanero}">
+                <a class="btn btn-suave" href="${ctx}${rutaInspecciones}">Inspecciones</a>
+                <a class="btn btn-suave" href="${ctx}${rutaIncidencias}">Incidencias</a>
+            </c:if>
         </div>
     </div>
 
@@ -157,6 +164,57 @@
             </c:choose>
         </div>
     </div>
+
+    <c:if test="${not empty incidencias or not empty inspecciones}">
+        <div class="grid-2">
+            <div class="seccion-tipo" style="display:block;">
+                <h3>Incidencias Registradas</h3>
+                <c:choose>
+                    <c:when test="${empty incidencias}"><p class="celda-secundaria">Sin incidencias registradas.</p></c:when>
+                    <c:otherwise>
+                        <div class="tabla-contenedor">
+                            <table class="tabla">
+                                <thead><tr><th><c:out value="${etiquetaIdentificador}" /></th><th>Gravedad</th><th>Penalidad</th><th>Estado</th></tr></thead>
+                                <tbody>
+                                <c:forEach var="inc" items="${incidencias}">
+                                    <tr>
+                                        <td><strong><c:out value="${inc.identificadorVehiculo}" /></strong></td>
+                                        <td><c:out value="${inc.gravedad}" /></td>
+                                        <td style="font-weight:600; color:#a6342c;">S/ ${inc.costoPenalidad}</td>
+                                        <td><c:out value="${inc.estadoPago}" /></td>
+                                    </tr>
+                                </c:forEach>
+                                </tbody>
+                            </table>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+            <div class="seccion-tipo" style="display:block;">
+                <h3>Inspecciones Técnicas</h3>
+                <c:choose>
+                    <c:when test="${empty inspecciones}"><p class="celda-secundaria">Sin inspecciones registradas.</p></c:when>
+                    <c:otherwise>
+                        <div class="tabla-contenedor">
+                            <table class="tabla">
+                                <thead><tr><th>Tipo</th><th>Resultado</th><th>Km</th><th>Fecha</th></tr></thead>
+                                <tbody>
+                                <c:forEach var="ins" items="${inspecciones}">
+                                    <tr>
+                                        <td><c:out value="${ins.tipoInspeccion}" /></td>
+                                        <td><c:out value="${ins.resultado}" /></td>
+                                        <td>${ins.kilometraje} km</td>
+                                        <td><c:out value="${ins.fechaTexto}" /></td>
+                                    </tr>
+                                </c:forEach>
+                                </tbody>
+                            </table>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+        </div>
+    </c:if>
 
     <div class="seccion-tipo" style="display:block; border-left: 4px solid #1e8e5a; background: #eff9f3;">
         <h3 style="color: #18794b;">Movimientos Financieros</h3>

@@ -4,9 +4,11 @@ import com.becerra.alquilerventa.config.JPAUtil;
 import com.becerra.alquilerventa.dao.BuscadorDAO;
 import com.becerra.alquilerventa.dao.ProformaVentaDAO;
 import com.becerra.alquilerventa.dao.ReservaVentaDAO;
+import com.becerra.alquilerventa.dao.TransaccionDAO;
 import com.becerra.alquilerventa.dao.impl.BuscadorDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ProformaVentaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaVentaDAOImpl;
+import com.becerra.alquilerventa.dao.impl.TransaccionDAOImpl;
 import com.becerra.alquilerventa.modelo.ReservaVenta;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
 import com.becerra.alquilerventa.servicio.ProformaDatos;
@@ -16,6 +18,7 @@ import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
+import com.becerra.alquilerventa.util.IntegracionModulos;
 import com.becerra.alquilerventa.util.Pagina;
 import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.persistence.EntityManager;
@@ -45,6 +48,7 @@ public class ReservaVentaServlet extends HttpServlet {
     private final BuscadorDAO buscadorDAO = new BuscadorDAOImpl();
     private final ProformaVentaDAO proformaVentaDAO = new ProformaVentaDAOImpl();
     private final ProformaPdfServicio proformaPdfServicio = new ProformaPdfServicio();
+    private final TransaccionDAO transaccionDAO = new TransaccionDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -130,6 +134,12 @@ public class ReservaVentaServlet extends HttpServlet {
         }
 
         try {
+            if (IntegracionModulos.EXIGIR_INSPECCION_PRE_ENTREGA_VENTA
+                    && !transaccionDAO.tieneInspeccionAprobada(reservaId, IntegracionModulos.TIPO_INSPECCION_PRE_ENTREGA_VENTA)) {
+                FlashUtil.guardarError(request, "Antes de liquidar y entregar el vehículo debe aprobarse la inspección de 'Pre-Entrega de Venta' (RN-29).");
+                response.sendRedirect(request.getContextPath() + "/reservas-venta");
+                return;
+            }
             UsuarioSesion usuarioActual = (UsuarioSesion) request.getAttribute("usuarioActual");
             reservaVentaDAO.liquidarVenta(reservaId, usuarioActual.getId());
             String codigo = CodigoFormato.reservaVenta(reservaId, LocalDateTime.now());
@@ -190,6 +200,8 @@ public class ReservaVentaServlet extends HttpServlet {
             request.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI);
             request.setAttribute("reserva", rv);
             request.setAttribute("transacciones", reservaVentaDAO.detalleTransacciones(id));
+            request.setAttribute("inspecciones", transaccionDAO.listarInspeccionesPorReserva(id));
+            request.setAttribute("exigeInspeccionPreEntrega", IntegracionModulos.EXIGIR_INSPECCION_PRE_ENTREGA_VENTA);
             request.getRequestDispatcher(VISTA_DETALLE).forward(request, response);
         } catch (RuntimeException e) {
             FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se pudo cargar el detalle de la venta."));

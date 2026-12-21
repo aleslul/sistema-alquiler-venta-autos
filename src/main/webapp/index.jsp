@@ -117,6 +117,24 @@
                     </span>
                 </a>
 
+                <a class="modulo-card" href="${ctx}/transacciones">
+                    <div class="modulo-card-top">
+                        <span class="modulo-icono verde" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                                <line x1="2" y1="10" x2="22" y2="10"></line>
+                            </svg>
+                        </span>
+                        <span class="modulo-tag">Finanzas · RN-14</span>
+                    </div>
+                    <h3>Caja y Transacciones</h3>
+                    <p>Historial de cobros, depósitos de garantía, devoluciones, penalidades y liquidación de saldos pendientes.</p>
+                    <span class="modulo-cta">
+                        Abrir módulo
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </span>
+                </a>
+
                 <a class="modulo-card" href="${ctx}/sucursales">
                     <div class="modulo-card-top">
                         <span class="modulo-icono crema" aria-hidden="true">
@@ -176,8 +194,9 @@
                     </svg>
                 </div>
                 <h2>Bienvenido, <c:out value="${usuarioActual.nombre}" /></h2>
-                <p>Tu cuenta de cliente está activa. Muy pronto podrás explorar nuestro catálogo de vehículos en alquiler y venta directamente desde este portal.</p>
-                <div style="margin-top: 24px;">
+                <p>Tu cuenta de cliente está activa. Puedes consultar tu historial de alquileres, compras y descargar tus proformas comerciales en cualquier momento.</p>
+                <div style="margin-top: 24px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                    <a class="btn" href="${ctx}/mis-reservas">Ver Mis Reservas</a>
                     <a class="btn btn-peligro" href="${ctx}/logout">Cerrar Sesión</a>
                 </div>
             </section>

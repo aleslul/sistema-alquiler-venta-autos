@@ -103,6 +103,9 @@
                         <td>
                             <div class="acciones">
                                 <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-alquiler/${r.token}">Detalle</a>
+                                <c:if test="${r.nombreEstado == 'Confirmada' or r.nombreEstado == 'En curso'}">
+                                    <a class="btn btn-sm btn-exito" href="${ctx}/reservas-alquiler/${r.token}/liquidar">Liquidar</a>
+                                </c:if>
                                 <c:if test="${r.nombreEstado == 'Confirmada'}">
                                     <form method="post" action="${ctx}/reservas-alquiler"
                                           data-confirmar="¿Desea cancelar la reserva ${fn:escapeXml(r.codigoFormateado)}? Los vehículos volverán inmediatamente al estado Disponible."

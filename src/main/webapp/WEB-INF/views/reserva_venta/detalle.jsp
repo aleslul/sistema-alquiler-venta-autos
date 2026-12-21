@@ -115,6 +115,32 @@
         </c:if>
     </div>
 
+    <c:if test="${not empty inspecciones}">
+        <div class="seccion-tipo" style="display:block;">
+            <h3>Inspección Pre-Entrega de Venta (RN-29)</h3>
+            <div class="tabla-contenedor">
+                <table class="tabla">
+                    <thead><tr><th>Tipo</th><th>Resultado</th><th>Kilometraje</th><th>Combustible</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                    <c:forEach var="ins" items="${inspecciones}">
+                        <tr>
+                            <td><c:out value="${ins.tipoInspeccion}" /></td>
+                            <td>
+                                <span class="badge-estado ${ins.resultado == 'Aprobada' ? 'badge-activo' : (ins.resultado == 'Rechazada' ? 'badge-cancelada' : 'badge-pendiente')}">
+                                    <c:out value="${ins.resultado}" />
+                                </span>
+                            </td>
+                            <td>${ins.kilometraje} km</td>
+                            <td><c:out value="${ins.nivelCombustible}" /></td>
+                            <td><c:out value="${ins.fechaTexto}" /></td>
+                        </tr>
+                    </c:forEach>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </c:if>
+
     <div class="seccion-tipo" style="display:block;">
         <h3>Movimientos Financieros</h3>
         <div class="tabla-contenedor">

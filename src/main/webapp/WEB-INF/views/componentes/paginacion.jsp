@@ -18,7 +18,10 @@
             <div class="ui-paginacion-controles">
                 <c:url var="urlAnterior" value="${param.baseUrl}">
                     <c:if test="${not empty filtroQ}"><c:param name="q" value="${filtroQ}" /></c:if>
+                    <c:if test="${not empty filtroTipo}"><c:param name="tipo" value="${filtroTipo}" /></c:if>
                     <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
+                    <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
+                    <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>
                     <c:if test="${not empty filtroGrupo and filtroGrupo != 'TODOS'}"><c:param name="grupo" value="${filtroGrupo}" /></c:if>
                     <c:if test="${not empty filtroSubtipo and filtroSubtipo != 'TODOS'}"><c:param name="subtipo" value="${filtroSubtipo}" /></c:if>
                     <c:param name="pagina" value="${pagina.paginaAnterior}" />
@@ -28,7 +31,10 @@
                 <c:forEach var="num" items="${pagina.paginasVisibles}">
                     <c:url var="urlNum" value="${param.baseUrl}">
                         <c:if test="${not empty filtroQ}"><c:param name="q" value="${filtroQ}" /></c:if>
+                        <c:if test="${not empty filtroTipo}"><c:param name="tipo" value="${filtroTipo}" /></c:if>
                         <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
+                        <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
+                        <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>
                         <c:if test="${not empty filtroGrupo and filtroGrupo != 'TODOS'}"><c:param name="grupo" value="${filtroGrupo}" /></c:if>
                         <c:if test="${not empty filtroSubtipo and filtroSubtipo != 'TODOS'}"><c:param name="subtipo" value="${filtroSubtipo}" /></c:if>
                         <c:param name="pagina" value="${num}" />
@@ -40,7 +46,10 @@
 
                 <c:url var="urlSiguiente" value="${param.baseUrl}">
                     <c:if test="${not empty filtroQ}"><c:param name="q" value="${filtroQ}" /></c:if>
+                    <c:if test="${not empty filtroTipo}"><c:param name="tipo" value="${filtroTipo}" /></c:if>
                     <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
+                    <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
+                    <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>
                     <c:if test="${not empty filtroGrupo and filtroGrupo != 'TODOS'}"><c:param name="grupo" value="${filtroGrupo}" /></c:if>
                     <c:if test="${not empty filtroSubtipo and filtroSubtipo != 'TODOS'}"><c:param name="subtipo" value="${filtroSubtipo}" /></c:if>
                     <c:param name="pagina" value="${pagina.paginaSiguiente}" />

@@ -29,9 +29,11 @@ public final class Permisos {
             return false;
         }
 
-        // Cliente (Natural o Jurídico): solo inicio y catálogo público
+        // Cliente (Natural o Jurídico): inicio, catálogo público y su propio historial de reservas
         return rutaNorm.equals("/") || rutaNorm.equals("/index.jsp")
-                || rutaNorm.equals("/catalogo") || rutaNorm.startsWith("/catalogo/");
+                || rutaNorm.equals("/catalogo") || rutaNorm.startsWith("/catalogo/")
+                || (("GET".equals(metodoNorm))
+                    && (rutaNorm.equals("/mis-reservas") || rutaNorm.startsWith("/mis-reservas/")));
     }
 
     private static boolean permitidoTrabajador(String metodo, String ruta, String accion) {

@@ -28,8 +28,11 @@ public class PermisosTest {
             assertTrue(Permisos.permitido(rol, "POST", "/reservas-alquiler", "guardar"));
             assertTrue(Permisos.permitido(rol, "GET", "/reservas-venta/nuevo", null));
             assertTrue(Permisos.permitido(rol, "POST", "/reservas-venta", "liquidar"));
+            assertTrue(Permisos.permitido(rol, "GET", "/transacciones", null));
+            assertTrue(Permisos.permitido(rol, "POST", "/transacciones", "cobrar"));
             assertTrue(Permisos.permitido(rol, "GET", "/api/clientes", null));
             assertTrue(Permisos.permitido(rol, "GET", "/api/vehiculos-venta", null));
+            assertTrue(Permisos.permitido(rol, "GET", "/api/reservas", null));
             assertFalse("API solo permite GET para trabajadores", Permisos.permitido(rol, "POST", "/api/clientes", null));
         }
     }
@@ -38,9 +41,13 @@ public class PermisosTest {
     public void clienteSoloAccedeAInicioYCatalogo() {
         assertTrue(Permisos.permitido("CLIENTE", "GET", "/index.jsp", null));
         assertTrue(Permisos.permitido("CLIENTE", "GET", "/catalogo", null));
+        assertTrue(Permisos.permitido("CLIENTE", "GET", "/mis-reservas", null));
+        assertTrue(Permisos.permitido("CLIENTE", "GET", "/mis-reservas/tok/proforma.pdf", null));
+        assertFalse(Permisos.permitido("CLIENTE", "POST", "/mis-reservas", null));
         assertFalse(Permisos.permitido("CLIENTE", "GET", "/personas", null));
         assertFalse(Permisos.permitido("CLIENTE", "GET", "/reservas-venta", null));
         assertFalse(Permisos.permitido("CLIENTE", "GET", "/reservas-alquiler", null));
+        assertFalse(Permisos.permitido("CLIENTE", "GET", "/transacciones", null));
         assertFalse(Permisos.permitido("CLIENTE", "GET", "/api/clientes", null));
         assertFalse(Permisos.permitido("CLIENTE", "GET", "/api/vehiculos-venta", null));
     }

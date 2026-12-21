@@ -2,15 +2,19 @@ package com.becerra.alquilerventa.controlador;
 
 import com.becerra.alquilerventa.dao.BuscadorDAO;
 import com.becerra.alquilerventa.dao.ReservaAlquilerDAO;
+import com.becerra.alquilerventa.dao.TransaccionDAO;
 import com.becerra.alquilerventa.dao.impl.BuscadorDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaAlquilerDAOImpl;
+import com.becerra.alquilerventa.dao.impl.TransaccionDAOImpl;
 import com.becerra.alquilerventa.modelo.ReservaAlquiler;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
+import com.becerra.alquilerventa.servicio.LiquidacionAlquilerCalculo;
 import com.becerra.alquilerventa.util.CodigoFormato;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
+import com.becerra.alquilerventa.util.IntegracionModulos;
 import com.becerra.alquilerventa.util.Pagina;
 import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.servlet.ServletException;
@@ -19,8 +23,10 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -31,6 +37,7 @@ public class ReservaAlquilerServlet extends HttpServlet {
     private static final String VISTA_LISTAR = "/WEB-INF/views/reserva_alquiler/listar.jsp";
     private static final String VISTA_FORMULARIO = "/WEB-INF/views/reserva_alquiler/formulario.jsp";
     private static final String VISTA_DETALLE = "/WEB-INF/views/reserva_alquiler/detalle.jsp";
+    private static final String VISTA_LIQUIDAR = "/WEB-INF/views/reserva_alquiler/liquidar.jsp";
 
     private static final Pattern LICENCIA = Pattern.compile("[A-Za-z0-9]{8,9}");
     private static final Pattern NOMBRE = Pattern.compile("[\\p{L} ]+");
@@ -39,6 +46,7 @@ public class ReservaAlquilerServlet extends HttpServlet {
 
     private final ReservaAlquilerDAO dao = new ReservaAlquilerDAOImpl();
     private final BuscadorDAO buscadorDAO = new BuscadorDAOImpl();
+    private final TransaccionDAO transaccionDAO = new TransaccionDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -66,8 +74,13 @@ public class ReservaAlquilerServlet extends HttpServlet {
         if (limpio.endsWith("/")) {
             limpio = limpio.substring(0, limpio.length() - 1);
         }
-        if (!limpio.contains("/")) {
-            ver(request, response, limpio);
+        String[] segmentos = limpio.split("/");
+        if (segmentos.length == 1) {
+            ver(request, response, segmentos[0]);
+            return;
+        }
+        if (segmentos.length == 2 && "liquidar".equals(segmentos[1])) {
+            mostrarLiquidacion(request, response, segmentos[0], null);
             return;
         }
 
@@ -83,6 +96,8 @@ public class ReservaAlquilerServlet extends HttpServlet {
             guardar(request, response);
         } else if ("cancelar".equals(accion)) {
             cancelar(request, response);
+        } else if ("liquidar".equals(accion)) {
+            procesarLiquidacion(request, response);
         } else {
             response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
         }
@@ -152,10 +167,137 @@ public class ReservaAlquilerServlet extends HttpServlet {
             request.setAttribute("accesorios", dao.detalleAccesorios(id));
             request.setAttribute("seguro", dao.detalleSeguro(id));
             request.setAttribute("transacciones", dao.detalleTransacciones(id));
+            request.setAttribute("incidencias", transaccionDAO.listarIncidenciasPorReserva(id));
+            request.setAttribute("inspecciones", transaccionDAO.listarInspeccionesPorReserva(id));
+            request.setAttribute("mostrarEnlacesCompanero", IntegracionModulos.MOSTRAR_ENLACES_MODULO_VEHICULOS);
+            request.setAttribute("rutaInspecciones", IntegracionModulos.RUTA_INSPECCIONES);
+            request.setAttribute("rutaIncidencias", IntegracionModulos.RUTA_INCIDENCIAS);
             request.getRequestDispatcher(VISTA_DETALLE).forward(request, response);
         } catch (RuntimeException e) {
             FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se pudo cargar el detalle de la reserva."));
             response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
+        }
+    }
+
+    private void mostrarLiquidacion(HttpServletRequest request, HttpServletResponse response, String token, List<String> errores)
+            throws ServletException, IOException {
+        int id;
+        try {
+            id = IdCodec.decode(IdCodec.ENTIDAD_RESERVA_ALQUILER, token);
+        } catch (IdInvalidoException e) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        try {
+            ReservaAlquiler ra = dao.obtener(id);
+            if (ra == null) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+            if (!IntegracionModulos.ESTADO_RESERVA_CONFIRMADA.equalsIgnoreCase(ra.getNombreEstado())
+                    && !IntegracionModulos.ESTADO_RESERVA_EN_CURSO.equalsIgnoreCase(ra.getNombreEstado())) {
+                FlashUtil.guardarError(request, "Solo se pueden liquidar reservas en estado Confirmada o En curso.");
+                response.sendRedirect(request.getContextPath() + "/reservas-alquiler/" + token);
+                return;
+            }
+
+            List<TransaccionDAO.IncidenciaResumen> incidencias = transaccionDAO.listarIncidenciasPorReserva(id);
+            List<TransaccionDAO.InspeccionResumen> inspecciones = transaccionDAO.listarInspeccionesPorReserva(id);
+            BigDecimal totalIncidencias = incidencias.stream()
+                    .map(TransaccionDAO.IncidenciaResumen::costoPenalidad)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            boolean tieneInspeccionDev = inspecciones.stream()
+                    .anyMatch(i -> IntegracionModulos.TIPO_INSPECCION_DEVOLUCION_ALQUILER.equalsIgnoreCase(i.tipoInspeccion()));
+            boolean sugiereMantenimiento = inspecciones.stream()
+                    .anyMatch(i -> IntegracionModulos.TIPO_INSPECCION_DEVOLUCION_ALQUILER.equalsIgnoreCase(i.tipoInspeccion())
+                            && !IntegracionModulos.RESULTADO_INSPECCION_APROBADA.equalsIgnoreCase(i.resultado()))
+                    || incidencias.stream().anyMatch(i -> "Grave".equalsIgnoreCase(i.gravedad()));
+
+            request.setAttribute("errores", errores);
+            request.setAttribute("reserva", ra);
+            request.setAttribute("vehiculos", dao.detalleVehiculos(id));
+            request.setAttribute("incidencias", incidencias);
+            request.setAttribute("inspecciones", inspecciones);
+            request.setAttribute("totalIncidencias", totalIncidencias);
+            request.setAttribute("calculoBase", LiquidacionAlquilerCalculo.calcular(ra.getDepositoGarantia(), totalIncidencias, BigDecimal.ZERO));
+            request.setAttribute("tieneInspeccionDev", tieneInspeccionDev);
+            request.setAttribute("exigeInspeccionDev", IntegracionModulos.EXIGIR_INSPECCION_DEVOLUCION_ALQUILER);
+            request.setAttribute("sugiereMantenimiento", sugiereMantenimiento);
+            request.setAttribute("ahoraIso", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+            request.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI);
+            request.getRequestDispatcher(VISTA_LIQUIDAR).forward(request, response);
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se pudo cargar la pantalla de liquidación."));
+            response.sendRedirect(request.getContextPath() + "/reservas-alquiler");
+        }
+    }
+
+    private void procesarLiquidacion(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String token = texto(request, "token");
+        int reservaId;
+        try {
+            reservaId = IdCodec.decode(IdCodec.ENTIDAD_RESERVA_ALQUILER, token);
+        } catch (IdInvalidoException e) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        List<String> errores = new ArrayList<>();
+        LocalDateTime fechaDevReal = fecha(request, "fechaDevolucionReal");
+        if (fechaDevReal == null) {
+            fechaDevReal = LocalDateTime.now();
+        }
+
+        BigDecimal cargoAdicional = BigDecimal.ZERO;
+        String cargoTxt = texto(request, "cargoAdicional");
+        if (!cargoTxt.isEmpty()) {
+            try {
+                cargoAdicional = new BigDecimal(cargoTxt);
+                if (cargoAdicional.compareTo(BigDecimal.ZERO) < 0) {
+                    errores.add("El cargo adicional por retraso no puede ser negativo.");
+                }
+            } catch (NumberFormatException e) {
+                errores.add("El cargo adicional no tiene un formato numérico válido.");
+            }
+        }
+
+        boolean cobrarSaldoAhora = "1".equals(texto(request, "cobrarSaldoAhora"));
+        boolean enviarMantenimiento = "Mantenimiento".equalsIgnoreCase(texto(request, "estadoVehiculoFinal"));
+        String observaciones = texto(request, "observacionesCierre");
+
+        if (!errores.isEmpty()) {
+            mostrarLiquidacion(request, response, token, errores);
+            return;
+        }
+
+        try {
+            UsuarioSesion usuario = (UsuarioSesion) request.getAttribute("usuarioActual");
+            LiquidacionAlquilerCalculo calc = transaccionDAO.liquidarAlquiler(
+                    reservaId, fechaDevReal, cargoAdicional,
+                    cobrarSaldoAhora, enviarMantenimiento, observaciones, usuario.getId());
+
+            String codigo = CodigoFormato.reservaAlquiler(reservaId, LocalDateTime.now());
+            StringBuilder msg = new StringBuilder("Alquiler " + codigo + " liquidado y finalizado. ");
+            if (calc.devolucionCliente().compareTo(BigDecimal.ZERO) > 0) {
+                msg.append("Devolución de garantía: S/ ").append(calc.devolucionCliente()).append(". ");
+            }
+            if (calc.saldoPendiente().compareTo(BigDecimal.ZERO) > 0) {
+                msg.append(cobrarSaldoAhora
+                        ? "Saldo adicional cobrado en caja: S/ "
+                        : "Saldo pendiente registrado en caja: S/ ")
+                   .append(calc.saldoPendiente()).append(".");
+            }
+            FlashUtil.guardarMensaje(request, msg.toString().trim());
+            response.sendRedirect(request.getContextPath() + "/reservas-alquiler/" + token);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            errores.add(e.getMessage());
+            mostrarLiquidacion(request, response, token, errores);
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo completar la liquidación del alquiler."));
+            mostrarLiquidacion(request, response, token, errores);
         }
     }
 

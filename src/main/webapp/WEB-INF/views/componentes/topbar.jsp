@@ -22,7 +22,15 @@
             <a href="${ctx}/personas" class="${_activo == 'personas' ? 'activo' : ''}">Personas</a>
             <a href="${ctx}/reservas-alquiler" class="${_activo == 'alquiler' ? 'activo' : ''}">Alquileres</a>
             <a href="${ctx}/reservas-venta" class="${_activo == 'venta' ? 'activo' : ''}">Ventas</a>
+            <a href="${ctx}/transacciones" class="${_activo == 'caja' ? 'activo' : ''}">Caja</a>
             <a href="${ctx}/sucursales" class="${_activo == 'sucursales' ? 'activo' : ''}">Sucursales</a>
+        </nav>
+    </c:if>
+
+    <c:if test="${not empty usuarioActual and fn:toUpperCase(usuarioActual.rol) == 'CLIENTE'}">
+        <nav class="ui-nav" aria-label="Navegación cliente">
+            <a href="${ctx}/index.jsp" class="${_activo == 'inicio' ? 'activo' : ''}">Inicio</a>
+            <a href="${ctx}/mis-reservas" class="${_activo == 'mis-reservas' ? 'activo' : ''}">Mis Reservas</a>
         </nav>
     </c:if>
 
