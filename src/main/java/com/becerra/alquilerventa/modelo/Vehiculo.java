@@ -3,6 +3,8 @@ package com.becerra.alquilerventa.modelo;
 import jakarta.persistence.*;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "Vehiculo")
@@ -37,8 +39,14 @@ public class Vehiculo implements Serializable {
     @Column(name = "Sucursal_Actual_ID", nullable = false)
     private int sucursalActualId;
 
-    @Column(name = "Placa", length = 20, nullable = false, unique = true)
+    @Column(name = "Placa", length = 20, nullable = true)
     private String placa;
+
+    @Column(name = "Identificador", length = 17, nullable = false, unique = true)
+    private String identificador;
+
+    @Column(name = "Capacidad_Maletero_Litros", nullable = false)
+    private int capacidadMaleteroLitros;
 
     @Column(name = "Anio", nullable = false)
     private int anio;
@@ -84,13 +92,33 @@ public class Vehiculo implements Serializable {
     private String nombreSucursal;
 
     @Transient
-    private int capacidadMaletas;
+    private String imagenPrincipalUrl;
+
+    @Transient
+    private List<VehiculoImagen> imagenes = new ArrayList<>();
 
     public Vehiculo() {}
 
-    // ===== Métodos de apoyo para las vistas JSP =====
+    
     public boolean isInactivo() {
         return "Inactivo".equalsIgnoreCase(nombreEstado);
+    }
+
+    /**
+     * Solo se permite editar o desactivar en Disponible, En revisión o Mantenimiento.
+     */
+    public boolean isEditable() {
+        return esEstadoOperativoEditable(nombreEstado);
+    }
+
+    public static boolean esEstadoOperativoEditable(String nombreEstado) {
+        if (nombreEstado == null) return false;
+        String n = nombreEstado.trim().toLowerCase()
+                .replace("ó", "o")
+                .replace("í", "i");
+        return "disponible".equals(n)
+            || "en revision".equals(n)
+            || "mantenimiento".equals(n);
     }
 
     public boolean isAlquiler() {
@@ -101,7 +129,7 @@ public class Vehiculo implements Serializable {
         return MODALIDAD_VENTA.equalsIgnoreCase(modalidad);
     }
 
-    // ===== Getters polimórficos (sobrescritos en VehiculoAlquiler y VehiculoVenta) =====
+    // ===== Getters polimórficos =====
     public BigDecimal getTarifaDiariaEspecifica() { return null; }
     public BigDecimal getDepositoGarantiaBase()   { return null; }
     public Integer getCondicionVehiculoId()       { return null; }
@@ -133,6 +161,12 @@ public class Vehiculo implements Serializable {
 
     public String getPlaca() { return placa; }
     public void setPlaca(String placa) { this.placa = placa; }
+
+    public String getIdentificador() { return identificador; }
+    public void setIdentificador(String identificador) { this.identificador = identificador; }
+
+    public int getCapacidadMaleteroLitros() { return capacidadMaleteroLitros; }
+    public void setCapacidadMaleteroLitros(int capacidadMaleteroLitros) { this.capacidadMaleteroLitros = capacidadMaleteroLitros; }
 
     public int getAnio() { return anio; }
     public void setAnio(int anio) { this.anio = anio; }
@@ -176,6 +210,11 @@ public class Vehiculo implements Serializable {
     public String getNombreSucursal() { return nombreSucursal; }
     public void setNombreSucursal(String nombreSucursal) { this.nombreSucursal = nombreSucursal; }
 
-    public int getCapacidadMaletas() { return capacidadMaletas; }
-    public void setCapacidadMaletas(int capacidadMaletas) { this.capacidadMaletas = capacidadMaletas; }
+    public String getImagenPrincipalUrl() { return imagenPrincipalUrl; }
+    public void setImagenPrincipalUrl(String imagenPrincipalUrl) { this.imagenPrincipalUrl = imagenPrincipalUrl; }
+
+    public List<VehiculoImagen> getImagenes() { return imagenes; }
+    public void setImagenes(List<VehiculoImagen> imagenes) {
+        this.imagenes = (imagenes == null) ? new ArrayList<>() : imagenes;
+    }
 }

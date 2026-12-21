@@ -7,83 +7,80 @@ Checklist de ajustes, correcciones y módulos pendientes para completar al 100% 
 ## 1. Ajustes y nuevas reglas en el módulo de Vehículos y Categorías
 
 ### A. Capacidad de maletero por volumen (litros) ligada a `Vehiculo`
-- [ ] **Base de datos (SQL Server):**
+- [x] **Base de datos (SQL Server):**
   - Eliminar `Capacidad_Maletas` de la tabla `Categoria`.
   - Agregar `Capacidad_Maletero_Litros INT NOT NULL` (o `Capacidad_Maletero`) en la tabla `Vehiculo` con restricción `CHECK (> 0)`.
   - Actualizar los procedimientos almacenados de `Categoria` (`sp_listar_categorias_completo`, `sp_obtener_categoria`, `sp_insertar_categoria`, `sp_actualizar_categoria`).
   - Actualizar los procedimientos almacenados de `Vehiculo` (`sp_listar_vehiculos_completo`, `sp_obtener_vehiculo`, `sp_insertar_vehiculo`, `sp_actualizar_vehiculo`) y de `Catalogo` (`sp_catalogo_buscar_alquiler`, `sp_catalogo_buscar_venta`).
-- [ ] **Backend (Java):**
+- [x] **Backend (Java):**
   - Quitar `capacidadMaletas` de `Categoria.java`, `CategoriaDAOImpl.java` y `CategoriaServlet.java`.
   - Agregar `capacidadMaleteroLitros` (en litros) a `Vehiculo.java`, `VehiculoDAOImpl.java`, `VehiculoServlet.java` y `CatalogoDAOImpl.java`.
-- [ ] **Frontend (JSP):**
+- [x] **Frontend (JSP):**
   - Quitar el campo/columna de maletas en `categoria/formulario.jsp` y `categoria/listar.jsp`.
   - Agregar el campo numérico **Capacidad de maletero (L)** en `vehiculo/formulario.jsp`.
-  - Mostrar el volumen en litros (ej. `450 L`) en `vehiculo/listar.jsp` y en las tarjetas de `catalogo/catalogo.jsp`.
+  - Mostrar el volumen en litros (ej. `450 L`) en `vehiculo/listar.jsp` y en las tarjetas de `catalogo/alquiler.jsp` y `catalogo/venta.jsp`.
 
-### B. Estados permitidos al crear un vehículo
-- [ ] **Frontend (`vehiculo/formulario.jsp`):** Cuando sea registro nuevo (`!esEdicion`), mostrar en el `<select>` de estado únicamente: **Disponible**, **En revisión** y **Mantenimiento** (ocultar *Reservado*, *Alquilado*, *Inactivo* y *Vendido*).
-- [ ] **Backend (`VehiculoServlet.java`):** Validar en el servidor (al insertar) que el `estadoVehiculoId` enviado pertenezca únicamente a esos 3 estados permitidos.
+### B. Estados permitidos al crear, editar y desactivar un vehículo
+- [x] **Frontend (`vehiculo/formulario.jsp`):** Mostrar en el `<select>` de estado únicamente: **Disponible**, **En revisión** y **Mantenimiento**.
+- [x] **Backend (`VehiculoServlet.java`):** Validar en el servidor (al insertar, editar y cambiar estado) que solo se permita crear/editar/desactivar en esos 3 estados (y reactivar si está *Inactivo*).
 
 ### C. Validación dinámica del año del vehículo
-- [ ] **Frontend (`vehiculo/formulario.jsp`):** Reemplazar el `max="2028"` fijo por el año máximo permitido dinámicamente (`anioActual - 1`, según la regla de que sea menor al año actual).
-- [ ] **Backend (`VehiculoServlet.java`):** Reemplazar `anio > 2028` por una validación dinámica usando `java.time.Year.now().getValue()` para exigir que `anio < Year.now().getValue()`.
+- [x] **Frontend (`vehiculo/formulario.jsp`):** Reemplazar el `max="2028"` fijo por el año actual dinámico (`anioActual`).
+- [x] **Backend (`VehiculoServlet.java`):** Reemplazar `anio > 2028` por una validación dinámica usando `java.time.Year.now().getValue()` para exigir `1990 <= anio <= Year.now().getValue()`.
 
-### D. Bloquear edición de autos vendidos (y en estados operativos cerrados)
-- [ ] **Frontend (`vehiculo/listar.jsp`):** Ocultar o deshabilitar el botón **Editar** cuando el estado del vehículo sea **Vendido** (y opcionalmente también si está **Alquilado** o **Reservado** para evitar alterar datos en medio de una operación).
-- [ ] **Backend (`VehiculoServlet.java`):** En `editar()` y `guardar()`, verificar el estado actual del vehículo en BD y rechazar la edición con un mensaje flash de error si está **Vendido** (o **Alquilado** / **Reservado**).
+### D. Bloquear edición y desactivación en estados operativos cerrados
+- [x] **Frontend (`vehiculo/listar.jsp`):** Mostrar **Editar** y **Desactivar** solo en *Disponible*, *En revisión* y *Mantenimiento*; mostrar **Reactivar** en *Inactivo*; bloquear en *Reservado*, *Alquilado* y *Vendido*.
+- [x] **Backend (`VehiculoServlet.java`):** En `editar()`, `guardar()` y `cambiarEstado()`, verificar el estado actual del vehículo en BD y rechazar acciones no permitidas.
 
-### E. Vehículos nuevos (Venta) sin placa
-- [ ] **Base de datos (SQL Server):**
-  - Permitir `NULL` en `Vehiculo.Placa` (`ALTER TABLE Vehiculo ALTER COLUMN Placa VARCHAR(20) NULL`).
-  - Reemplazar la restricción `UNIQUE` actual de `Placa` por un índice único filtrado (`CREATE UNIQUE INDEX UX_Vehiculo_Placa ON Vehiculo(Placa) WHERE Placa IS NOT NULL`) para permitir múltiples autos nuevos sin placa sin chocar por duplicado de `NULL`.
-  - Ajustar `sp_vehiculo_existe_placa`, `sp_insertar_vehiculo` y `sp_actualizar_vehiculo` para manejar `@Placa = NULL`.
-- [ ] **Frontend (`vehiculo/formulario.jsp`):** En el JavaScript, cuando la modalidad sea **Venta** y la condición sea **Nuevo**, deshabilitar y limpiar el campo `placa` (y quitarle el atributo `required`), mostrando un placeholder como *"No aplica para vehículos nuevos"*.
-- [ ] **Backend (`VehiculoServlet.java`):**
-  - Si el vehículo es de **Venta** con condición **Nuevo**, validar que no se registre placa (o rechazar con error si intentan enviar una) y guardar `null`.
-  - Para el resto de casos (Alquiler, Seminuevo, Usado), mantener la placa como obligatoria y única.
-- [ ] **Vistas (`vehiculo/listar.jsp` y `catalogo/catalogo.jsp`):** Mostrar `"Sin placa"` o `"—"` cuando `v.placa` sea nulo o vacío.
+### E. Vehículos nuevos (Venta) sin placa + Identificador único (VIN)
+- [x] **Base de datos (SQL Server):**
+  - Permitir `NULL` en `Vehiculo.Placa` (`ALTER TABLE Vehiculo ALTER COLUMN Placa VARCHAR(20) NULL`) con índice único filtrado `UX_Vehiculo_Placa WHERE Placa IS NOT NULL`.
+  - Agregar `Identificador VARCHAR(17) NOT NULL` único (VIN) en `Vehiculo` + `sp_vehiculo_existe_identificador`.
+  - Ajustar `sp_vehiculo_existe_placa`, `sp_insertar_vehiculo` y `sp_actualizar_vehiculo` para manejar `@Placa = NULL` y `@Identificador`.
+- [x] **Frontend (`vehiculo/formulario.jsp`):** Campo obligatorio **Identificador (VIN 17 caracteres)** con contador en vivo; en **Venta + Nuevo**, deshabilitar y limpiar `placa`.
+- [x] **Backend (`VehiculoServlet.java`):** Validar VIN obligatorio (17 caracteres alfanuméricos, único); en **Venta + Nuevo**, rechazar placa y guardar `null`.
+- [x] **Vistas (`vehiculo/listar.jsp`, `catalogo/alquiler.jsp` y `catalogo/venta.jsp`):** Mostrar `"Sin placa"` cuando `placa` sea nulo/vacío; mostrar VIN solo en gestión interna (`/vehiculos`), oculto en catálogos; tabla compacta con filtros avanzados y paginado de 10 en 10.
 
 ---
 
 ## 2. Bugs detectados en el código actual
 
-- [ ] **Typo en `WEB-INF/views/categoria/listar.jsp` (línea ~118):**
-  - Corregir `docFument.querySelectorAll('#filtroEstado button')` por `document.querySelectorAll('#filtroEstado button')` (actualmente rompe los filtros en tiempo real de Categorías).
+- [x] **Typo en `WEB-INF/views/categoria/listar.jsp` (línea ~118):**
+  - Corregir `docFument.querySelectorAll('#filtroEstado button')` por `document.querySelectorAll('#filtroEstado button')`.
 
 ---
 
 ## 3. Módulos pendientes de la rama `vehiculos`
 
 ### A. Módulo de Inspecciones Unificadas (`Inspeccion` y `Tipo_Inspeccion`)
-- [ ] **Base de datos (SQL Server):**
-  - Crear procedimientos almacenados: listar inspecciones, obtener por ID, insertar inspección, listar tipos de inspección (`Entrega de Alquiler`, `Devolución de Alquiler`, `Pre-Entrega de Venta`).
-  - Actualizar automáticamente `Vehiculo.Kilometraje_Actual` y el estado del vehículo según el `Tipo_Inspeccion` y el `Resultado` (`Aprobada`, `Con Observaciones`, `Rechazada`).
-- [ ] **Modelos JPA y `persistence.xml`:**
-  - Anotar `Inspeccion.java` (agregando el campo `resultado`) y `TipoInspeccion.java` con `@Entity`.
-  - Registrarlas en `META-INF/persistence.xml`.
-- [ ] **DAO y Servlet:**
-  - Crear `InspeccionDAO`, `InspeccionDAOImpl` e `InspeccionServlet` (`/inspecciones`).
-- [ ] **Vistas JSP (`WEB-INF/views/inspeccion/`):**
-  - `listar.jsp`: historial de inspecciones con filtros por tipo y resultado.
-  - `formulario.jsp`: registro de inspección (reserva, vehículo, trabajador, tipo, kilometraje verificado, nivel de combustible, resultado y observaciones).
+- [x] **Base de datos (SQL Server):**
+  - Procedimientos almacenados creados en `sql/procedimientos_inspeccion_incidencia.sql`: listar inspecciones, obtener por ID, insertar inspección, listar tipos de inspección, niveles de combustible, resultados, trabajadores activos y pares reserva/vehículo.
+  - Actualización automática y transaccional de `Vehiculo.Kilometraje_Actual`, estado del vehículo (y sucursal/fecha real en devoluciones) según `Tipo_Inspeccion` y `Resultado_Inspeccion`.
+- [x] **Modelos JPA y `persistence.xml`:**
+  - Anotados `Inspeccion.java`, `TipoInspeccion.java`, `NivelCombustible.java` y `ResultadoInspeccion.java` con `@Entity` y registrados en `META-INF/persistence.xml`.
+- [x] **DAO y Servlet:**
+  - Creados `InspeccionDAO`, `InspeccionDAOImpl` e `InspeccionServlet` (`/inspecciones`).
+- [x] **Vistas JSP (`WEB-INF/views/inspeccion/`):**
+  - `listar.jsp`: historial de inspecciones con filtros por tipo, resultado, buscador y paginado de 10 en 10.
+  - `formulario.jsp`: registro de inspección con combo inteligente reserva+vehículo, validación de kilometraje mínimo actual y previsualización del cambio de estado.
 
 ### B. Módulo de Incidencias y Penalidades (`Incidencia` y `Gravedad_Incidencia`)
-- [ ] **Base de datos (SQL Server):**
-  - Crear procedimientos almacenados: listar incidencias, obtener por ID, insertar/actualizar incidencia, listar gravedades (`Leve`, `Moderado`, `Grave`).
-- [ ] **Modelos JPA y `persistence.xml`:**
-  - Anotar `Incidencia.java` (agregando el campo `evidenciaUrl`) y `GravedadIncidencia.java` con `@Entity`.
-  - Registrarlas en `META-INF/persistence.xml`.
-- [ ] **DAO y Servlet:**
-  - Crear `IncidenciaDAO`, `IncidenciaDAOImpl` e `IncidenciaServlet` (`/incidencias`).
-  - Implementar cálculo automático de penalidad (**RF-13**, **RN-18 a RN-20**): `10%` (Leve), `30%` (Moderado) o `60%` (Grave) sobre el subtotal base del alquiler del vehículo (excluyendo accesorios).
-- [ ] **Vistas JSP (`WEB-INF/views/incidencia/`):**
-  - `listar.jsp`: tabla de incidencias con filtro por gravedad, costo de penalidad y enlace a evidencia.
-  - `formulario.jsp`: registro de daño/retraso con cálculo previo de penalidad y campo de evidencia fotográfica.
+- [x] **Base de datos (SQL Server):**
+  - Procedimientos almacenados creados en `sql/procedimientos_inspeccion_incidencia.sql` + tabla hija `Incidencia_Evidencia` para múltiples fotos en Cloudinary.
+- [x] **Modelos JPA y `persistence.xml`:**
+  - Anotados `Incidencia.java`, `GravedadIncidencia.java`, `EstadoPago.java` e `IncidenciaEvidencia.java` con `@Entity` y registrados en `META-INF/persistence.xml`.
+- [x] **DAO y Servlet:**
+  - Creados `IncidenciaDAO`, `IncidenciaDAOImpl` e `IncidenciaServlet` (`/incidencias`) con subida/borrado en Cloudinary (`alquilerventa/incidencias/`).
+  - Cálculo automático de penalidad (**RF-13**, **RN-18 a RN-20**) en SQL y vista previa en JS: `10%` (Leve), `30%` (Moderado) o `60%` (Grave) sobre `Detalle_Reserva_Alquiler.Subtotal_Vehiculo` (excluyendo accesorios).
+- [x] **Vistas JSP (`WEB-INF/views/incidencia/`):**
+  - `listar.jsp`: tabla de incidencias con filtros por gravedad y estado de pago, paginado de 10 en 10, cambio rápido a pagada y modal carrusel de evidencias fotográficas.
+  - `formulario.jsp`: registro/edición de daño/retraso con cálculo previo en vivo y carga múltiple de evidencias.
 
 ---
 
 ## 4. Mejoras futuras / Integración
 
-- [ ] **Galería de imágenes (Vehículos e Incidencias):** Definir e implementar el almacenamiento de múltiples imágenes (tablas `Vehiculo_Imagen` e `Incidencia_Evidencia` + subida a Cloudinary o Azure Blob Storage).
-- [ ] **Navegación e integración con `main`:** Conectar los accesos del menú principal (`index.jsp` / `layout`) hacia `/vehiculos`, `/categorias`, `/marcas`, `/modelos`, `/catalogo`, `/inspecciones` e `/incidencias`.
+- [x] **Galería de imágenes de Vehículos (Cloudinary):** Tabla `Vehiculo_Imagen`, `CloudinaryService` reutilizable, subida múltiple/portada/eliminación en `/vehiculos` y modal centrado con carrusel en `/catalogo/alquiler` y `/catalogo/venta`.
+- [x] **Evidencias de Incidencias (Cloudinary):** Reutilizado `CloudinaryService` con tabla `Incidencia_Evidencia` y visor carrusel en `/incidencias`.
+- [x] **Navegación e integración con `main`:** Conectados todos los accesos desde `index.jsp` y barra de navegación compartida (`WEB-INF/views/layout/navbar.jsp`) hacia `/catalogo/alquiler`, `/catalogo/venta`, `/vehiculos`, `/inspecciones`, `/incidencias`, `/categorias`, `/marcas`, `/modelos`, `/sucursales` y `/personas`.
 - [ ] **Conexión con módulo de Reservas (rama `persona`):** Agregar el botón *"Reservar"* / *"Separar"* en las tarjetas de `catalogo/catalogo.jsp` cuando Enzo publique sus Servlets de reserva.

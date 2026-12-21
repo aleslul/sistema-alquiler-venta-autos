@@ -15,6 +15,9 @@
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+    <jsp:param name="activo" value="marcas" />
+</jsp:include>
 <div class="contenedor">
     <div class="encabezado">
         <div>
@@ -22,8 +25,6 @@
             <p class="subtitulo">Catálogo de fabricantes registrados en la flota</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
-            <a class="btn btn-secundario" href="${ctx}/categorias">Categorías</a>
             <a class="btn" href="${ctx}/marcas?accion=nuevo">+ Nueva Marca</a>
         </div>
     </div>

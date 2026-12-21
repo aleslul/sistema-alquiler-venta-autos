@@ -14,6 +14,81 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <style>
+        .galeria-seccion {
+            margin-top: 16px;
+            padding: 16px;
+            border: 1px solid var(--color-borde, #e2e8f0);
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+        .galeria-seccion h3 {
+            margin: 0 0 6px;
+            font-size: 1rem;
+        }
+        .galeria-ayuda {
+            margin: 0 0 12px;
+            font-size: 0.84rem;
+            color: #64748b;
+        }
+        .galeria-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .galeria-item {
+            position: relative;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .galeria-item.es-principal {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+        }
+        .galeria-item img {
+            width: 100%;
+            height: 105px;
+            object-fit: cover;
+            display: block;
+            background: #e2e8f0;
+        }
+        .galeria-badge {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+        .galeria-acciones {
+            display: flex;
+            gap: 6px;
+            padding: 8px;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .galeria-acciones button {
+            flex: 1;
+            font-size: 0.74rem;
+            padding: 4px 6px;
+        }
+        .preview-nombre {
+            font-size: 0.72rem;
+            color: #475569;
+            padding: 6px 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
 </head>
 <body>
 <div class="contenedor contenedor-angosto">
@@ -24,6 +99,9 @@
         </div>
     </div>
 
+    <c:if test="${not empty mensaje}">
+        <div class="alerta alerta-exito"><c:out value="${mensaje}" /></div>
+    </c:if>
     <c:if test="${not empty error}">
         <div class="alerta alerta-error"><c:out value="${error}" /></div>
     </c:if>
@@ -38,22 +116,46 @@
         </div>
     </c:if>
 
-    <form class="formulario" method="post" action="${ctx}/vehiculos">
+    <form class="formulario" method="post" action="${ctx}/vehiculos" enctype="multipart/form-data">
         <input type="hidden" name="accion" value="guardar">
         <input type="hidden" name="vehiculoId" value="${esEdicion ? vehiculo.vehiculoId : ''}">
 
         <!-- ===== Datos de identificación ===== -->
         <div class="grid-2">
             <div class="campo">
-                <label for="placa">Placa</label>
-                <input type="text" id="placa" name="placa" maxlength="20" required
-                       placeholder="Ej. M1A-245"
-                       value="${fn:escapeXml(vehiculo.placa)}">
+                <label for="identificador">
+                    Identificador (Código VIN · 17 caracteres)
+                    <span id="contadorVin" style="font-weight:600; color:#64748b; margin-left:6px;">0/17</span>
+                </label>
+                <input type="text" id="identificador" name="identificador"
+                       minlength="17" maxlength="17" required
+                       pattern="[A-Za-z0-9]{17}"
+                       title="Ingrese exactamente 17 caracteres alfanuméricos (A-Z, 0-9)"
+                       placeholder="Ej. 1HGCM82633A004352"
+                       style="text-transform:uppercase; font-family:monospace; letter-spacing:0.04em;"
+                       value="${fn:escapeXml(vehiculo.identificador)}">
             </div>
             <div class="campo">
-                <label for="anio">Año</label>
-                <input type="number" id="anio" name="anio" min="1990" max="2028" required
-                       value="${vehiculo.anio > 0 ? vehiculo.anio : 2025}">
+                <label for="placa">Placa <span id="notaPlaca" style="font-weight:400; color:#64748b; font-size:0.8rem;"></span></label>
+                <input type="text" id="placa" name="placa" maxlength="20" required
+                       placeholder="Ej. M1A-245"
+                       style="text-transform:uppercase;"
+                       value="${fn:escapeXml(vehiculo.placa)}">
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="campo">
+                <label for="anio">Año (1990 – ${anioActual})</label>
+                <input type="number" id="anio" name="anio" min="1990" max="${anioActual}" required
+                       value="${vehiculo.anio > 0 ? vehiculo.anio : anioActual}">
+            </div>
+            <div class="campo">
+                <label for="capacidadMaleteroLitros">Capacidad de Maletero (Litros)</label>
+                <input type="number" id="capacidadMaleteroLitros" name="capacidadMaleteroLitros"
+                       min="1" max="5000" required
+                       placeholder="Ej. 450"
+                       value="${vehiculo.capacidadMaleteroLitros > 0 ? vehiculo.capacidadMaleteroLitros : 400}">
             </div>
         </div>
 
@@ -222,6 +324,7 @@
                         <option value="">-- Seleccione --</option>
                         <c:forEach var="cv" items="${condicionesVehiculo}">
                             <option value="${cv.condicionVehiculoId}"
+                                    data-nombre="${fn:escapeXml(fn:toLowerCase(cv.nombre))}"
                                     ${cv.condicionVehiculoId == vehiculo.condicionVehiculoId ? 'selected' : ''}>
                                 <c:out value="${cv.nombre}" />
                             </option>
@@ -244,11 +347,61 @@
             </label>
         </div>
 
+        <!-- ===== GALERÍA DE IMÁGENES (Cloudinary) ===== -->
+        <div class="galeria-seccion">
+            <h3>Galería de Imágenes del Vehículo</h3>
+            <p class="galeria-ayuda">
+                Puedes subir una o varias fotos (JPG, PNG o WebP, máx. 5 MB c/u). La primera foto se marcará como portada automáticamente.
+            </p>
+            <div class="campo" style="margin-bottom:0;">
+                <label for="imagenes">Agregar nuevas fotos</label>
+                <input type="file" id="imagenes" name="imagenes"
+                       accept="image/jpeg,image/png,image/webp" multiple>
+            </div>
+            <div id="previewNuevas" class="galeria-grid" style="display:none;"></div>
+
+            <c:if test="${esEdicion and not empty vehiculo.imagenes}">
+                <p class="galeria-ayuda" style="margin-top:16px; margin-bottom:4px;">
+                    <strong>Imágenes guardadas (${fn:length(vehiculo.imagenes)}):</strong>
+                </p>
+                <div class="galeria-grid">
+                    <c:forEach var="img" items="${vehiculo.imagenes}">
+                        <div class="galeria-item ${img.esPrincipal ? 'es-principal' : ''}">
+                            <c:if test="${img.esPrincipal}">
+                                <span class="galeria-badge">Principal</span>
+                            </c:if>
+                            <img src="${fn:escapeXml(img.url)}" alt="Foto del vehículo">
+                            <div class="galeria-acciones">
+                                <c:if test="${!img.esPrincipal}">
+                                    <button type="button" class="btn btn-sm btn-secundario"
+                                            onclick="ejecutarAccionImagen('imagenPrincipal', ${img.vehiculoImagenId})">
+                                        Portada
+                                    </button>
+                                </c:if>
+                                <button type="button" class="btn btn-sm btn-peligro"
+                                        onclick="if(confirm('¿Eliminar esta foto de la galería?')) ejecutarAccionImagen('eliminarImagen', ${img.vehiculoImagenId})">
+                                    Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    </c:forEach>
+                </div>
+            </c:if>
+        </div>
+
         <div class="acciones acciones-formulario">
             <a class="btn btn-secundario" href="${ctx}/vehiculos">Cancelar</a>
             <button type="submit" class="btn">${esEdicion ? 'Actualizar' : 'Registrar'}</button>
         </div>
     </form>
+
+    <c:if test="${esEdicion}">
+        <form id="formAccionImagen" method="post" action="${ctx}/vehiculos" style="display:none;">
+            <input type="hidden" name="accion" id="imgAccion" value="">
+            <input type="hidden" name="vehiculoId" value="${vehiculo.vehiculoId}">
+            <input type="hidden" name="imagenId" id="imgId" value="">
+        </form>
+    </c:if>
 </div>
 
 <script>
@@ -280,10 +433,32 @@
     selMarca.addEventListener('change', () => filtrarModelos(false));
     filtrarModelos(true);
 
-    // 2. Alternancia dinámica Alquiler <-> Venta
+    // 2. Alternancia dinámica Alquiler <-> Venta + regla Placa en Venta Nuevo
     const selModalidad = document.getElementById('modalidad');
     const secAlquiler = document.getElementById('seccionAlquiler');
     const secVenta = document.getElementById('seccionVenta');
+    const selCondicion = document.getElementById('condicionVehiculoId');
+    const inputPlaca = document.getElementById('placa');
+    const notaPlaca = document.getElementById('notaPlaca');
+
+    function actualizarReglaPlaca() {
+        const esVenta = selModalidad.value === 'Venta';
+        const optCond = selCondicion.options[selCondicion.selectedIndex];
+        const esNuevo = esVenta && optCond && optCond.dataset.nombre === 'nuevo';
+
+        if (esNuevo) {
+            inputPlaca.value = '';
+            inputPlaca.required = false;
+            inputPlaca.disabled = true;
+            inputPlaca.placeholder = 'No aplica para vehículos nuevos';
+            notaPlaca.textContent = '(No aplica para autos nuevos)';
+        } else {
+            inputPlaca.disabled = false;
+            inputPlaca.required = true;
+            inputPlaca.placeholder = 'Ej. M1A-245';
+            notaPlaca.textContent = '';
+        }
+    }
 
     function cambiarModalidad() {
         const esVenta = selModalidad.value === 'Venta';
@@ -292,13 +467,65 @@
 
         document.getElementById('depositoGarantiaBase').required = !esVenta;
         document.getElementById('precioVenta').required = esVenta;
-        document.getElementById('condicionVehiculoId').required = esVenta;
+        selCondicion.required = esVenta;
         document.getElementById('mesesGarantia').required = esVenta;
+        actualizarReglaPlaca();
     }
 
     selModalidad.addEventListener('change', cambiarModalidad);
+    selCondicion.addEventListener('change', actualizarReglaPlaca);
     cambiarModalidad();
+
+    // 2b. Contador en vivo de caracteres para el VIN (17)
+    const inputVin = document.getElementById('identificador');
+    const contadorVin = document.getElementById('contadorVin');
+    function actualizarContadorVin() {
+        const limpio = inputVin.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17);
+        if (inputVin.value !== limpio) inputVin.value = limpio;
+        contadorVin.textContent = limpio.length + '/17';
+        contadorVin.style.color = limpio.length === 17 ? '#15803d' : '#64748b';
+    }
+    inputVin.addEventListener('input', actualizarContadorVin);
+    actualizarContadorVin();
+
+    // 3. Vista previa de nuevas imágenes antes de subir
+    const inputImagenes = document.getElementById('imagenes');
+    const contenedorPreview = document.getElementById('previewNuevas');
+    if (inputImagenes && contenedorPreview) {
+        inputImagenes.addEventListener('change', () => {
+            contenedorPreview.innerHTML = '';
+            const archivos = Array.from(inputImagenes.files || []);
+            if (archivos.length === 0) {
+                contenedorPreview.style.display = 'none';
+                return;
+            }
+            contenedorPreview.style.display = 'grid';
+            archivos.forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+                const card = document.createElement('div');
+                card.className = 'galeria-item';
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.alt = file.name;
+                img.onload = () => URL.revokeObjectURL(img.src);
+                const lbl = document.createElement('div');
+                lbl.className = 'preview-nombre';
+                lbl.textContent = file.name;
+                card.appendChild(img);
+                card.appendChild(lbl);
+                contenedorPreview.appendChild(card);
+            });
+        });
+    }
 })();
+
+function ejecutarAccionImagen(accion, imagenId) {
+    const form = document.getElementById('formAccionImagen');
+    if (!form) return;
+    document.getElementById('imgAccion').value = accion;
+    document.getElementById('imgId').value = imagenId;
+    form.submit();
+}
 </script>
 </body>
 </html>

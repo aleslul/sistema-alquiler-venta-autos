@@ -15,6 +15,9 @@
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+    <jsp:param name="activo" value="personas" />
+</jsp:include>
 <div class="contenedor">
     <div class="encabezado">
         <div>
@@ -22,7 +25,6 @@
             <p class="subtitulo">Clientes y trabajadores registrados</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
             <a class="btn" href="${ctx}/personas?accion=nuevo">+ Nueva Persona</a>
         </div>
     </div>

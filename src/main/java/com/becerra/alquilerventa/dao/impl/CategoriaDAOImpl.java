@@ -31,8 +31,7 @@ public class CategoriaDAOImpl implements CategoriaDAO {
                 c.setNombreEstado(str(r[2]));
                 c.setNombre(str(r[3]));
                 c.setTarifaDiariaBase(decimal(r[4]));
-                c.setCapacidadMaletas(entero(r[5]));
-                c.setTotalVehiculos(entero(r[6]));
+                c.setTotalVehiculos(entero(r[5]));
                 lista.add(c);
             }
             return lista;
@@ -70,7 +69,6 @@ public class CategoriaDAOImpl implements CategoriaDAO {
             c.setNombreEstado(str(r[2]));
             c.setNombre(str(r[3]));
             c.setTarifaDiariaBase(decimal(r[4]));
-            c.setCapacidadMaletas(entero(r[5]));
             return c;
         } finally {
             em.close();
@@ -99,10 +97,9 @@ public class CategoriaDAOImpl implements CategoriaDAO {
             entrada(sp, 1, Integer.class, c.getEstadoCategoriaId());
             entrada(sp, 2, String.class, c.getNombre());
             entrada(sp, 3, BigDecimal.class, c.getTarifaDiariaBase());
-            entrada(sp, 4, Integer.class, c.getCapacidadMaletas());
-            sp.registerStoredProcedureParameter(5, Integer.class, ParameterMode.OUT);
+            sp.registerStoredProcedureParameter(4, Integer.class, ParameterMode.OUT);
             sp.execute();
-            c.setCategoriaId(entero(sp.getOutputParameterValue(5)));
+            c.setCategoriaId(entero(sp.getOutputParameterValue(4)));
         });
     }
 
@@ -114,7 +111,6 @@ public class CategoriaDAOImpl implements CategoriaDAO {
             entrada(sp, 2, Integer.class, c.getEstadoCategoriaId());
             entrada(sp, 3, String.class, c.getNombre());
             entrada(sp, 4, BigDecimal.class, c.getTarifaDiariaBase());
-            entrada(sp, 5, Integer.class, c.getCapacidadMaletas());
             sp.execute();
         });
     }

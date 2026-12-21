@@ -48,7 +48,7 @@ public class CatalogoDAOImpl implements CatalogoDAO {
                 va.setNumPuertas(entero(r[5]));
                 va.setAireAcondicionado(logico(r[6]));
                 va.setNombreCategoria(str(r[7]));
-                va.setCapacidadMaletas(entero(r[8]));
+                va.setCapacidadMaleteroLitros(entero(r[8]));
                 va.setNombreMarca(str(r[9]));
                 va.setNombreModelo(str(r[10]));
                 va.setNombreTransmision(str(r[11]));
@@ -57,6 +57,9 @@ public class CatalogoDAOImpl implements CatalogoDAO {
                 va.setNombreSucursal(str(r[14]));
                 va.setTarifaDiariaEspecifica(decimalOpcional(r[15])); // Tarifa_Diaria_Efectiva (COALESCE)
                 va.setDepositoGarantiaBase(decimalOpcional(r[16]));
+                if (r.length > 17) {
+                    va.setImagenPrincipalUrl(str(r[17]));
+                }
                 va.setNombreEstado("Disponible");
                 lista.add(va);
             }
@@ -107,6 +110,12 @@ public class CatalogoDAOImpl implements CatalogoDAO {
                 vv.setNombreCondicion(str(r[14]));
                 vv.setPrecioVenta(decimalOpcional(r[15]));
                 vv.setMesesGarantia(r[16] != null ? entero(r[16]) : 12);
+                if (r.length > 17) {
+                    vv.setImagenPrincipalUrl(str(r[17]));
+                }
+                if (r.length > 18) {
+                    vv.setCapacidadMaleteroLitros(entero(r[18]));
+                }
                 vv.setNombreEstado("Disponible");
                 lista.add(vv);
             }

@@ -20,7 +20,7 @@
     <div class="encabezado">
         <div>
             <h1>${esEdicion ? 'Editar Categoría' : 'Nueva Categoría'}</h1>
-            <p class="subtitulo">Defina la tarifa diaria base y la capacidad de equipaje</p>
+            <p class="subtitulo">Defina la tarifa diaria base y el estado operativo</p>
         </div>
     </div>
 
@@ -63,20 +63,12 @@
             </div>
         </div>
 
-        <div class="grid-2">
-            <div class="campo">
-                <label for="tarifaDiariaBase">Tarifa Diaria Base (S/)</label>
-                <input type="number" id="tarifaDiariaBase" name="tarifaDiariaBase"
-                       step="0.01" min="0.01" required
-                       placeholder="0.00"
-                       value="${categoria.tarifaDiariaBase}">
-            </div>
-            <div class="campo">
-                <label for="capacidadMaletas">Capacidad de Maletas</label>
-                <input type="number" id="capacidadMaletas" name="capacidadMaletas"
-                       min="0" max="20" required
-                       value="${categoria.capacidadMaletas}">
-            </div>
+        <div class="campo">
+            <label for="tarifaDiariaBase">Tarifa Diaria Base (S/)</label>
+            <input type="number" id="tarifaDiariaBase" name="tarifaDiariaBase"
+                   step="0.01" min="0.01" required
+                   placeholder="0.00"
+                   value="${categoria.tarifaDiariaBase}">
         </div>
 
         <div class="acciones acciones-formulario">
