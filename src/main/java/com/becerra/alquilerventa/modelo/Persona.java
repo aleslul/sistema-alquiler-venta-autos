@@ -40,13 +40,15 @@ public class Persona implements Serializable {
     @Column(name = "Password_Hash", length = 255)
     private String passwordHash;
 
-    // Campos auxiliares para la vista (no son columnas de la tabla Persona)
+    // Campos auxiliares para la vista 
     @Transient
     private String nombreTipoDocumento;
     @Transient
     private String tipoRegistro;
     @Transient
     private String nombreCompleto;
+    @Transient
+    private String token;
 
     public Persona() {}
 
@@ -85,4 +87,6 @@ public class Persona implements Serializable {
     public void setTipoRegistro(String tipoRegistro) { this.tipoRegistro = tipoRegistro; }
     public String getNombreCompleto() { return nombreCompleto; }
     public void setNombreCompleto(String nombreCompleto) { this.nombreCompleto = nombreCompleto; }
+    public String getToken() { return token; }
+    public void setToken(String token) { this.token = token; }
 }

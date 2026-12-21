@@ -134,7 +134,11 @@
 .formulario input[type=email],
 .formulario input[type=password],
 .formulario input[type=date],
+.formulario input[type=datetime-local],
 .formulario input[type=number],
+.formulario input[type=tel],
+.formulario input[type=search],
+.formulario textarea,
 .formulario select {
     width: 100%;
     padding: 10px 13px;
@@ -143,10 +147,15 @@
     color: var(--texto);
     background: #fbfdff;
     border: 1.5px solid var(--borde);
-    border-radius: var(--radio-sm);
+    border-radius: 10px;
     transition: border-color .2s, box-shadow .2s, background .2s;
 }
+.formulario textarea {
+    min-height: 84px;
+    resize: vertical;
+}
 .formulario input:focus,
+.formulario textarea:focus,
 .formulario select:focus {
     outline: none;
     background: var(--blanco);

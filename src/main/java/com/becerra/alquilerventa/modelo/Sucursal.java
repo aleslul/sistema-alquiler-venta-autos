@@ -18,6 +18,9 @@ public class Sucursal implements Serializable {
     @JoinColumn(name = "Empresa_ID", nullable = false)
     private Empresa empresa;
 
+    @Column(name = "Estado_Sucursal_ID", nullable = false)
+    private int estadoSucursalId;
+
     @Column(name = "Nombre", length = 100, nullable = false)
     private String nombre;
 
@@ -27,22 +30,13 @@ public class Sucursal implements Serializable {
     @Column(name = "Horario_Atencion", length = 100)
     private String horarioAtencion;
 
-    @Column(name = "Estado_Sucursal", length = 50, nullable = false)
-    private String estadoSucursal;
-
     @Transient
     private String nombreEmpresa;
 
-    public Sucursal() {}
+    @Transient
+    private String estadoSucursal;
 
-    public Sucursal(int sucursalId, int empresaId, String nombre, String direccion, String horarioAtencion, String estadoSucursal) {
-        this.sucursalId = sucursalId;
-        this.setEmpresaId(empresaId);
-        this.nombre = nombre;
-        this.direccion = direccion;
-        this.horarioAtencion = horarioAtencion;
-        this.estadoSucursal = estadoSucursal;
-    }
+    public Sucursal() {}
 
     public int getSucursalId() { return sucursalId; }
     public void setSucursalId(int sucursalId) { this.sucursalId = sucursalId; }
@@ -50,7 +44,6 @@ public class Sucursal implements Serializable {
     public Empresa getEmpresa() { return empresa; }
     public void setEmpresa(Empresa empresa) { this.empresa = empresa; }
 
-    // Métodos puente para compatibilidad con tus JSP y Servlet actuales
     public int getEmpresaId() {
         return empresa != null ? empresa.getEmpresaId() : 0;
     }
@@ -62,14 +55,17 @@ public class Sucursal implements Serializable {
         this.empresa.setEmpresaId(empresaId);
     }
 
+    public int getEstadoSucursalId() { return estadoSucursalId; }
+    public void setEstadoSucursalId(int estadoSucursalId) { this.estadoSucursalId = estadoSucursalId; }
+
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+
     public String getDireccion() { return direccion; }
     public void setDireccion(String direccion) { this.direccion = direccion; }
+
     public String getHorarioAtencion() { return horarioAtencion; }
     public void setHorarioAtencion(String horarioAtencion) { this.horarioAtencion = horarioAtencion; }
-    public String getEstadoSucursal() { return estadoSucursal; }
-    public void setEstadoSucursal(String estadoSucursal) { this.estadoSucursal = estadoSucursal; }
 
     public String getNombreEmpresa() {
         if (nombreEmpresa != null) return nombreEmpresa;
@@ -79,4 +75,7 @@ public class Sucursal implements Serializable {
     public void setNombreEmpresa(String nombreEmpresa) {
         this.nombreEmpresa = nombreEmpresa;
     }
+
+    public String getEstadoSucursal() { return estadoSucursal; }
+    public void setEstadoSucursal(String estadoSucursal) { this.estadoSucursal = estadoSucursal; }
 }

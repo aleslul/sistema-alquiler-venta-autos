@@ -1,14 +1,32 @@
 package com.becerra.alquilerventa.modelo;
 
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "Reserva")
+@Inheritance(strategy = InheritanceType.JOINED)
 public class Reserva {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "Reserva_ID")
     private int reservaId;
+
+    @Column(name = "Cliente_ID", nullable = false)
     private int clienteId;
+
+    @Column(name = "Estado_Reserva_ID", nullable = false)
     private int estadoReservaId;
+
+    @Column(name = "Fecha_Creacion", nullable = false)
     private LocalDateTime fechaCreacion;
+
+    @Column(name = "Tipo_Reserva", length = 20, nullable = false)
     private String tipoReserva; // 'Alquiler' o 'Venta'
+
+    @Column(name = "Monto_Total", nullable = false)
     private BigDecimal montoTotal;
 
     public Reserva() {}
