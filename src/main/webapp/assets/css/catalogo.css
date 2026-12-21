@@ -1,0 +1,221 @@
+/* Pestañas superiores Alquiler / Venta */
+.catalogo-tabs {
+    margin-bottom: 18px;
+}
+
+.catalogo-tabs .segmento a {
+    display: inline-block;
+    padding: 8px 18px;
+    text-decoration: none;
+    color: inherit;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.catalogo-tabs .segmento a.activo {
+    background-color: var(--color-primario, #1d4ed8);
+    color: #ffffff;
+}
+
+/* Panel de filtros */
+.catalogo-filtros {
+    padding: 18px 20px;
+    margin-bottom: 18px;
+}
+
+.catalogo-grid-filtros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+}
+
+.catalogo-filtros .campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+
+.catalogo-filtros .campo label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-texto, #1e293b);
+    margin: 0;
+}
+
+.catalogo-filtros .campo select,
+.catalogo-filtros .campo input[type="datetime-local"] {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--color-borde, #cbd5e1);
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: var(--color-texto, #0f172a);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
+}
+
+.catalogo-filtros .campo select:hover,
+.catalogo-filtros .campo input[type="datetime-local"]:hover {
+    border-color: #94a3b8;
+}
+
+.catalogo-filtros .campo select:focus,
+.catalogo-filtros .campo input[type="datetime-local"]:focus {
+    border-color: var(--color-primario, #2563eb);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.catalogo-filtros-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-borde, #e2e8f0);
+}
+
+/* Resumen y contador */
+.catalogo-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.catalogo-resumen .contador {
+    margin: 0;
+}
+
+/* Grilla de tarjetas */
+.catalogo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 18px;
+}
+
+.vehiculo-card {
+    background: #ffffff;
+    border: 1px solid var(--color-borde, #e2e8f0);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vehiculo-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.card-anio {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-texto-secundario, #64748b);
+}
+
+.card-titulo {
+    margin: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 1.25rem;
+    line-height: 1.2;
+}
+
+.card-sucursal {
+    margin: -4px 0 0;
+    font-size: 0.88rem;
+    color: var(--color-texto-secundario, #64748b);
+}
+
+/* Ficha técnica */
+.card-specs {
+    list-style: none;
+    margin: 0;
+    padding: 12px 0;
+    border-top: 1px solid var(--color-borde, #e2e8f0);
+    border-bottom: 1px solid var(--color-borde, #e2e8f0);
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 12px;
+    font-size: 0.86rem;
+}
+
+.card-specs li {
+    display: flex;
+    flex-direction: column;
+}
+
+.card-specs span {
+    font-size: 0.75rem;
+    color: var(--color-texto-secundario, #64748b);
+}
+
+/* Precio y subtotal */
+.card-precio {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+    margin-top: auto;
+}
+
+.precio-etiqueta {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--color-texto-secundario, #64748b);
+}
+
+.precio-monto {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--color-primario, #0f172a);
+}
+
+.precio-monto small {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-texto-secundario, #64748b);
+}
+
+.precio-extra {
+    text-align: right;
+    font-size: 0.82rem;
+    color: var(--color-texto-secundario, #475569);
+}
+
+.card-subtotal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background-color: #f8fafc;
+    border: 1px dashed var(--color-borde, #cbd5e1);
+    font-size: 0.88rem;
+}
+
+.catalogo-vacio {
+    background: #ffffff;
+    border: 1px dashed var(--color-borde, #cbd5e1);
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--color-texto-secundario, #64748b);
+}

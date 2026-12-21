@@ -279,7 +279,7 @@
     <div class="grid-sucursales">
         <c:forEach var="s" items="${sucursales}">
             <div class="card-sucursal">
-                <span class="card-badge ${s.estadoSucursal == 'Activa' ? 'badge-activa' : 'badge-inactiva'}">
+               <span class="card-badge ${s.estadoSucursal == 'Activo' || s.estadoSucursal == 'Activa' ? 'badge-activa' : 'badge-inactiva'}">
                     <c:out value="${s.estadoSucursal}" />
                 </span>
                 
