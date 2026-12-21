@@ -27,6 +27,7 @@ public class SeguridadFiltro implements Filter {
      */
     private static final List<String> PREFIJOS_CSRF = List.of(
             "/login",
+            "/registro",
             "/personas",
             "/reservas-alquiler",
             "/reservas-venta"
@@ -114,7 +115,7 @@ public class SeguridadFiltro implements Filter {
     }
 
     private boolean esPublica(String ruta) {
-        return ruta.equals("/login") || ruta.equals("/logout");
+        return ruta.equals("/login") || ruta.equals("/logout") || ruta.equals("/registro");
     }
 
     private boolean requiereCsrf(String ruta) {

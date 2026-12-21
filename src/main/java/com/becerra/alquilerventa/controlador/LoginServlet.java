@@ -79,6 +79,7 @@ public class LoginServlet extends HttpServlet {
         if (motivo == null) return null;
         return switch (motivo) {
             case "salida" -> "Cerró sesión correctamente.";
+            case "registrado" -> "¡Cuenta creada correctamente! Ingresa con tu correo y contraseña.";
             case "expirado" -> "Su sesión expiró. Vuelva a ingresar.";
             case "revocado" -> "Su sesión fue cerrada. Vuelva a ingresar.";
             case "invalido" -> "El token no es válido. Vuelva a ingresar.";

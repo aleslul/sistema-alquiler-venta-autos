@@ -73,6 +73,11 @@
 
                 <button type="submit" class="btn login-submit" data-texto-carga="Ingresando...">Iniciar Sesión</button>
             </form>
+
+            <div class="login-registro-box">
+                <p>¿No tienes cuenta todavía?</p>
+                <a class="btn btn-secundario login-registro-btn" href="${ctx}/registro">Crear cuenta</a>
+            </div>
         </section>
     </main>
 
