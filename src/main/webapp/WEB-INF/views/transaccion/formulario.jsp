@@ -103,7 +103,6 @@
     </form>
 </div>
 
-<script src="${ctx}/assets/js/ui-componentes.js"></script>
 <script src="${ctx}/assets/js/buscador-select.js"></script>
 
 <jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />

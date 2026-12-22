@@ -162,3 +162,4 @@ if (!window.__uiAccountMenuInit) {
     });
 }
 </script>
+<script src="${ctx}/assets/js/ui-componentes.js"></script>

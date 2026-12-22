@@ -152,6 +152,41 @@
 /* Resultados y grid */
 .catalogo-resultados {
     min-width: 0;
+    transition: opacity 0.15s ease;
+}
+
+.catalogo-resultados.cargando {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.catalogo-loading-indicator {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9998;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+    pointer-events: none;
+}
+
+.catalogo-loading-indicator[hidden] {
+    display: none;
+}
+
+.catalogo-loading-indicator .spinner-btn {
+    width: 15px;
+    height: 15px;
+    border-width: 2px;
 }
 
 .catalogo-resumen {
@@ -433,6 +468,12 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    cursor: zoom-in;
+    transition: transform 0.2s ease;
+}
+
+.detalle-visor:hover img {
+    transform: scale(1.015);
 }
 
 .detalle-visor-placeholder {
@@ -440,6 +481,153 @@
     font-size: 13.5px;
     text-align: center;
     padding: 20px;
+}
+
+/* Visor flotante de imagen ampliada */
+.detalle-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(4px);
+    animation: lightboxFadeIn 0.16s ease-out;
+}
+
+.detalle-lightbox[hidden] {
+    display: none;
+}
+
+.lightbox-frame {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: min(92vw, 1080px);
+    max-height: 86vh;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0f172a;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.55);
+    animation: lightboxZoomIn 0.18s ease-out;
+}
+
+.lightbox-img {
+    display: block;
+    max-width: min(92vw, 1080px);
+    max-height: 86vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    cursor: zoom-out;
+    user-select: none;
+}
+
+.lightbox-cerrar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.7);
+    color: #ffffff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease;
+}
+
+.lightbox-cerrar:hover {
+    background: rgba(15, 23, 42, 0.92);
+}
+
+.lightbox-cerrar svg {
+    width: 17px;
+    height: 17px;
+}
+
+.lightbox-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.68);
+    color: #ffffff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease;
+}
+
+.lightbox-nav:hover {
+    background: rgba(15, 23, 42, 0.92);
+}
+
+.lightbox-nav[hidden] {
+    display: none;
+}
+
+.lightbox-prev { left: 12px; }
+.lightbox-next { right: 12px; }
+
+.lightbox-contador {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lightbox-contador[hidden] {
+    display: none;
+}
+
+@keyframes lightboxFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes lightboxZoomIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 640px) {
+    .detalle-lightbox {
+        padding: 12px;
+    }
+    .lightbox-nav {
+        width: 34px;
+        height: 34px;
+    }
+    .lightbox-prev { left: 8px; }
+    .lightbox-next { right: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .detalle-visor img,
+    .detalle-lightbox,
+    .lightbox-frame {
+        transition: none;
+        animation: none;
+    }
 }
 
 .detalle-gal-nav {

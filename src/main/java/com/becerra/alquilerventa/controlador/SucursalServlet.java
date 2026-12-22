@@ -6,6 +6,7 @@ import com.becerra.alquilerventa.modelo.Empresa;
 import com.becerra.alquilerventa.modelo.Sucursal;
 import com.becerra.alquilerventa.modelo.SucursalCorreo;
 import com.becerra.alquilerventa.modelo.SucursalTelefono;
+import com.becerra.alquilerventa.servicio.CatalogoCacheServicio;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
@@ -110,6 +111,7 @@ public class SucursalServlet extends HttpServlet {
                 sucursalDAO.insertar(s, telefonos, correos);
                 FlashUtil.guardarMensaje(request, "Sucursal y contactos registrados correctamente.");
             }
+            CatalogoCacheServicio.invalidar();
             redirigirAlListado(request, response);
         } catch (RuntimeException e) {
             errores.add(ErroresUtil.manejar(e, "No se pudo guardar la sucursal (verifique que ningún correo esté duplicado)."));
@@ -122,6 +124,7 @@ public class SucursalServlet extends HttpServlet {
         try {
             int id = Integer.parseInt(request.getParameter("id"));
             sucursalDAO.eliminar(id);
+            CatalogoCacheServicio.invalidar();
             FlashUtil.guardarMensaje(request, "Sucursal eliminada correctamente.");
         } catch (NumberFormatException e) {
             FlashUtil.guardarError(request, "ID no válido.");

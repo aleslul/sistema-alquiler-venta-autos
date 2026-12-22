@@ -26,6 +26,8 @@ import java.util.regex.Pattern;
 public class CloudinaryService {
 
     private static final String ARCHIVO_CONFIG = "cloudinary.properties";
+    private static final String CLOUDINARY_UPLOAD_SEGMENT = "/image/upload/";
+    private static final String TRANSFORMACION_TARJETA = "f_auto,q_auto,w_640,c_limit/";
     private static final Pattern PATRON_SECURE_URL = Pattern.compile("\"secure_url\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern PATRON_PUBLIC_ID  = Pattern.compile("\"public_id\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern PATRON_ERROR_MSG  = Pattern.compile("\"message\"\\s*:\\s*\"([^\"]+)\"");
@@ -54,6 +56,33 @@ public class CloudinaryService {
 
     public boolean estaConfigurado() {
         return esValido(cloudName) && esValido(apiKey) && esValido(apiSecret);
+    }
+
+    /**
+     * Si la URL pertenece a Cloudinary ({@code /image/upload/}), devuelve una variante
+     * optimizada para tarjetas ({@code /image/upload/f_auto,q_auto,w_640,c_limit/}).
+     * Si la URL es nula, vacía, externa o ya contiene la transformación, la devuelve sin cambios.
+     */
+    public static String urlOptimizadaTarjeta(String url) {
+        if (url == null || url.isBlank()) {
+            return url;
+        }
+        if (!url.contains("cloudinary.com")) {
+            return url;
+        }
+        int idx = url.indexOf(CLOUDINARY_UPLOAD_SEGMENT);
+        if (idx < 0) {
+            return url;
+        }
+        String prefijo = url.substring(0, idx + CLOUDINARY_UPLOAD_SEGMENT.length());
+        String resto = url.substring(idx + CLOUDINARY_UPLOAD_SEGMENT.length());
+        if (resto.startsWith(TRANSFORMACION_TARJETA)
+                || resto.startsWith("f_auto,")
+                || resto.startsWith("q_auto,")
+                || resto.startsWith("w_")) {
+            return url;
+        }
+        return prefijo + TRANSFORMACION_TARJETA + resto;
     }
 
     /**

@@ -178,8 +178,6 @@
     </jsp:include>
 </div>
 
-<script src="${ctx}/assets/js/ui-componentes.js"></script>
-
 <jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

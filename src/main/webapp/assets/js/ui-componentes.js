@@ -1,6 +1,9 @@
 (function () {
     "use strict";
 
+    if (window.__uiComponentesInit) return;
+    window.__uiComponentesInit = true;
+
     /* ---------- Sprite de íconos ---------- */
     var _spriteUrl = (function () {
         var script = document.querySelector('script[src*="/assets/js/ui-componentes.js"]');
@@ -78,6 +81,47 @@
         return bar;
     }
 
+    function obtenerIndicadorCatalogo() {
+        var ind = document.getElementById("uiCatalogoCargando");
+        if (!ind) {
+            ind = document.createElement("div");
+            ind.id = "uiCatalogoCargando";
+            ind.className = "catalogo-loading-indicator";
+            ind.setAttribute("role", "status");
+            ind.setAttribute("aria-live", "polite");
+            ind.hidden = true;
+            ind.innerHTML = '<span class="spinner-btn" aria-hidden="true"></span><span>Cargando vehículos...</span>';
+            document.body.appendChild(ind);
+        }
+        return ind;
+    }
+
+    function esRutaCatalogo(pathname) {
+        if (!pathname) return false;
+        return /\/catalogo\/(alquiler|venta|vehiculo\/[^/]+)\/?$/i.test(pathname);
+    }
+
+    function mostrarEstadoCargaCatalogo() {
+        if (!document.body) return;
+        document.querySelectorAll(".catalogo-resultados").forEach(function (el) {
+            el.classList.add("cargando");
+            el.setAttribute("aria-busy", "true");
+        });
+        var ind = obtenerIndicadorCatalogo();
+        ind.hidden = false;
+    }
+
+    function limpiarEstadoCargaCatalogo() {
+        document.querySelectorAll(".catalogo-resultados.cargando").forEach(function (el) {
+            el.classList.remove("cargando");
+            el.removeAttribute("aria-busy");
+        });
+        var ind = document.getElementById("uiCatalogoCargando");
+        if (ind) {
+            ind.hidden = true;
+        }
+    }
+
     function iniciarBarraProgreso() {
         if (!document.body) return;
         var bar = obtenerBarraProgreso();
@@ -88,7 +132,8 @@
         bar.classList.remove("completada", "activa");
         void bar.offsetWidth;
         bar.classList.add("activa");
-        _progressTimer = setTimeout(finalizarBarraProgreso, 4000);
+        // Fallback prolongado para evitar que la barra desaparezca en consultas lentas (ej. Azure SQL)
+        _progressTimer = setTimeout(finalizarBarraProgreso, 30000);
     }
 
     function finalizarBarraProgreso() {
@@ -128,10 +173,14 @@
             if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
 
             iniciarBarraProgreso();
+            if (esRutaCatalogo(url.pathname)) {
+                mostrarEstadoCargaCatalogo();
+            }
         });
 
         window.addEventListener("pageshow", function (ev) {
             finalizarBarraProgreso();
+            limpiarEstadoCargaCatalogo();
             if (ev.persisted) {
                 document.querySelectorAll("form[data-enviando]").forEach(function (f) {
                     delete f.dataset.enviando;
@@ -262,6 +311,15 @@
                 activarCargaEnBoton(form);
             } else if ((form.getAttribute("target") || "").toLowerCase() !== "_blank") {
                 iniciarBarraProgreso();
+                var actionUrl = null;
+                try {
+                    actionUrl = new URL(form.getAttribute("action") || window.location.href, window.location.href);
+                } catch (e) {
+                    actionUrl = null;
+                }
+                if (form.classList.contains("catalogo-aside-form") || (actionUrl && esRutaCatalogo(actionUrl.pathname))) {
+                    mostrarEstadoCargaCatalogo();
+                }
             }
         });
     }
@@ -283,6 +341,8 @@
         mostrarToast: mostrarToast,
         activarCargaEnBoton: activarCargaEnBoton,
         iniciarBarraProgreso: iniciarBarraProgreso,
-        finalizarBarraProgreso: finalizarBarraProgreso
+        finalizarBarraProgreso: finalizarBarraProgreso,
+        mostrarEstadoCargaCatalogo: mostrarEstadoCargaCatalogo,
+        limpiarEstadoCargaCatalogo: limpiarEstadoCargaCatalogo
     };
 })();

@@ -2,21 +2,18 @@ package com.becerra.alquilerventa.controlador;
 
 import com.becerra.alquilerventa.dao.AutoservicioDAO;
 import com.becerra.alquilerventa.dao.CatalogoDAO;
-import com.becerra.alquilerventa.dao.CategoriaDAO;
-import com.becerra.alquilerventa.dao.MarcaDAO;
 import com.becerra.alquilerventa.dao.ReservaAlquilerDAO;
 import com.becerra.alquilerventa.dao.SeguroDAO;
 import com.becerra.alquilerventa.dao.VehiculoDAO;
 import com.becerra.alquilerventa.dao.impl.AutoservicioDAOImpl;
 import com.becerra.alquilerventa.dao.impl.CatalogoDAOImpl;
-import com.becerra.alquilerventa.dao.impl.CategoriaDAOImpl;
-import com.becerra.alquilerventa.dao.impl.MarcaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaAlquilerDAOImpl;
 import com.becerra.alquilerventa.dao.impl.SeguroDAOImpl;
 import com.becerra.alquilerventa.dao.impl.VehiculoDAOImpl;
 import com.becerra.alquilerventa.modelo.AccesorioDisponible;
 import com.becerra.alquilerventa.modelo.Vehiculo;
 import com.becerra.alquilerventa.modelo.VehiculoImagen;
+import com.becerra.alquilerventa.servicio.CatalogoCacheServicio;
 import com.becerra.alquilerventa.servicio.CheckoutCalculoServicio;
 import com.becerra.alquilerventa.servicio.CheckoutValidacionServicio;
 import com.becerra.alquilerventa.util.IntegracionModulos;
@@ -48,8 +45,6 @@ public class CatalogoServlet extends HttpServlet {
 
     private final CatalogoDAO catalogoDAO         = new CatalogoDAOImpl();
     private final VehiculoDAO vehiculoDAO         = new VehiculoDAOImpl();
-    private final CategoriaDAO categoriaDAO       = new CategoriaDAOImpl();
-    private final MarcaDAO marcaDAO               = new MarcaDAOImpl();
     private final SeguroDAO seguroDAO             = new SeguroDAOImpl();
     private final ReservaAlquilerDAO alquilerDAO  = new ReservaAlquilerDAOImpl();
     private final AutoservicioDAO autoservicioDAO = new AutoservicioDAOImpl();
@@ -81,15 +76,15 @@ public class CatalogoServlet extends HttpServlet {
             req.setAttribute("aviso", "Cerraste sesión correctamente.");
         }
 
-        // 1. Cargar combos de filtros (solo registros activos)
+        // 1. Cargar combos de filtros desde caché en memoria (TTL 5 min)
         try {
-            req.setAttribute("sucursales", vehiculoDAO.listarSucursalesActivas());
-            req.setAttribute("categorias", categoriaDAO.listarActivas());
-            req.setAttribute("tiposTransmision", vehiculoDAO.listarTiposTransmision());
-            req.setAttribute("tiposCombustible", vehiculoDAO.listarTiposCombustible());
+            req.setAttribute("sucursales", CatalogoCacheServicio.sucursalesActivas());
+            req.setAttribute("categorias", CatalogoCacheServicio.categoriasActivas());
+            req.setAttribute("tiposTransmision", CatalogoCacheServicio.tiposTransmision());
+            req.setAttribute("tiposCombustible", CatalogoCacheServicio.tiposCombustible());
             if (esVenta) {
-                req.setAttribute("marcas", marcaDAO.listarActivas());
-                req.setAttribute("condicionesVehiculo", vehiculoDAO.listarCondicionesVehiculo());
+                req.setAttribute("marcas", CatalogoCacheServicio.marcasActivas());
+                req.setAttribute("condicionesVehiculo", CatalogoCacheServicio.condicionesVehiculo());
             }
         } catch (PersistenceException e) {
             req.setAttribute("error", "No se pudieron cargar los filtros del catálogo: " + causaRaiz(e));

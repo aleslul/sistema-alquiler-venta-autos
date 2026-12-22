@@ -157,9 +157,10 @@
                                 <a class="card-media" href="${fn:escapeXml(urlDetalle)}">
                                     <c:choose>
                                         <c:when test="${not empty va.imagenPrincipalUrl}">
-                                            <img src="${fn:escapeXml(va.imagenPrincipalUrl)}"
+                                            <img src="${fn:escapeXml(va.imagenPrincipalTarjetaUrl)}"
                                                  alt="${fn:escapeXml(va.nombreMarca)} ${fn:escapeXml(va.nombreModelo)}"
-                                                 loading="lazy">
+                                                 loading="lazy"
+                                                 decoding="async">
                                         </c:when>
                                         <c:otherwise>
                                             <div class="card-media-placeholder">

@@ -126,6 +126,5 @@
     </c:if>
 </main>
 
-<script src="${ctx}/assets/js/ui-componentes.js"></script>
 </body>
 </html>

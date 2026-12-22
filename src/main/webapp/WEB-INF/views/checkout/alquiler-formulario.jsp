@@ -366,7 +366,6 @@
     </c:choose>
 </main>
 
-<script src="${ctx}/assets/js/ui-componentes.js"></script>
 <c:if test="${not empty vehiculo}">
 <script>
 (function () {

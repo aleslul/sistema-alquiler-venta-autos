@@ -146,6 +146,5 @@
     </section>
 </div>
 
-<script src="${ctx}/assets/js/ui-componentes.js"></script>
 </body>
 </html>

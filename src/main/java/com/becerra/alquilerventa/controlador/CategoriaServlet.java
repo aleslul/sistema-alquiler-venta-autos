@@ -3,6 +3,7 @@ package com.becerra.alquilerventa.controlador;
 import com.becerra.alquilerventa.dao.CategoriaDAO;
 import com.becerra.alquilerventa.dao.impl.CategoriaDAOImpl;
 import com.becerra.alquilerventa.modelo.Categoria;
+import com.becerra.alquilerventa.servicio.CatalogoCacheServicio;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
@@ -109,6 +110,7 @@ public class CategoriaServlet extends HttpServlet {
                 categoriaDAO.insertar(c);
                 FlashUtil.guardarMensaje(req, "Categoría registrada correctamente.");
             }
+            CatalogoCacheServicio.invalidar();
             redirigir(req, res);
         } catch (RuntimeException e) {
             errores.add(ErroresUtil.manejar(e, "No se pudo guardar la categoría."));
@@ -121,6 +123,7 @@ public class CategoriaServlet extends HttpServlet {
             int id = Integer.parseInt(req.getParameter("id"));
             int nuevoEstadoId = Integer.parseInt(req.getParameter("estadoCategoriaId"));
             categoriaDAO.cambiarEstado(id, nuevoEstadoId);
+            CatalogoCacheServicio.invalidar();
             FlashUtil.guardarMensaje(req, nuevoEstadoId == 1 ? "Categoría activada correctamente." : "Categoría desactivada correctamente.");
         } catch (NumberFormatException e) {
             FlashUtil.guardarError(req, "Parámetros de estado no válidos.");

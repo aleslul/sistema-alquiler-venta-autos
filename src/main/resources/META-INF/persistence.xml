@@ -73,6 +73,12 @@
             <property name="jakarta.persistence.jdbc.url" value="jdbc:sqlserver://sql-alquiler-autos-2026.database.windows.net:1433;databaseName=SistemaAlquilerVentaAutos;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;"/>
             <property name="jakarta.persistence.jdbc.user" value="admin_autos"/>
             <property name="jakarta.persistence.jdbc.password" value="S0yalessandr0"/>
+            <!-- Pool de conexiones HikariCP (Azure SQL) -->
+            <property name="hibernate.connection.provider_class" value="org.hibernate.hikaricp.internal.HikariCPConnectionProvider"/>
+            <property name="hibernate.hikari.minimumIdle" value="2"/>
+            <property name="hibernate.hikari.maximumPoolSize" value="10"/>
+            <property name="hibernate.hikari.idleTimeout" value="300000"/>
+            <property name="hibernate.hikari.connectionTimeout" value="15000"/>
             <!-- Opciones de Hibernate -->
             <property name="hibernate.show_sql" value="true"/>
             <property name="hibernate.format_sql" value="true"/>

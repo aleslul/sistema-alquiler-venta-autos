@@ -422,17 +422,73 @@
     </c:choose>
 </main>
 
+<!-- ===== VISOR FLOTANTE DE IMAGEN AMPLIADA ===== -->
+<div class="detalle-lightbox" id="detalleLightbox" role="dialog" aria-modal="true" aria-label="Imagen ampliada del vehículo" hidden>
+    <div class="lightbox-frame" id="lightboxFrame">
+        <button type="button" class="lightbox-cerrar" id="lightboxCerrar" aria-label="Cerrar imagen ampliada">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
+
+        <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Foto anterior" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+        </button>
+
+        <img class="lightbox-img" id="lightboxImg" src="" alt="">
+
+        <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Foto siguiente" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+        </button>
+
+        <span class="lightbox-contador" id="lightboxContador" hidden></span>
+    </div>
+</div>
+
 <jsp:include page="/WEB-INF/views/componentes/footer-publico.jsp" />
 
 <script>
 (function () {
-    // ===== 1. Galería de fotos =====
+    // ===== 1. Galería de fotos + Visor flotante =====
     const mainImg = document.getElementById('detalleMainImg');
     const thumbs = Array.from(document.querySelectorAll('.detalle-thumb'));
     const btnPrev = document.getElementById('galPrev');
     const btnNext = document.getElementById('galNext');
     const contador = document.getElementById('galContador');
+
+    const lightbox = document.getElementById('detalleLightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxContador = document.getElementById('lightboxContador');
+    const lightboxPrev = document.getElementById('lightboxPrev');
+    const lightboxNext = document.getElementById('lightboxNext');
+    const lightboxCerrar = document.getElementById('lightboxCerrar');
+
     let idxActual = 0;
+    let focoAnterior = null;
+
+    function totalFotos() {
+        return thumbs.length > 0 ? thumbs.length : (mainImg ? 1 : 0);
+    }
+
+    function actualizarLightbox() {
+        if (!lightbox || lightbox.hidden || !mainImg) return;
+        const total = totalFotos();
+        const url = thumbs.length ? thumbs[idxActual].dataset.url : mainImg.src;
+        lightboxImg.src = url;
+        lightboxImg.alt = mainImg.alt || 'Imagen del vehículo';
+        const varias = total > 1;
+        lightboxPrev.hidden = !varias;
+        lightboxNext.hidden = !varias;
+        lightboxContador.hidden = !varias;
+        if (varias) {
+            lightboxContador.textContent = (idxActual + 1) + ' / ' + total;
+        }
+    }
 
     function mostrarFoto(i) {
         if (!thumbs.length || !mainImg) return;
@@ -440,11 +496,55 @@
         mainImg.src = thumbs[idxActual].dataset.url;
         thumbs.forEach((t, pos) => t.classList.toggle('activa', pos === idxActual));
         if (contador) contador.textContent = (idxActual + 1) + ' / ' + thumbs.length;
+        actualizarLightbox();
+    }
+
+    function abrirLightbox() {
+        if (!lightbox || !mainImg || !mainImg.src) return;
+        focoAnterior = document.activeElement;
+        lightbox.hidden = false;
+        document.body.style.overflow = 'hidden';
+        actualizarLightbox();
+        lightboxCerrar.focus();
+    }
+
+    function cerrarLightbox() {
+        if (!lightbox || lightbox.hidden) return;
+        lightbox.hidden = true;
+        document.body.style.overflow = '';
+        if (focoAnterior && typeof focoAnterior.focus === 'function') {
+            focoAnterior.focus();
+        }
+        focoAnterior = null;
     }
 
     thumbs.forEach(t => t.addEventListener('click', () => mostrarFoto(Number(t.dataset.idx))));
     if (btnPrev) btnPrev.addEventListener('click', () => mostrarFoto(idxActual - 1));
     if (btnNext) btnNext.addEventListener('click', () => mostrarFoto(idxActual + 1));
+    if (mainImg) mainImg.addEventListener('click', abrirLightbox);
+
+    if (lightbox) {
+        lightboxCerrar.addEventListener('click', cerrarLightbox);
+        lightboxImg.addEventListener('click', cerrarLightbox);
+        lightboxPrev.addEventListener('click', () => mostrarFoto(idxActual - 1));
+        lightboxNext.addEventListener('click', () => mostrarFoto(idxActual + 1));
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) cerrarLightbox();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (lightbox.hidden) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                cerrarLightbox();
+            } else if (e.key === 'ArrowLeft' && totalFotos() > 1) {
+                e.preventDefault();
+                mostrarFoto(idxActual - 1);
+            } else if (e.key === 'ArrowRight' && totalFotos() > 1) {
+                e.preventDefault();
+                mostrarFoto(idxActual + 1);
+            }
+        });
+    }
 
     // ===== 2. Configurador y Resumen en Vivo (solo Alquiler) =====
     const formAlq = document.getElementById('formConfigAlquiler');

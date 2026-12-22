@@ -3,6 +3,7 @@ package com.becerra.alquilerventa.controlador;
 import com.becerra.alquilerventa.dao.MarcaDAO;
 import com.becerra.alquilerventa.dao.impl.MarcaDAOImpl;
 import com.becerra.alquilerventa.modelo.Marca;
+import com.becerra.alquilerventa.servicio.CatalogoCacheServicio;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
@@ -126,6 +127,7 @@ public class MarcaServlet extends HttpServlet {
                 marcaDAO.insertar(m);
                 FlashUtil.guardarMensaje(req, "Marca registrada correctamente.");
             }
+            CatalogoCacheServicio.invalidar();
             redirigir(req, res);
         } catch (RuntimeException e) {
             errores.add(ErroresUtil.manejar(e, "No se pudo guardar la marca."));
@@ -138,6 +140,7 @@ public class MarcaServlet extends HttpServlet {
             int id = Integer.parseInt(req.getParameter("id"));
             boolean activo = Boolean.parseBoolean(req.getParameter("activo"));
             marcaDAO.cambiarEstado(id, activo);
+            CatalogoCacheServicio.invalidar();
             FlashUtil.guardarMensaje(req, activo ? "Marca activada correctamente." : "Marca desactivada correctamente.");
         } catch (NumberFormatException e) {
             FlashUtil.guardarError(req, "ID de marca no válido.");

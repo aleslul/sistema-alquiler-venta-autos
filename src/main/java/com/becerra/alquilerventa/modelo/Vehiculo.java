@@ -1,6 +1,7 @@
 package com.becerra.alquilerventa.modelo;
 
 import com.becerra.alquilerventa.servicio.ReglasNegocioServicio;
+import com.becerra.alquilerventa.util.CloudinaryService;
 import com.becerra.alquilerventa.util.IdCodec;
 import jakarta.persistence.*;
 import java.io.Serializable;
@@ -212,6 +213,10 @@ public class Vehiculo implements Serializable {
 
     public String getImagenPrincipalUrl() { return imagenPrincipalUrl; }
     public void setImagenPrincipalUrl(String imagenPrincipalUrl) { this.imagenPrincipalUrl = imagenPrincipalUrl; }
+
+    public String getImagenPrincipalTarjetaUrl() {
+        return CloudinaryService.urlOptimizadaTarjeta(imagenPrincipalUrl);
+    }
 
     public List<VehiculoImagen> getImagenes() { return imagenes; }
     public void setImagenes(List<VehiculoImagen> imagenes) {

@@ -216,7 +216,6 @@
     </c:choose>
 </main>
 
-<script src="${ctx}/assets/js/ui-componentes.js"></script>
 <script>
 (function () {
     var num = document.getElementById('pago_numero');

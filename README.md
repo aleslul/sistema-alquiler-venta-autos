@@ -6,7 +6,7 @@ Aplicación web empresarial desarrollada en **Java (Jakarta EE 10)** para la ges
 
 - **Lenguaje y build:** Java 17, Maven (empaquetado `WAR`)
 - **Web:** Jakarta Servlet 6.0, JSP, JSTL 3.0 (desplegable en Apache Tomcat 10.1+)
-- **Persistencia:** Hibernate ORM 6.6.4 (JPA 3.0), JDBC SQL Server (`mssql-jdbc`)
+- **Persistencia:** Hibernate ORM 6.6.4 (JPA 3.0), HikariCP (`hibernate-hikaricp` 6.6.4), JDBC SQL Server (`mssql-jdbc`)
 - **Seguridad:** JWT (`jjwt` 0.12.6), hashing con BCrypt (`jbcrypt` 0.4), protección CSRF y permisos dinámicos por rol o usuario
 - **Utilidades:** Lombok, Jackson (`jackson-databind`), OpenPDF (comprobantes y proformas PDF), Jakarta Mail (notificaciones SMTP opcionales)
 - **Pruebas:** JUnit 4
@@ -16,7 +16,6 @@ Aplicación web empresarial desarrollada en **Java (Jakarta EE 10)** para la ges
 ```text
 sistema-alquiler-venta-autos/
 ├── pom.xml
-├── TODO.md
 ├── src/
 │   ├── main/
 │   │   ├── java/com/becerra/alquilerventa/
@@ -25,8 +24,8 @@ sistema-alquiler-venta-autos/
 │   │   │   ├── dao/             # Interfaces e implementaciones de acceso a datos
 │   │   │   ├── modelo/          # Entidades JPA y catálogos de dominio
 │   │   │   ├── seguridad/       # Autenticación JWT, cookies, filtro y permisos
-│   │   │   ├── servicio/        # Reglas de negocio, cálculos, PDF y correo
-│   │   │   └── util/            # Utilidades compartidas (flash, validadores, codecs)
+│   │   │   ├── servicio/        # Reglas de negocio, caché de filtros, cálculos, PDF y correo
+│   │   │   └── util/            # Utilidades compartidas (Cloudinary, flash, validadores, codecs)
 │   │   ├── resources/
 │   │   │   ├── META-INF/persistence.xml
 │   │   │   ├── db.properties
@@ -45,7 +44,7 @@ sistema-alquiler-venta-autos/
 
 ## Módulos principales
 
-- **Catálogo público:** búsqueda y filtrado de vehículos para alquiler y venta, vista de detalle con galería de imágenes y páginas informativas (`/portal`: FAQ y soporte).
+- **Catálogo público:** búsqueda y filtrado de vehículos para alquiler y venta con feedback de carga visible (barra superior animada y estado `"Cargando vehículos..."`), tarjetas con imágenes optimizadas de Cloudinary y carga diferida (`lazy`/`async`), vista de detalle con galería de imágenes y visor flotante ampliado al hacer clic sobre la imagen (con navegación por flechas y teclado), y páginas informativas (`/portal`: FAQ y soporte).
 - **Checkout y reservas:** flujo de reserva de alquiler y venta (incluyendo invitado), liquidación, generación de proformas y comprobantes en PDF, consulta pública de reserva y envío opcional por correo.
 - **Clientes y perfil:** registro, inicio de sesión, gestión de clientes (natural/jurídico), historial de reservas y perfil de usuario.
 - **Flota y operación:** gestión de empresas, sucursales, categorías, marcas, modelos, vehículos, accesorios, seguros, movimientos de flota, inspecciones e incidencias con evidencias.
@@ -65,7 +64,7 @@ Los archivos de configuración se encuentran en `src/main/resources/`:
 
 | Archivo | Propósito |
 | --- | --- |
-| `META-INF/persistence.xml` | Unidad de persistencia JPA (`alquilerventaPU`) y propiedades de Hibernate |
+| `META-INF/persistence.xml` | Unidad de persistencia JPA (`alquilerventaPU`), pool de conexiones HikariCP y propiedades de Hibernate |
 | `db.properties` | Credenciales y cadena de conexión JDBC |
 | `jwt.properties` | Clave de firma, expiración, emisor y configuración de cookies JWT |
 | `cloudinary.properties` | Configuración de Cloudinary para galería de vehículos y evidencias |
@@ -74,6 +73,16 @@ Los archivos de configuración se encuentran en `src/main/resources/`:
 > **Base de datos:** la aplicación trabaja con `hibernate.hbm2ddl.auto=none`, por lo que el esquema y los procedimientos almacenados deben estar creados previamente en la base de datos. Los scripts locales en `sql/` están ignorados por Git (`.gitignore`).
 
 > **Nota de seguridad:** utiliza credenciales propias de tu entorno y evita subir claves reales, contraseñas o secretos al repositorio.
+
+## Rendimiento y caché
+
+Para optimizar los tiempos de respuesta frente a Azure SQL / SQL Server, la aplicación incluye:
+
+- **Pool de conexiones HikariCP:** configurado en `persistence.xml` (`minimumIdle=2`, `maximumPoolSize=10`, `idleTimeout=300000`, `connectionTimeout=15000`).
+- **Caché de filtros del catálogo (`CatalogoCacheServicio`):** almacena en memoria (TTL de 5 min) las listas de solo lectura usadas en los combos del catálogo (sucursales activas, categorías activas, marcas activas, transmisiones, combustibles y condiciones) y se invalida automáticamente al guardar, eliminar o cambiar estado en `SucursalServlet`, `CategoriaServlet`, `MarcaServlet` y `ModeloServlet`.
+- **Caché breve de sesiones (`TokenSesionDAO`):** caché en memoria de 30 s para `estaActivo(jti)`, invalidado al registrar, revocar, revocar todas las sesiones o limpiar vencidos.
+- **Imágenes y feedback de carga:** helper `CloudinaryService.urlOptimizadaTarjeta` para servir variantes `f_auto,q_auto,w_640,c_limit` en tarjetas del catálogo junto con `loading="lazy" decoding="async"`, y carga global sin duplicados de `ui-componentes.js` en `topbar.jsp` (vistas públicas) y `admin-fin.jsp` (panel admin).
+- **Índices SQL recomendados:** `IX_Vehiculo_Catalogo` en `Vehiculo(Modalidad, Estado_Vehiculo_ID, Sucursal_Actual_ID, Categoria_ID)` y `IX_Detalle_Reserva_Alquiler_Vehiculo_Reserva` en `Detalle_Reserva_Alquiler(Vehiculo_ID, Reserva_ID)` (script local idempotente en `sql/indices_rendimiento_catalogo.sql`).
 
 ## Compilación y pruebas
 
@@ -111,4 +120,5 @@ La suite de pruebas en `src/test/java/` cubre:
 - Cálculos y validaciones de checkout y liquidación
 - Generación de comprobantes y proformas PDF
 - Reglas de negocio (inspecciones, incidencias y estados)
+- Optimización de URLs de Cloudinary para tarjetas del catálogo
 - Validación de identificadores/VIN, codificación de IDs, URLs seguras y conversión de números a letras

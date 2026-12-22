@@ -5,6 +5,7 @@ import com.becerra.alquilerventa.dao.ModeloDAO;
 import com.becerra.alquilerventa.dao.impl.MarcaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ModeloDAOImpl;
 import com.becerra.alquilerventa.modelo.Modelo;
+import com.becerra.alquilerventa.servicio.CatalogoCacheServicio;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
@@ -113,6 +114,7 @@ public class ModeloServlet extends HttpServlet {
                 modeloDAO.insertar(m);
                 FlashUtil.guardarMensaje(req, "Modelo registrado correctamente.");
             }
+            CatalogoCacheServicio.invalidar();
             redirigir(req, res);
         } catch (RuntimeException e) {
             errores.add(ErroresUtil.manejar(e, "No se pudo guardar el modelo."));
@@ -125,6 +127,7 @@ public class ModeloServlet extends HttpServlet {
             int id = Integer.parseInt(req.getParameter("id"));
             boolean activo = Boolean.parseBoolean(req.getParameter("activo"));
             modeloDAO.cambiarEstado(id, activo);
+            CatalogoCacheServicio.invalidar();
             FlashUtil.guardarMensaje(req, activo ? "Modelo activado correctamente." : "Modelo desactivado correctamente.");
         } catch (NumberFormatException e) {
             FlashUtil.guardarError(req, "ID de modelo no válido.");
