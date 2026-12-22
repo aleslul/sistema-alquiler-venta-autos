@@ -54,6 +54,20 @@ body.admin-body {
     line-height: 1.5;
 }
 
+/* Tamaño seguro por defecto para iconos SVG del sprite (evita 300x150 en caché viejo) */
+svg.ico {
+    width: 16px;
+    height: 16px;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+.btn-sm svg.ico,
+.adm-quick-pill svg.ico {
+    width: 14px;
+    height: 14px;
+}
+
 /* ---------- Shell principal ---------- */
 .adm-shell {
     display: flex;

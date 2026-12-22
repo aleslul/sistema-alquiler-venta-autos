@@ -48,7 +48,7 @@
 
         var icono = esError
             ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
-            : '<svg class="ico" aria-hidden="true"><use href="' + _spriteUrl + '#ico-check"/></svg>';
+            : '<svg width="16" height="16" class="ico" aria-hidden="true"><use href="' + _spriteUrl + '#ico-check"/></svg>';
 
         toast.innerHTML =
             '<span class="ui-toast-icono" aria-hidden="true">' + icono + '</span>' +
@@ -56,7 +56,7 @@
                 '<strong class="ui-toast-titulo">' + (esError ? "Atención" : "Operación exitosa") + '</strong>' +
                 '<p class="ui-toast-texto"></p>' +
             '</div>' +
-            '<button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg class="ico" aria-hidden="true"><use href="' + _spriteUrl + '#ico-x"/></svg></button>';
+            '<button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="' + _spriteUrl + '#ico-x"/></svg></button>';
 
         toast.querySelector(".ui-toast-texto").textContent = texto || "";
         contenedor.appendChild(toast);

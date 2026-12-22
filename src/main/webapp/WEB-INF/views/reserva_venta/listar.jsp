@@ -31,7 +31,7 @@
             <h1>Reservas de Venta</h1>
         </div>
         <div class="acciones">
-            <a class="btn btn-exito" href="${ctx}/reservas-venta/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Separación</a>
+            <a class="btn btn-exito" href="${ctx}/reservas-venta/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Separación</a>
         </div>
     </div>
 
@@ -151,7 +151,7 @@
                                     <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-venta">Limpiar filtros</a>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="btn btn-sm btn-exito" href="${ctx}/reservas-venta/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Separación</a>
+                                    <a class="btn btn-sm btn-exito" href="${ctx}/reservas-venta/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Separación</a>
                                 </c:otherwise>
                             </c:choose>
                         </td>

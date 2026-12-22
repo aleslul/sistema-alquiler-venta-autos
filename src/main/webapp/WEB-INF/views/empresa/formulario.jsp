@@ -201,7 +201,7 @@
                 </div>
 
                 <div class="acciones acciones-formulario" style="margin-top: 12px;">
-                    <button type="submit" class="btn"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Agregar Miembro</button>
+                    <button type="submit" class="btn"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Agregar Miembro</button>
                 </div>
             </form>
         </div>

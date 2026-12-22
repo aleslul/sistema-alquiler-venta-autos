@@ -32,7 +32,7 @@
         </div>
         <div class="acciones">
             <c:if test="${usuarioActual.admin}">
-                <a class="btn" href="${ctx}/personas/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Persona</a>
+                <a class="btn" href="${ctx}/personas/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Persona</a>
             </c:if>
         </div>
     </div>
@@ -162,7 +162,7 @@
                                     <a class="btn btn-sm btn-secundario" href="${ctx}/personas">Limpiar filtros</a>
                                 </c:when>
                                 <c:when test="${usuarioActual.admin}">
-                                    <a class="btn btn-sm" href="${ctx}/personas/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Persona</a>
+                                    <a class="btn btn-sm" href="${ctx}/personas/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Persona</a>
                                 </c:when>
                             </c:choose>
                         </td>

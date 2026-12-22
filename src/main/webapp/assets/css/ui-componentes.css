@@ -2,6 +2,18 @@
    Componentes UI Compartidos — Becerra Autos
    ============================================================ */
 
+svg.ico {
+    width: 16px;
+    height: 16px;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+.btn-sm svg.ico {
+    width: 14px;
+    height: 14px;
+}
+
 /* ---------- Barra superior de navegación ---------- */
 .ui-topbar {
     max-width: 1240px;

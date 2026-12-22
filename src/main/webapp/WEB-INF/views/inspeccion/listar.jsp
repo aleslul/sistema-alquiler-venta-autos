@@ -72,7 +72,7 @@
             <h1>Inspecciones de Vehículos</h1>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/inspecciones?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Inspección</a>
+            <a class="btn" href="${ctx}/inspecciones?accion=nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Inspección</a>
         </div>
     </div>
 
@@ -81,7 +81,7 @@
             <span><c:out value="${mensaje}" /></span>
             <c:if test="${not empty sugerirIncidenciaDetalleId}">
                 <a class="btn btn-sm" href="${ctx}/incidencias?accion=nuevo&detalleAlquilerId=${sugerirIncidenciaDetalleId}">
-                    <svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Reportar Incidencia ahora
+                    <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Reportar Incidencia ahora
                 </a>
             </c:if>
         </div>
@@ -234,9 +234,9 @@
             b.addEventListener('click', () => { pagina = p; render(); });
             return b;
         };
-        navPag.appendChild(btn('<svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg> Anterior', pagina - 1, pagina === 1, false));
+        navPag.appendChild(btn('<svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg> Anterior', pagina - 1, pagina === 1, false));
         for (let p = 1; p <= totalPag; p++) navPag.appendChild(btn(String(p), p, false, p === pagina));
-        navPag.appendChild(btn('Siguiente <svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg>', pagina + 1, pagina === totalPag, false));
+        navPag.appendChild(btn('Siguiente <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg>', pagina + 1, pagina === totalPag, false));
     }
 
     function filtrar() {

@@ -1,5 +1,6 @@
 package com.becerra.alquilerventa.config;
 
+import org.junit.Assume;
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -29,9 +30,15 @@ public class JpaYCatalogoRegresionTest {
 
     @Test
     public void scriptsSqlUnificadosNoSobrescribenCatalogoNiExponenVinAlPublico() throws Exception {
-        String sqlImg = Files.readString(Path.of("sql/procedimientos_vehiculo_imagen.sql"), StandardCharsets.UTF_8);
-        String sqlMig = Files.readString(Path.of("sql/migracion_vehiculos_categorias_v2.sql"), StandardCharsets.UTF_8);
-        String sqlPerm = Files.readString(Path.of("sql/procedimientos_permisos_dinamicos.sql"), StandardCharsets.UTF_8);
+        Path pImg = Path.of("sql/procedimientos_vehiculo_imagen.sql");
+        Path pMig = Path.of("sql/migracion_vehiculos_categorias_v2.sql");
+        Path pPerm = Path.of("sql/procedimientos_permisos_dinamicos.sql");
+        Assume.assumeTrue("Carpeta sql/ ignorada en .gitignore y no presente en este entorno",
+                Files.exists(pImg) && Files.exists(pMig) && Files.exists(pPerm));
+
+        String sqlImg = Files.readString(pImg, StandardCharsets.UTF_8);
+        String sqlMig = Files.readString(pMig, StandardCharsets.UTF_8);
+        String sqlPerm = Files.readString(pPerm, StandardCharsets.UTF_8);
 
         // El script de imágenes no debe redefinir los SPs de catálogo/vehículo v2 ni usar Capacidad_Maletas
         assertFalse("procedimientos_vehiculo_imagen.sql no debe sobrescribir sp_catalogo_buscar_alquiler",

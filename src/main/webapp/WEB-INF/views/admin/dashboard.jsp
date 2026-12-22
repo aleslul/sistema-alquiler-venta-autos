@@ -34,9 +34,9 @@
             <h1>Hola, <c:out value="${usuarioActual.nombre}" /></h1>
         </div>
         <div class="dash-atajos" aria-label="Accesos directos">
-            <a class="dash-atajo primario" href="${ctx}/reservas-alquiler/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Alquiler</a>
-            <a class="dash-atajo primario" href="${ctx}/reservas-venta/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Venta</a>
-            <a class="dash-atajo" href="${ctx}/vehiculos?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Vehículo</a>
+            <a class="dash-atajo primario" href="${ctx}/reservas-alquiler/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Alquiler</a>
+            <a class="dash-atajo primario" href="${ctx}/reservas-venta/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Venta</a>
+            <a class="dash-atajo" href="${ctx}/vehiculos?accion=nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Vehículo</a>
             <a class="dash-atajo" href="${ctx}/inspecciones?accion=nuevo">Inspección</a>
             <a class="dash-atajo" href="${ctx}/transacciones">Caja</a>
             <c:if test="${usuarioActual.admin}">

@@ -31,7 +31,7 @@
             <h1>Reservas de Alquiler</h1>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/reservas-alquiler/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Reserva</a>
+            <a class="btn" href="${ctx}/reservas-alquiler/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Reserva</a>
         </div>
     </div>
 
@@ -142,7 +142,7 @@
                                     <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-alquiler">Limpiar filtros</a>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="btn btn-sm" href="${ctx}/reservas-alquiler/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Reserva</a>
+                                    <a class="btn btn-sm" href="${ctx}/reservas-alquiler/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Reserva</a>
                                 </c:otherwise>
                             </c:choose>
                         </td>

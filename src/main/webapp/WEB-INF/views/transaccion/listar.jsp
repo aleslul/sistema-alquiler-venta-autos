@@ -31,7 +31,7 @@
             <h1>Caja y Transacciones</h1>
         </div>
         <div class="acciones">
-            <a class="btn btn-exito" href="${ctx}/transacciones/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Movimiento</a>
+            <a class="btn btn-exito" href="${ctx}/transacciones/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Movimiento</a>
         </div>
     </div>
 

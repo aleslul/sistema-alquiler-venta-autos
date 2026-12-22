@@ -120,7 +120,7 @@
             <h1>Incidencias y Penalidades</h1>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/incidencias?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Incidencia</a>
+            <a class="btn" href="${ctx}/incidencias?accion=nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Incidencia</a>
         </div>
     </div>
 
@@ -273,12 +273,12 @@
     <div class="modal-ev-caja" role="dialog" aria-modal="true">
         <div class="modal-ev-header">
             <h3 id="modalEvTitulo">Evidencias fotográficas</h3>
-            <button type="button" class="modal-ev-cerrar" id="modalEvCerrar" aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
+            <button type="button" class="modal-ev-cerrar" id="modalEvCerrar" aria-label="Cerrar"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
         </div>
         <div class="modal-ev-visor">
             <img id="modalEvImg" src="" alt="Evidencia fotográfica">
-            <button type="button" class="modal-ev-nav modal-ev-prev" id="modalEvPrev" aria-label="Anterior"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
-            <button type="button" class="modal-ev-nav modal-ev-next" id="modalEvNext" aria-label="Siguiente"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
+            <button type="button" class="modal-ev-nav modal-ev-prev" id="modalEvPrev" aria-label="Anterior"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
+            <button type="button" class="modal-ev-nav modal-ev-next" id="modalEvNext" aria-label="Siguiente"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
             <span class="modal-ev-contador" id="modalEvContador">1 / 1</span>
         </div>
         <div class="modal-ev-thumbs" id="modalEvThumbs"></div>

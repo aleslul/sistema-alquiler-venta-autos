@@ -196,8 +196,8 @@
                 <span class="adm-topbar-title"><c:out value="${_tit}" /></span>
             </div>
             <div class="adm-topbar-actions">
-                <a class="adm-quick-pill" href="${_ctx}/reservas-alquiler/nuevo"><svg class="ico" aria-hidden="true"><use href="${_ctx}/assets/icons/icons.svg#ico-plus"/></svg>Alquiler</a>
-                <a class="adm-quick-pill primario" href="${_ctx}/reservas-venta/nuevo"><svg class="ico" aria-hidden="true"><use href="${_ctx}/assets/icons/icons.svg#ico-plus"/></svg>Venta</a>
+                <a class="adm-quick-pill" href="${_ctx}/reservas-alquiler/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${_ctx}/assets/icons/icons.svg#ico-plus"/></svg>Alquiler</a>
+                <a class="adm-quick-pill primario" href="${_ctx}/reservas-venta/nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${_ctx}/assets/icons/icons.svg#ico-plus"/></svg>Venta</a>
             </div>
         </header>
 

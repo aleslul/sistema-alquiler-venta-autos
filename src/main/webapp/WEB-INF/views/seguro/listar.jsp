@@ -26,7 +26,7 @@
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/accesorios">Accesorios</a>
-            <a class="btn" href="${ctx}/seguros?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Seguro</a>
+            <a class="btn" href="${ctx}/seguros?accion=nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Seguro</a>
         </div>
     </div>
 

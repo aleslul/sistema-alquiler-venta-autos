@@ -53,8 +53,8 @@
                                         <img id="detalleMainImg" src="${fn:escapeXml(imagenes[0].url)}"
                                              alt="${fn:escapeXml(vehiculo.nombreMarca)} ${fn:escapeXml(vehiculo.nombreModelo)}">
                                         <c:if test="${fn:length(imagenes) > 1}">
-                                            <button type="button" class="detalle-gal-nav detalle-gal-prev" id="galPrev" aria-label="Anterior"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
-                                            <button type="button" class="detalle-gal-nav detalle-gal-next" id="galNext" aria-label="Siguiente"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
+                                            <button type="button" class="detalle-gal-nav detalle-gal-prev" id="galPrev" aria-label="Anterior"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
+                                            <button type="button" class="detalle-gal-nav detalle-gal-next" id="galNext" aria-label="Siguiente"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
                                         </c:if>
                                         <span class="detalle-gal-contador" id="galContador">1 / ${fn:length(imagenes)}</span>
                                     </c:when>
@@ -225,9 +225,9 @@
                                                     </span>
                                                 </div>
                                                 <div class="accesorio-stepper">
-                                                    <button type="button" class="stepper-btn" data-step="-1" disabled aria-label="Quitar"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></button>
+                                                    <button type="button" class="stepper-btn" data-step="-1" disabled aria-label="Quitar"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></button>
                                                     <span class="stepper-val" data-val>0</span>
-                                                    <button type="button" class="stepper-btn" data-step="1" ${acc.stockPeriodo <= 0 ? 'disabled' : ''} aria-label="Agregar"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg></button>
+                                                    <button type="button" class="stepper-btn" data-step="1" ${acc.stockPeriodo <= 0 ? 'disabled' : ''} aria-label="Agregar"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg></button>
                                                     <input type="hidden" name="acc_${acc.accesorioId}" value="0" disabled>
                                                 </div>
                                             </div>
@@ -299,8 +299,8 @@
                                     <img id="detalleMainImg" src="${fn:escapeXml(imagenes[0].url)}"
                                          alt="${fn:escapeXml(vehiculo.nombreMarca)} ${fn:escapeXml(vehiculo.nombreModelo)}">
                                     <c:if test="${fn:length(imagenes) > 1}">
-                                        <button type="button" class="detalle-gal-nav detalle-gal-prev" id="galPrev" aria-label="Anterior"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
-                                        <button type="button" class="detalle-gal-nav detalle-gal-next" id="galNext" aria-label="Siguiente"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
+                                        <button type="button" class="detalle-gal-nav detalle-gal-prev" id="galPrev" aria-label="Anterior"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
+                                        <button type="button" class="detalle-gal-nav detalle-gal-next" id="galNext" aria-label="Siguiente"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
                                     </c:if>
                                     <span class="detalle-gal-contador" id="galContador">1 / ${fn:length(imagenes)}</span>
                                 </c:when>
@@ -597,9 +597,9 @@
                 const stepper = document.createElement('div');
                 stepper.className = 'accesorio-stepper';
                 stepper.innerHTML =
-                    '<button type="button" class="stepper-btn" data-step="-1" disabled aria-label="Quitar"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></button>' +
+                    '<button type="button" class="stepper-btn" data-step="-1" disabled aria-label="Quitar"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></button>' +
                     '<span class="stepper-val" data-val>0</span>' +
-                    '<button type="button" class="stepper-btn" data-step="1" ' + (acc.stockPeriodo <= 0 ? 'disabled' : '') + ' aria-label="Agregar"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg></button>' +
+                    '<button type="button" class="stepper-btn" data-step="1" ' + (acc.stockPeriodo <= 0 ? 'disabled' : '') + ' aria-label="Agregar"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg></button>' +
                     '<input type="hidden" name="acc_' + acc.accesorioId + '" value="0" disabled>';
 
                 row.appendChild(info);

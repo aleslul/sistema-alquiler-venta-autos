@@ -6,13 +6,13 @@
     <c:if test="${not empty mensaje}">
         <div class="ui-toast ui-toast-exito" role="status">
             <span class="ui-toast-icono" aria-hidden="true">
-                <svg class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-check"/></svg>
+                <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-check"/></svg>
             </span>
             <div class="ui-toast-cuerpo">
                 <strong class="ui-toast-titulo">Operación exitosa</strong>
                 <p class="ui-toast-texto"><c:out value="${mensaje}" /></p>
             </div>
-            <button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-x"/></svg></button>
+            <button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-x"/></svg></button>
         </div>
     </c:if>
     <c:if test="${not empty error}">
@@ -28,7 +28,7 @@
                 <strong class="ui-toast-titulo">Atención</strong>
                 <p class="ui-toast-texto"><c:out value="${error}" /></p>
             </div>
-            <button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-x"/></svg></button>
+            <button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-x"/></svg></button>
         </div>
     </c:if>
 </div>

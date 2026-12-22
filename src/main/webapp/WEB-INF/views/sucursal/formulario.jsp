@@ -169,7 +169,7 @@
         <div class="bloque-contactos">
             <div class="bloque-header">
                 <h3>Teléfonos de Contacto</h3>
-                <button type="button" class="btn btn-sm" onclick="agregarFilaTelefono()"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Añadir Teléfono</button>
+                <button type="button" class="btn btn-sm" onclick="agregarFilaTelefono()"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Añadir Teléfono</button>
             </div>
 
             <div id="listaTelefonos">
@@ -184,7 +184,7 @@
                             </c:forEach>
                         </select>
                         <input type="text" name="telefono" maxlength="20" placeholder="Ej. 074-234567 / 987654321" value="${fn:escapeXml(t.telefono)}" required>
-                        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaTelefonos', 'vacioTelefonos')" aria-label="Quitar teléfono"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
+                        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaTelefonos', 'vacioTelefonos')" aria-label="Quitar teléfono"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
                     </div>
                 </c:forEach>
             </div>
@@ -196,7 +196,7 @@
         <div class="bloque-contactos">
             <div class="bloque-header">
                 <h3>Correos por Área</h3>
-                <button type="button" class="btn btn-sm" onclick="agregarFilaCorreo()"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Añadir Correo</button>
+                <button type="button" class="btn btn-sm" onclick="agregarFilaCorreo()"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Añadir Correo</button>
             </div>
 
             <div id="listaCorreos">
@@ -211,7 +211,7 @@
                             </c:forEach>
                         </select>
                         <input type="email" name="correo" maxlength="100" placeholder="Ej. ventas@empresa.pe" value="${fn:escapeXml(c.correo)}" required>
-                        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaCorreos', 'vacioCorreos')" aria-label="Quitar correo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
+                        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaCorreos', 'vacioCorreos')" aria-label="Quitar correo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
                     </div>
                 </c:forEach>
             </div>
@@ -236,7 +236,7 @@
             </c:forEach>
         </select>
         <input type="text" name="telefono" maxlength="20" placeholder="Ej. 074-234567 / 987654321" required>
-        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaTelefonos', 'vacioTelefonos')" aria-label="Quitar teléfono"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
+        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaTelefonos', 'vacioTelefonos')" aria-label="Quitar teléfono"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
     </div>
 </template>
 
@@ -249,7 +249,7 @@
             </c:forEach>
         </select>
         <input type="email" name="correo" maxlength="100" placeholder="Ej. ventas@empresa.pe" required>
-        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaCorreos', 'vacioCorreos')" aria-label="Quitar correo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
+        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaCorreos', 'vacioCorreos')" aria-label="Quitar correo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
     </div>
 </template>
 

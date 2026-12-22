@@ -29,7 +29,7 @@
             <h1>Categorías de Vehículos</h1>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/categorias?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Categoría</a>
+            <a class="btn" href="${ctx}/categorias?accion=nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Categoría</a>
         </div>
     </div>
 

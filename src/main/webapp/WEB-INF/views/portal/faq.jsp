@@ -85,19 +85,19 @@
         <section class="faq-grupo">
             <h2>Alquiler de Vehículos</h2>
             <details class="faq-item" open>
-                <summary>¿Necesito crear una cuenta para alquilar un auto?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Necesito crear una cuenta para alquilar un auto?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>No es obligatorio. Puedes reservar en modo invitado ingresando tus datos y licencia una sola vez, o crear una cuenta para guardar tu historial y precargar tu información en futuros viajes.</p>
             </details>
             <details class="faq-item">
-                <summary>¿Cuáles son los requisitos mínimos para alquilar?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Cuáles son los requisitos mínimos para alquilar?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>El conductor debe ser mayor de 21 años, presentar documento de identidad vigente (DNI, CE o Pasaporte) y licencia de conducir vigente hasta la fecha de devolución del vehículo.</p>
             </details>
             <details class="faq-item">
-                <summary>¿Puedo agregar silla de bebé, GPS u otros accesorios?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Puedo agregar silla de bebé, GPS u otros accesorios?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>Sí. En la página de detalle de cada vehículo puedes elegir el plan de seguro y agregar accesorios disponibles en la sucursal seleccionada, viendo el costo total actualizado al instante.</p>
             </details>
             <details class="faq-item">
-                <summary>¿El depósito de garantía es reembolsable?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿El depósito de garantía es reembolsable?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>Sí. El depósito de garantía se devuelve íntegramente al finalizar el alquiler, siempre que el vehículo sea devuelto en las condiciones registradas en la inspección de entrega.</p>
             </details>
         </section>
@@ -105,19 +105,19 @@
         <section class="faq-grupo">
             <h2>Compra y Separación de Autos</h2>
             <details class="faq-item" open>
-                <summary>¿Cómo funciona la separación online?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Cómo funciona la separación online?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>Al abonar la cuota de separación (5% del valor del vehículo, mínimo S/ 1,000), la unidad queda bloqueada de inmediato a tu nombre y puedes descargar tu Proforma Comercial oficial en PDF.</p>
             </details>
             <details class="faq-item">
-                <summary>¿La cuota de separación es reembolsable?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿La cuota de separación es reembolsable?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>No. La cuota de separación bloquea el inventario de forma exclusiva y no es reembolsable en caso de desistimiento, pero se descuenta al 100% del precio final al liquidar en concesionario.</p>
             </details>
             <details class="faq-item">
-                <summary>¿Los vehículos en venta incluyen garantía?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Los vehículos en venta incluyen garantía?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>Sí. Cada unidad detalla en su ficha los meses de garantía vigentes (nuevos y seminuevos certificados) y pasa una inspección técnica pre-entrega antes de la firma.</p>
             </details>
             <details class="faq-item">
-                <summary>¿Puedo comprar a nombre de mi empresa con RUC?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Puedo comprar a nombre de mi empresa con RUC?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>Sí. Registra una cuenta como Empresa (Cliente Jurídico) con tu RUC y razón social para emitir la proforma corporativa y gestionar todas tus operaciones desde un solo perfil.</p>
             </details>
         </section>
@@ -125,11 +125,11 @@
         <section class="faq-grupo">
             <h2>Cuenta y Documentos</h2>
             <details class="faq-item">
-                <summary>¿Cómo actualizo mi licencia de conducir o teléfono?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Cómo actualizo mi licencia de conducir o teléfono?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>Haz clic en tu nombre en la esquina superior derecha y selecciona <strong>Mi Perfil y Documentos</strong>. Ahí puedes actualizar tu licencia, fecha de vencimiento, dirección y contraseña.</p>
             </details>
             <details class="faq-item">
-                <summary>Alquilé como invitado y luego creé cuenta, ¿pierdo mi historial?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>Alquilé como invitado y luego creé cuenta, ¿pierdo mi historial?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>No. Si creas tu cuenta usando el mismo documento o correo electrónico, el sistema vincula automáticamente tus reservas anteriores dentro de <strong>Mis Reservas</strong>.</p>
             </details>
         </section>
@@ -137,11 +137,11 @@
         <section class="faq-grupo">
             <h2>Comprobantes y Asistencia</h2>
             <details class="faq-item">
-                <summary>¿Dónde descargo mi comprobante o proforma en PDF?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Dónde descargo mi comprobante o proforma en PDF?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>Al confirmar tu operación puedes descargarlo inmediatamente. Además, puedes consultarlo cuando quieras en <strong>Consultar reserva</strong> (con tu código y documento) o desde <strong>Mis Reservas</strong>.</p>
             </details>
             <details class="faq-item">
-                <summary>¿Qué hago ante una incidencia en ruta?<svg class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
+                <summary>¿Qué hago ante una incidencia en ruta?<svg width="16" height="16" class="ico faq-ico-plus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg><svg width="16" height="16" class="ico faq-ico-minus" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-minus"/></svg></summary>
                 <p>Comunícate con nuestra línea de soporte técnico 24/7 desde la sección <a href="${ctx}/soporte">Soporte</a> indicando tu código de reserva para asistencia inmediata.</p>
             </details>
         </section>

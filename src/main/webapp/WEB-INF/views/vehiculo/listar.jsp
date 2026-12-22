@@ -173,7 +173,7 @@
             <h1>Flota de Vehículos</h1>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/vehiculos?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Vehículo</a>
+            <a class="btn" href="${ctx}/vehiculos?accion=nuevo"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Vehículo</a>
         </div>
     </div>
 
@@ -409,11 +409,11 @@
             return b;
         };
 
-        navPaginacion.appendChild(crearBtn('<svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg> Anterior', paginaActual - 1, paginaActual === 1, false));
+        navPaginacion.appendChild(crearBtn('<svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg> Anterior', paginaActual - 1, paginaActual === 1, false));
         for (let p = 1; p <= totalPaginas; p++) {
             navPaginacion.appendChild(crearBtn(String(p), p, false, p === paginaActual));
         }
-        navPaginacion.appendChild(crearBtn('Siguiente <svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg>', paginaActual + 1, paginaActual === totalPaginas, false));
+        navPaginacion.appendChild(crearBtn('Siguiente <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg>', paginaActual + 1, paginaActual === totalPaginas, false));
     }
 
     function aplicarFiltros() {
