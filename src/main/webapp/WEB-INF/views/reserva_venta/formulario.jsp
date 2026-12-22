@@ -10,26 +10,27 @@
     <title>Nueva Reserva de Venta</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/buscador-select.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="venta" />
-    <jsp:param name="angosto" value="true" />
+    <jsp:param name="titulo" value="Nueva Venta" />
 </jsp:include>
+
 <jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
             <h1>Separación de Vehículo (Venta)</h1>
-            <p class="subtitulo">Bloqueo comercial de inventario mediante pago inicial no reembolsable.</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/reservas-venta">&larr; Volver</a>
+            <a class="btn btn-secundario" href="${ctx}/reservas-venta">Volver</a>
         </div>
     </div>
 
@@ -51,8 +52,8 @@
         <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
 
-        <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
-            <h3>1. Datos del Cliente y Vehículo</h3>
+        <div class="seccion-tipo" style="display:block;">
+            <h3>Datos del Cliente y Vehículo</h3>
 
             <jsp:include page="/WEB-INF/views/componentes/buscador-select.jsp">
                 <jsp:param name="id" value="buscadorClienteVenta" />
@@ -138,8 +139,8 @@
             </div>
         </div>
 
-        <div class="seccion-tipo" style="display:block; border-left: 4px solid #27ae60; background: #ebf7f0;">
-            <h3 style="color: #1e8449;">2. Condiciones Económicas (Caja)</h3>
+        <div class="seccion-tipo" style="display:block;">
+            <h3>Condiciones Económicas</h3>
             <div class="campo">
                 <label for="modalidadCompraId">Modalidad de Compra</label>
                 <select id="modalidadCompraId" name="modalidadCompraId" required>
@@ -296,5 +297,7 @@
     }
 })();
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

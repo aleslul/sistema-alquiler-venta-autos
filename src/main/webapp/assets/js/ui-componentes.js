@@ -1,6 +1,15 @@
 (function () {
     "use strict";
 
+    /* ---------- Sprite de íconos ---------- */
+    var _spriteUrl = (function () {
+        var script = document.querySelector('script[src*="/assets/js/ui-componentes.js"]');
+        if (script && script.src) {
+            return script.src.replace(/\/assets\/js\/ui-componentes\.js.*$/, "/assets/icons/icons.svg");
+        }
+        return "/assets/icons/icons.svg";
+    })();
+
     /* ---------- Toasts ---------- */
     function cerrarToast(toast) {
         if (!toast || toast.classList.contains("saliendo")) return;
@@ -39,7 +48,7 @@
 
         var icono = esError
             ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
-            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+            : '<svg class="ico" aria-hidden="true"><use href="' + _spriteUrl + '#ico-check"/></svg>';
 
         toast.innerHTML =
             '<span class="ui-toast-icono" aria-hidden="true">' + icono + '</span>' +
@@ -47,11 +56,96 @@
                 '<strong class="ui-toast-titulo">' + (esError ? "Atención" : "Operación exitosa") + '</strong>' +
                 '<p class="ui-toast-texto"></p>' +
             '</div>' +
-            '<button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación">&times;</button>';
+            '<button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg class="ico" aria-hidden="true"><use href="' + _spriteUrl + '#ico-x"/></svg></button>';
 
         toast.querySelector(".ui-toast-texto").textContent = texto || "";
         contenedor.appendChild(toast);
         prepararToast(toast);
+    }
+
+    /* ---------- Barra de progreso superior ---------- */
+    var _progressTimer = null;
+
+    function obtenerBarraProgreso() {
+        var bar = document.getElementById("uiNavProgress");
+        if (!bar) {
+            bar = document.createElement("div");
+            bar.id = "uiNavProgress";
+            bar.className = "nav-progress";
+            bar.setAttribute("aria-hidden", "true");
+            document.body.appendChild(bar);
+        }
+        return bar;
+    }
+
+    function iniciarBarraProgreso() {
+        if (!document.body) return;
+        var bar = obtenerBarraProgreso();
+        if (_progressTimer) {
+            clearTimeout(_progressTimer);
+            _progressTimer = null;
+        }
+        bar.classList.remove("completada", "activa");
+        void bar.offsetWidth;
+        bar.classList.add("activa");
+        _progressTimer = setTimeout(finalizarBarraProgreso, 4000);
+    }
+
+    function finalizarBarraProgreso() {
+        if (_progressTimer) {
+            clearTimeout(_progressTimer);
+            _progressTimer = null;
+        }
+        var bar = document.getElementById("uiNavProgress");
+        if (!bar || !bar.classList.contains("activa")) return;
+        bar.classList.add("completada");
+        bar.classList.remove("activa");
+    }
+
+    function inicializarBarraNavegacion() {
+        document.addEventListener("click", function (ev) {
+            if (ev.defaultPrevented || ev.button !== 0) return;
+            if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+
+            var link = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+            if (!link) return;
+
+            var target = (link.getAttribute("target") || "").toLowerCase();
+            if (target && target !== "_self") return;
+            if (link.hasAttribute("download")) return;
+
+            var rawHref = (link.getAttribute("href") || "").trim();
+            if (!rawHref || rawHref.charAt(0) === "#") return;
+            if (/^(javascript|mailto|tel):/i.test(rawHref)) return;
+
+            var url;
+            try {
+                url = new URL(link.href, window.location.href);
+            } catch (e) {
+                return;
+            }
+            if (url.origin !== window.location.origin) return;
+            if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+
+            iniciarBarraProgreso();
+        });
+
+        window.addEventListener("pageshow", function (ev) {
+            finalizarBarraProgreso();
+            if (ev.persisted) {
+                document.querySelectorAll("form[data-enviando]").forEach(function (f) {
+                    delete f.dataset.enviando;
+                });
+                document.querySelectorAll("button.cargando, input.cargando").forEach(function (btn) {
+                    btn.classList.remove("cargando");
+                    btn.disabled = false;
+                    if (btn.dataset.textoOriginal) {
+                        btn.innerHTML = btn.dataset.textoOriginal;
+                        delete btn.dataset.textoOriginal;
+                    }
+                });
+            }
+        });
     }
 
     /* ---------- Anti doble-envío ---------- */
@@ -60,20 +154,25 @@
         if (form.dataset.sinBloqueo === "true") return;
         if ((form.getAttribute("target") || "").toLowerCase() === "_blank") return;
 
-        var botones = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+        var botones = form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
         botones.forEach(function (btn) {
-            if (btn.disabled) return;
-            btn.disabled = true;
+            if (btn.disabled || btn.classList.contains("cargando")) return;
             btn.classList.add("cargando");
             if (btn.tagName === "BUTTON") {
-                var textoCarga = btn.dataset.textoCarga || "Procesando...";
                 btn.dataset.textoOriginal = btn.innerHTML;
-                btn.innerHTML = '<span class="ui-spinner" aria-hidden="true"></span> ' + textoCarga;
+                var texto = btn.dataset.textoCarga || btn.textContent.trim();
+                btn.innerHTML = '<span class="spinner-btn" aria-hidden="true"></span>';
+                if (texto) {
+                    btn.appendChild(document.createTextNode(" " + texto));
+                }
             }
+            setTimeout(function () { btn.disabled = true; }, 0);
         });
     }
 
-    /* ---------- Modal de confirmación propio ---------- */
+    /* ---------- Modal de confirmación y manejo global de formularios ---------- */
+    var _abrirModalConfirmacion = null;
+
     function inicializarModalConfirmacion() {
         var backdrop = document.getElementById("uiModalConfirm");
         if (!backdrop) return;
@@ -138,18 +237,31 @@
             form.submit();
         });
 
+        _abrirModalConfirmacion = abrirModal;
+    }
+
+    function inicializarEnvioFormularios() {
         document.addEventListener("submit", function (ev) {
             var form = ev.target;
             if (!form || form.tagName !== "FORM") return;
+            if (ev.defaultPrevented) return;
 
-            if (form.dataset.confirmar && form.dataset.confirmado !== "1") {
+            if (form.dataset.confirmar && form.dataset.confirmado !== "1" && _abrirModalConfirmacion) {
                 ev.preventDefault();
-                abrirModal(form);
+                _abrirModalConfirmacion(form);
                 return;
             }
 
-            if ((form.getAttribute("method") || "get").toLowerCase() === "post") {
+            var metodo = (form.getAttribute("method") || "get").toLowerCase();
+            if (metodo === "post") {
+                if (form.dataset.enviando === "1") {
+                    ev.preventDefault();
+                    return;
+                }
+                form.dataset.enviando = "1";
                 activarCargaEnBoton(form);
+            } else if ((form.getAttribute("target") || "").toLowerCase() !== "_blank") {
+                iniciarBarraProgreso();
             }
         });
     }
@@ -157,6 +269,8 @@
     function iniciar() {
         document.querySelectorAll(".ui-toast").forEach(prepararToast);
         inicializarModalConfirmacion();
+        inicializarEnvioFormularios();
+        inicializarBarraNavegacion();
     }
 
     if (document.readyState === "loading") {
@@ -167,6 +281,8 @@
 
     window.UiComponentes = {
         mostrarToast: mostrarToast,
-        activarCargaEnBoton: activarCargaEnBoton
+        activarCargaEnBoton: activarCargaEnBoton,
+        iniciarBarraProgreso: iniciarBarraProgreso,
+        finalizarBarraProgreso: finalizarBarraProgreso
     };
 })();

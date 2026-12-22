@@ -1,5 +1,6 @@
 package com.becerra.alquilerventa.modelo;
 
+import com.becerra.alquilerventa.servicio.ReglasNegocioServicio;
 import jakarta.persistence.*;
 import java.io.Serializable;
 
@@ -28,11 +29,7 @@ public class GravedadIncidencia implements Serializable {
      * Porcentaje de penalidad sobre el subtotal base del vehículo (RN-18 a RN-20).
      */
     public int getPorcentajePenalidad() {
-        if (nombre == null) return 10;
-        String n = nombre.toLowerCase();
-        if (n.contains("grave")) return 60;
-        if (n.contains("moder")) return 30;
-        return 10;
+        return ReglasNegocioServicio.porcentajePenalidad(nombre);
     }
 
     public int getGravedadIncidenciaId() { return gravedadIncidenciaId; }

@@ -12,14 +12,14 @@
     <title>${esEdicion ? 'Editar' : 'Nueva'} Incidencia</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <style>
         .panel-penalidad {
             margin: 14px 0 18px;
             padding: 14px 16px;
-            border-radius: 12px;
+            border-radius: 8px;
             background: #fff7ed;
             border: 1px solid #fed7aa;
             display: flex;
@@ -51,8 +51,8 @@
             margin-top: 14px;
             padding: 16px;
             border: 1px solid var(--color-borde, #e2e8f0);
-            border-radius: 12px;
-            background: #f8fafc;
+            border-radius: 8px;
+            background: #ffffff;
         }
         .galeria-seccion h3 { margin: 0 0 6px; font-size: 1rem; }
         .galeria-ayuda { margin: 0 0 12px; font-size: 0.84rem; color: #64748b; }
@@ -65,7 +65,7 @@
         .galeria-item {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
+            border-radius: 6px;
             overflow: hidden;
             display: flex;
             flex-direction: column;
@@ -84,17 +84,19 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
     </style>
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="incidencias" />
+    <jsp:param name="titulo" value="Incidencia" />
 </jsp:include>
 
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
             <h1>${esEdicion ? 'Editar Incidencia' : 'Registrar Incidencia'}</h1>
-            <p class="subtitulo">La penalidad se calcula automáticamente sobre el subtotal base del vehículo (sin accesorios)</p>
         </div>
     </div>
 
@@ -122,6 +124,7 @@
     </c:if>
 
     <form class="formulario" method="post" action="${ctx}/incidencias" enctype="multipart/form-data">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
         <input type="hidden" name="incidenciaId" value="${esEdicion ? incidencia.incidenciaId : ''}">
 
@@ -187,7 +190,6 @@
             </select>
         </div>
 
-        <!-- ===== Cálculo automático de penalidad (RN-18 a RN-20) ===== -->
         <div class="panel-penalidad">
             <div>
                 <strong style="color:#9a3412;">Penalidad Calculada Automáticamente</strong>
@@ -250,6 +252,7 @@
 
     <c:if test="${esEdicion}">
         <form id="formEliminarEvidencia" method="post" action="${ctx}/incidencias" style="display:none;">
+            <input type="hidden" name="csrfToken" value="${csrfToken}">
             <input type="hidden" name="accion" value="eliminarEvidencia">
             <input type="hidden" name="incidenciaId" value="${incidencia.incidenciaId}">
             <input type="hidden" name="evidenciaId" id="evidenciaIdEliminar" value="">
@@ -292,8 +295,8 @@
 
         const penalidad = Math.round(subtotal * pct) / 100;
         let notaEstado = '';
-        if (pct >= 60) notaEstado = ' · El vehículo pasará a Mantenimiento (RN-13).';
-        else if (pct >= 30) notaEstado = ' · Si estaba Disponible, pasará a En revisión (RN-13).';
+        if (pct >= 60) notaEstado = ' · El vehículo pasará a Mantenimiento.';
+        else if (pct >= 30) notaEstado = ' · Si estaba Disponible, pasará a En revisión.';
 
         elDetalle.textContent = 'Subtotal base del vehículo: S/ ' + subtotal.toFixed(2) + ' × ' + pct + '%' + notaEstado;
         elMonto.textContent = 'S/ ' + penalidad.toFixed(2);
@@ -340,5 +343,7 @@ function eliminarEvidencia(evidenciaId) {
     form.submit();
 }
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

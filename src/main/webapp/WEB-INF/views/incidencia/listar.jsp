@@ -21,7 +21,7 @@
     <title>Incidencias y Penalidades</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <style>
@@ -64,30 +64,32 @@
 
         /* Modal visor de evidencias */
         .modal-ev-overlay {
-            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75);
-            backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+            display: none; align-items: center; justify-content: center;
             padding: 20px; z-index: 1000;
         }
         .modal-ev-overlay.abierto { display: flex; }
         .modal-ev-caja {
             position: relative; width: min(760px, 100%); background: #0f172a; color: #ffffff;
-            border-radius: 16px; padding: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            border-radius: 8px; padding: 18px; border: 1px solid #334155;
         }
         .modal-ev-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .modal-ev-header h3 { margin: 0; font-size: 1rem; color: #f8fafc; }
         .modal-ev-cerrar {
             width: 34px; height: 34px; border: none; border-radius: 50%;
-            background: rgba(255, 255, 255, 0.14); color: #ffffff; font-size: 1.3rem; cursor: pointer;
+            background: rgba(255, 255, 255, 0.14); color: #ffffff; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
         }
         .modal-ev-visor {
-            position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px;
+            position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 6px;
             overflow: hidden; background: #1e293b; display: flex; align-items: center; justify-content: center;
         }
         .modal-ev-visor img { max-width: 100%; max-height: 100%; object-fit: contain; }
         .modal-ev-nav {
-            position: absolute; top: 50%; transform: translateY(-50%);
+            position: absolute; top: calc(50% - 20px);
             width: 40px; height: 40px; border: none; border-radius: 50%;
-            background: rgba(15, 23, 42, 0.75); color: #ffffff; font-size: 1.5rem; cursor: pointer;
+            background: rgba(15, 23, 42, 0.75); color: #ffffff; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
         }
         .modal-ev-prev { left: 10px; }
         .modal-ev-next { right: 10px; }
@@ -103,20 +105,22 @@
         .modal-ev-thumb.activa, .modal-ev-thumb:hover { opacity: 1; border-color: #38bdf8; }
         .modal-ev-thumb img { width: 100%; height: 100%; object-fit: cover; }
     </style>
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="incidencias" />
+    <jsp:param name="titulo" value="Incidencias" />
 </jsp:include>
 
 <div class="contenedor contenedor-amplio">
     <div class="encabezado">
         <div>
             <h1>Incidencias y Penalidades</h1>
-            <p class="subtitulo">Registro de daños o retrasos en alquiler con cálculo automático (10% Leve · 30% Moderado · 60% Grave)</p>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/incidencias?accion=nuevo">+ Nueva Incidencia</a>
+            <a class="btn" href="${ctx}/incidencias?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Incidencia</a>
         </div>
     </div>
 
@@ -237,6 +241,7 @@
                                         <c:if test="${idPagado > 0}">
                                             <form method="post" action="${ctx}/incidencias" style="margin:0;"
                                                   onsubmit="return confirm('¿Marcar la penalidad de la incidencia #${inc.incidenciaId} como pagada? Una vez pagada no podrá modificarse.');">
+                                                <input type="hidden" name="csrfToken" value="${csrfToken}">
                                                 <input type="hidden" name="accion" value="estadoPago">
                                                 <input type="hidden" name="id" value="${inc.incidenciaId}">
                                                 <input type="hidden" name="estadoPagoId" value="${idPagado}">
@@ -268,12 +273,12 @@
     <div class="modal-ev-caja" role="dialog" aria-modal="true">
         <div class="modal-ev-header">
             <h3 id="modalEvTitulo">Evidencias fotográficas</h3>
-            <button type="button" class="modal-ev-cerrar" id="modalEvCerrar" aria-label="Cerrar">&times;</button>
+            <button type="button" class="modal-ev-cerrar" id="modalEvCerrar" aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
         </div>
         <div class="modal-ev-visor">
             <img id="modalEvImg" src="" alt="Evidencia fotográfica">
-            <button type="button" class="modal-ev-nav modal-ev-prev" id="modalEvPrev">&#8249;</button>
-            <button type="button" class="modal-ev-nav modal-ev-next" id="modalEvNext">&#8250;</button>
+            <button type="button" class="modal-ev-nav modal-ev-prev" id="modalEvPrev" aria-label="Anterior"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
+            <button type="button" class="modal-ev-nav modal-ev-next" id="modalEvNext" aria-label="Siguiente"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
             <span class="modal-ev-contador" id="modalEvContador">1 / 1</span>
         </div>
         <div class="modal-ev-thumbs" id="modalEvThumbs"></div>
@@ -320,9 +325,9 @@
             b.addEventListener('click', () => { pagina = p; render(); });
             return b;
         };
-        navPag.appendChild(btn('« Anterior', pagina - 1, pagina === 1, false));
+        navPag.appendChild(btn('Anterior', pagina - 1, pagina === 1, false));
         for (let p = 1; p <= totalPag; p++) navPag.appendChild(btn(String(p), p, false, p === pagina));
-        navPag.appendChild(btn('Siguiente »', pagina + 1, pagina === totalPag, false));
+        navPag.appendChild(btn('Siguiente', pagina + 1, pagina === totalPag, false));
     }
 
     function filtrar() {
@@ -419,5 +424,7 @@
     });
 })();
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

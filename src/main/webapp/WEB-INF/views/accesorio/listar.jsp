@@ -9,18 +9,24 @@
     <title>Accesorios y Stock por Sucursal</title>
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="accesorios" />
+    <jsp:param name="titulo" value="Accesorios" />
+</jsp:include>
+
 <div class="contenedor">
     <div class="encabezado">
         <div>
             <h1>Accesorios y Stock por Sucursal</h1>
-            <p class="subtitulo">Catálogo de extras y control de inventario por sede</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
             <a class="btn btn-secundario" href="${ctx}/sucursales">Sucursales</a>
-            <a class="btn" href="${ctx}/accesorios?accion=nuevo">+ Nuevo Accesorio</a>
+            <a class="btn" href="${ctx}/accesorios?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Accesorio</a>
         </div>
     </div>
 
@@ -55,6 +61,7 @@
                             <div class="acciones">
                                 <a class="btn btn-sm btn-secundario" href="${ctx}/accesorios?accion=editar&id=${a.accesorioId}">Editar</a>
                                 <form method="post" action="${ctx}/accesorios" onsubmit="return confirm('¿Eliminar el accesorio ${a.nombre}?');">
+                                    <input type="hidden" name="csrfToken" value="${csrfToken}">
                                     <input type="hidden" name="accion" value="eliminar">
                                     <input type="hidden" name="id" value="${a.accesorioId}">
                                     <button type="submit" class="btn btn-sm btn-peligro">Eliminar</button>
@@ -109,6 +116,7 @@
                         </td>
                         <td>
                             <form method="post" action="${ctx}/accesorios" onsubmit="return confirm('¿Quitar este accesorio del stock de la sucursal?');">
+                                <input type="hidden" name="csrfToken" value="${csrfToken}">
                                 <input type="hidden" name="accion" value="eliminarStock">
                                 <input type="hidden" name="sucursalId" value="${st.sucursalId}">
                                 <input type="hidden" name="accesorioId" value="${st.accesorioId}">
@@ -127,6 +135,7 @@
     <div class="seccion-tipo">
         <h3>Asignar / Actualizar Stock en Sucursal</h3>
         <form class="formulario" method="post" action="${ctx}/accesorios">
+            <input type="hidden" name="csrfToken" value="${csrfToken}">
             <input type="hidden" name="accion" value="guardarStock">
             <div class="grid-2">
                 <div class="campo">
@@ -160,5 +169,7 @@
         </form>
     </div>
 </div>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

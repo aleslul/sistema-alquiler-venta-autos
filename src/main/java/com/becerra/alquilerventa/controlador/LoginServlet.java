@@ -4,8 +4,10 @@ import com.becerra.alquilerventa.seguridad.AutenticacionServicio;
 import com.becerra.alquilerventa.seguridad.AutenticacionServicio.AutenticacionException;
 import com.becerra.alquilerventa.seguridad.CookieUtil;
 import com.becerra.alquilerventa.seguridad.JwtUtil;
+import com.becerra.alquilerventa.seguridad.UsuarioSesion;
 import com.becerra.alquilerventa.util.CsrfUtil;
 import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.IntegracionModulos;
 import com.becerra.alquilerventa.util.UrlSeguraUtil;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.ServletException;
@@ -32,8 +34,8 @@ public class LoginServlet extends HttpServlet {
         String token = CookieUtil.leerToken(req);
         if (token != null) {
             try {
-                JwtUtil.validar(token);
-                res.sendRedirect(req.getContextPath() + (siguiente != null ? siguiente : "/index.jsp"));
+                UsuarioSesion usuario = JwtUtil.validar(token);
+                res.sendRedirect(req.getContextPath() + resolverDestinoPostLogin(usuario, siguiente));
                 return;
             } catch (JwtException | IllegalArgumentException e) {
                 CookieUtil.eliminar(req, res);
@@ -59,7 +61,8 @@ public class LoginServlet extends HttpServlet {
             
             CookieUtil.guardar(req, res, tg.token(), JwtUtil.getMinutos() * 60);
             CsrfUtil.rotar(req);
-            res.sendRedirect(req.getContextPath() + (siguiente != null ? siguiente : "/index.jsp"));
+            UsuarioSesion usuario = JwtUtil.validar(tg.token());
+            res.sendRedirect(req.getContextPath() + resolverDestinoPostLogin(usuario, siguiente));
             
         } catch (AutenticacionException e) {
             req.setAttribute("error", e.getMessage());
@@ -74,6 +77,29 @@ public class LoginServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Decide el destino tras iniciar sesión:
+     * - Clientes (Persona Natural o Empresa): vuelven a 'siguiente' si existe, o al catálogo público.
+     * - Administradores y trabajadores: acceden al panel interno (/index.jsp) o a su ruta interna solicitada.
+     */
+    public static String resolverDestinoPostLogin(UsuarioSesion usuario, String siguiente) {
+        boolean esCliente = usuario != null && "CLIENTE".equalsIgnoreCase(usuario.getRol());
+        if (esCliente) {
+            if (siguiente != null) {
+                return siguiente;
+            }
+            return IntegracionModulos.USAR_CATALOGO_COMO_INICIO
+                    ? IntegracionModulos.RUTA_CATALOGO_PUBLICO
+                    : "/index.jsp";
+        }
+        if (siguiente != null
+                && !siguiente.startsWith("/checkout/")
+                && !siguiente.startsWith("/mis-reservas")) {
+            return siguiente;
+        }
+        return "/panel";
+    }
+
     private void exponerSiguiente(HttpServletRequest req, String siguiente) {
         if (siguiente != null) {
             req.setAttribute("siguiente", siguiente);
@@ -85,7 +111,10 @@ public class LoginServlet extends HttpServlet {
         boolean todas = "1".equals(req.getParameter("todas"));
         auth.cerrarSesion(CookieUtil.leerToken(req), todas);
         CookieUtil.eliminar(req, res);
-        res.sendRedirect(req.getContextPath() + "/login?motivo=salida");
+        String destino = IntegracionModulos.USAR_CATALOGO_COMO_INICIO
+                ? IntegracionModulos.RUTA_CATALOGO_PUBLICO + "?motivo=salida"
+                : "/login?motivo=salida";
+        res.sendRedirect(req.getContextPath() + destino);
     }
 
     private String mensajeMotivo(String motivo) {

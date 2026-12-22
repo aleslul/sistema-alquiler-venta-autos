@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
 @WebFilter("/*")
 public class SeguridadFiltro implements Filter {
@@ -24,8 +25,7 @@ public class SeguridadFiltro implements Filter {
 
     /**
      * Prefijos protegidos con validación CSRF en solicitudes POST.
-     * Configurable para que los módulos de otros compañeros puedan añadirse
-     * progresivamente sin romper sus formularios actuales.
+     * Cubre la totalidad de módulos con formularios mutables de la aplicación.
      */
     private static final List<String> PREFIJOS_CSRF = List.of(
             "/login",
@@ -35,7 +35,31 @@ public class SeguridadFiltro implements Filter {
             "/reservas-venta",
             "/transacciones",
             "/checkout",
-            "/mi-reserva"
+            "/mi-reserva",
+            "/vehiculos",
+            "/categorias",
+            "/marcas",
+            "/modelos",
+            "/inspecciones",
+            "/incidencias",
+            "/empresas",
+            "/sucursales",
+            "/accesorios",
+            "/seguros",
+            "/movimientos-flota",
+            "/permisos",
+            "/mi-perfil",
+            "/soporte"
+    );
+
+    /**
+     * Rutas con @MultipartConfig donde un POST multipart/form-data debe validar CSRF
+     * al inicio de Servlet.doPost (Tomcat 10.1 no parsea partes multipart desde un Filter).
+     * Los POST no-multipart en estas mismas rutas siguen validándose aquí.
+     */
+    private static final Set<String> RUTAS_CSRF_MULTIPART_EN_SERVLET = Set.of(
+            "/vehiculos",
+            "/incidencias"
     );
 
     private final TokenSesionDAO tokenDAO = new TokenSesionDAO();
@@ -59,7 +83,7 @@ public class SeguridadFiltro implements Filter {
         CsrfUtil.obtenerOCrear(req);
 
         // Validar CSRF en todo POST perteneciente a los prefijos configurados
-        if ("POST".equalsIgnoreCase(req.getMethod()) && requiereCsrf(ruta)) {
+        if ("POST".equalsIgnoreCase(req.getMethod()) && requiereCsrfEnFiltro(req, ruta)) {
             if (!CsrfUtil.esValido(req)) {
                 LOGGER.log(System.Logger.Level.WARNING, "Solicitud POST bloqueada por CSRF inválido en ruta: {0}", ruta);
                 req.setAttribute("errorDetalle", "Tu sesión de formulario expiró o el token de seguridad no es válido. Vuelve atrás, recarga la página e inténtalo nuevamente.");
@@ -68,7 +92,7 @@ public class SeguridadFiltro implements Filter {
             }
         }
 
-        if (esPublica(ruta)) {
+        if (esPublica(ruta, req.getMethod())) {
             if (!ruta.equals("/logout")) {
                 cargarSesionOpcional(req, res);
             }
@@ -103,7 +127,7 @@ public class SeguridadFiltro implements Filter {
 
         req.setAttribute("usuarioActual", usuario);
 
-        if (!Permisos.permitido(usuario.getRol(), req.getMethod(), ruta, req.getParameter("accion"))) {
+        if (!PermisoAccesoServicio.permitido(usuario, req.getMethod(), ruta, req.getParameter("accion"))) {
             if (esApi(ruta)) {
                 responderErrorJson(res, HttpServletResponse.SC_FORBIDDEN, "No tiene permisos para acceder a este recurso.");
             } else {
@@ -122,12 +146,17 @@ public class SeguridadFiltro implements Filter {
         return ruta.startsWith("/assets/") || ruta.equals("/favicon.ico");
     }
 
-    private boolean esPublica(String ruta) {
-        if (ruta.equals("/login") || ruta.equals("/logout") || ruta.equals("/registro")) {
+    static boolean esPublica(String ruta, String metodo) {
+        if (ruta.equals("/login") || ruta.equals("/logout") || ruta.equals("/registro")
+                || ruta.equals("/soporte") || ruta.equals("/faq")) {
             return true;
         }
         if (ruta.equals("/checkout/alquiler") || ruta.startsWith("/checkout/alquiler/")
                 || ruta.equals("/mi-reserva") || ruta.startsWith("/mi-reserva/")) {
+            return true;
+        }
+        if ("GET".equalsIgnoreCase(metodo)
+                && (ruta.equals("/checkout/venta") || ruta.equals("/checkout/venta/"))) {
             return true;
         }
         String rutaCatalogo = IntegracionModulos.RUTA_CATALOGO_PUBLICO;
@@ -147,12 +176,27 @@ public class SeguridadFiltro implements Filter {
             UsuarioSesion usuario = JwtUtil.validar(token);
             if (tokenDAO.estaActivo(usuario.getJti())) {
                 req.setAttribute("usuarioActual", usuario);
+                res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+                res.setHeader("Pragma", "no-cache");
             } else {
                 CookieUtil.eliminar(req, res);
             }
         } catch (JwtException | IllegalArgumentException e) {
             CookieUtil.eliminar(req, res);
         }
+    }
+
+    private boolean requiereCsrfEnFiltro(HttpServletRequest req, String ruta) {
+        if (!requiereCsrf(ruta)) {
+            return false;
+        }
+        String contentType = req.getContentType();
+        if (contentType != null
+                && contentType.toLowerCase().startsWith("multipart/")
+                && RUTAS_CSRF_MULTIPART_EN_SERVLET.contains(ruta)) {
+            return false;
+        }
+        return true;
     }
 
     private boolean requiereCsrf(String ruta) {

@@ -25,17 +25,34 @@ public final class FlashUtil {
         req.getSession(true).setAttribute(tipo, texto);
     }
 
-    public static void mover(HttpServletRequest req) {
+    public static void guardarAtributo(HttpServletRequest req, String clave, Object valor) {
+        if (clave == null || clave.isBlank() || valor == null) {
+            return;
+        }
+        req.getSession(true).setAttribute(clave, valor);
+    }
+
+    public static void mover(HttpServletRequest req, String... clavesExtra) {
         HttpSession sesion = req.getSession(false);
         if (sesion == null) {
             return;
         }
-        for (String tipo : new String[]{MENSAJE, ERROR}) {
-            Object valor = sesion.getAttribute(tipo);
-            if (valor != null) {
-                req.setAttribute(tipo, valor);
-                sesion.removeAttribute(tipo);
+        moverClave(req, sesion, MENSAJE);
+        moverClave(req, sesion, ERROR);
+        if (clavesExtra != null) {
+            for (String clave : clavesExtra) {
+                if (clave != null && !clave.isBlank()) {
+                    moverClave(req, sesion, clave);
+                }
             }
+        }
+    }
+
+    private static void moverClave(HttpServletRequest req, HttpSession sesion, String clave) {
+        Object valor = sesion.getAttribute(clave);
+        if (valor != null) {
+            req.setAttribute(clave, valor);
+            sesion.removeAttribute(clave);
         }
     }
 }

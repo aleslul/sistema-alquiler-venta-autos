@@ -11,15 +11,16 @@
     <title>Reservas de Venta | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-
-<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="venta" />
+    <jsp:param name="titulo" value="Ventas" />
 </jsp:include>
 
 <jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
@@ -28,11 +29,9 @@
     <div class="encabezado">
         <div>
             <h1>Reservas de Venta</h1>
-            <p class="subtitulo">Seguimiento de separaciones no reembolsables, proformas comerciales y liquidaciones</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
-            <a class="btn btn-exito" href="${ctx}/reservas-venta/nuevo">+ Registrar Separación</a>
+            <a class="btn btn-exito" href="${ctx}/reservas-venta/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Separación</a>
         </div>
     </div>
 
@@ -152,7 +151,7 @@
                                     <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-venta">Limpiar filtros</a>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="btn btn-sm btn-exito" href="${ctx}/reservas-venta/nuevo">+ Registrar Separación</a>
+                                    <a class="btn btn-sm btn-exito" href="${ctx}/reservas-venta/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Separación</a>
                                 </c:otherwise>
                             </c:choose>
                         </td>
@@ -168,5 +167,7 @@
 </div>
 
 <script src="${ctx}/assets/js/ui-componentes.js"></script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

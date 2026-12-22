@@ -14,7 +14,11 @@ import com.becerra.alquilerventa.modelo.Vehiculo;
 import com.becerra.alquilerventa.modelo.VehiculoAlquiler;
 import com.becerra.alquilerventa.modelo.VehiculoImagen;
 import com.becerra.alquilerventa.modelo.VehiculoVenta;
+import com.becerra.alquilerventa.servicio.ReglasNegocioServicio;
 import com.becerra.alquilerventa.util.CloudinaryService;
+import com.becerra.alquilerventa.util.CsrfUtil;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
@@ -22,7 +26,6 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
 
 import java.io.IOException;
@@ -32,7 +35,6 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 @WebServlet("/vehiculos")
 @MultipartConfig(
@@ -45,7 +47,6 @@ public class VehiculoServlet extends HttpServlet {
     private static final String VISTA_LISTAR = "/WEB-INF/views/vehiculo/listar.jsp";
     private static final String VISTA_FORM   = "/WEB-INF/views/vehiculo/formulario.jsp";
     private static final long MAX_BYTES_IMAGEN = 5L * 1024 * 1024;
-    private static final Pattern PATRON_VIN = Pattern.compile("^[A-Z0-9]{17}$");
     private static final Set<String> MIMES_PERMITIDOS = Set.of(
             "image/jpeg", "image/jpg", "image/png", "image/webp"
     );
@@ -73,14 +74,23 @@ public class VehiculoServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
-        String accion = req.getParameter("accion");
 
+        // Validación CSRF explícita (crítica para solicitudes multipart/form-data en Tomcat 10.1)
+        if (!CsrfUtil.esValido(req)) {
+            req.setAttribute("errorDetalle", "Tu sesión de formulario expiró o el token de seguridad no es válido. Recarga la página e inténtalo nuevamente.");
+            res.sendError(HttpServletResponse.SC_FORBIDDEN, "Token CSRF inválido o ausente.");
+            return;
+        }
+
+        String accion = req.getParameter("accion");
         if ("guardar".equals(accion)) {
             guardar(req, res);
         } else if ("estado".equals(accion)) {
             cambiarEstado(req, res);
         } else if ("imagenPrincipal".equals(accion)) {
             marcarImagenPrincipal(req, res);
+        } else if ("reordenarImagen".equals(accion)) {
+            reordenarImagen(req, res);
         } else if ("eliminarImagen".equals(accion)) {
             eliminarImagen(req, res);
         } else {
@@ -90,31 +100,31 @@ public class VehiculoServlet extends HttpServlet {
 
     private void listar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
-        moverFlash(req);
+        FlashUtil.mover(req);
         try {
             req.setAttribute("vehiculos", vehiculoDAO.listar());
             req.setAttribute("estadosVehiculo", vehiculoDAO.listarEstadosVehiculo());
             req.setAttribute("categorias", categoriaDAO.listarActivas());
             req.setAttribute("sucursales", vehiculoDAO.listarSucursalesActivas());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar los vehículos: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los vehículos."));
         }
         req.getRequestDispatcher(VISTA_LISTAR).forward(req, res);
     }
 
     private void editar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
-        moverFlash(req);
+        FlashUtil.mover(req);
         try {
             int id = Integer.parseInt(req.getParameter("id"));
             Vehiculo v = vehiculoDAO.obtenerPorId(id);
             if (v == null) {
-                guardarFlash(req, "error", "El vehículo solicitado no existe.");
+                FlashUtil.guardarError(req, "El vehículo solicitado no existe.");
                 redirigir(req, res);
                 return;
             }
             if (!v.isEditable()) {
-                guardarFlash(req, "error",
+                FlashUtil.guardarError(req,
                         "Solo se pueden editar vehículos en estado Disponible, En revisión o Mantenimiento (estado actual: "
                         + v.getNombreEstado() + ").");
                 redirigir(req, res);
@@ -123,10 +133,10 @@ public class VehiculoServlet extends HttpServlet {
             cargarImagenes(v);
             mostrarFormulario(req, res, v, null);
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "ID de vehículo no válido.");
+            FlashUtil.guardarError(req, "ID de vehículo no válido.");
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", "Error al obtener el vehículo: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "Error al obtener el vehículo."));
             redirigir(req, res);
         }
     }
@@ -137,27 +147,31 @@ public class VehiculoServlet extends HttpServlet {
         Vehiculo v = leerFormulario(req, errores);
 
         // Validar estado permitido (solo Disponible, En revisión o Mantenimiento)
+        String nombreEstadoDestino = null;
         if (v.getEstadoVehiculoId() > 0) {
             try {
-                boolean estadoValido = vehiculoDAO.listarEstadosVehiculo().stream()
-                        .anyMatch(e -> e.getEstadoVehiculoId() == v.getEstadoVehiculoId()
-                                && Vehiculo.esEstadoOperativoEditable(e.getNombre()));
-                if (!estadoValido) {
+                nombreEstadoDestino = vehiculoDAO.listarEstadosVehiculo().stream()
+                        .filter(e -> e.getEstadoVehiculoId() == v.getEstadoVehiculoId())
+                        .map(EstadoVehiculo::getNombre)
+                        .findFirst()
+                        .orElse(null);
+                if (!ReglasNegocioServicio.esEstadoOperativoEditable(nombreEstadoDestino)) {
                     errores.add("El estado seleccionado no está permitido (solo Disponible, En revisión o Mantenimiento).");
                 }
-            } catch (PersistenceException e) {
-                errores.add("No se pudo validar el estado del vehículo: " + causaRaiz(e));
+            } catch (RuntimeException e) {
+                errores.add(ErroresUtil.manejar(e, "No se pudo validar el estado del vehículo."));
             }
         }
 
         // Validar unicidad de Identificador (VIN)
-        if (v.getIdentificador() != null && !v.getIdentificador().isEmpty()) {
+        if (v.getIdentificador() != null && !v.getIdentificador().isEmpty()
+                && ReglasNegocioServicio.esVinValidoIso3779(v.getIdentificador())) {
             try {
                 if (vehiculoDAO.existeIdentificador(v.getIdentificador(), v.getVehiculoId())) {
                     errores.add("Ya existe un vehículo registrado con el código VIN '" + v.getIdentificador() + "'.");
                 }
-            } catch (PersistenceException e) {
-                errores.add("No se pudo validar el código VIN: " + causaRaiz(e));
+            } catch (RuntimeException e) {
+                errores.add(ErroresUtil.manejar(e, "No se pudo validar el código VIN."));
             }
         }
 
@@ -167,8 +181,8 @@ public class VehiculoServlet extends HttpServlet {
                 if (vehiculoDAO.existePlaca(v.getPlaca(), v.getVehiculoId())) {
                     errores.add("Ya existe un vehículo registrado con la placa '" + v.getPlaca() + "'.");
                 }
-            } catch (PersistenceException e) {
-                errores.add("No se pudo validar la placa: " + causaRaiz(e));
+            } catch (RuntimeException e) {
+                errores.add(ErroresUtil.manejar(e, "No se pudo validar la placa."));
             }
         }
 
@@ -176,21 +190,25 @@ public class VehiculoServlet extends HttpServlet {
             try {
                 Vehiculo actual = vehiculoDAO.obtenerPorId(v.getVehiculoId());
                 if (actual == null) {
-                    guardarFlash(req, "error", "El vehículo solicitado no existe.");
+                    FlashUtil.guardarError(req, "El vehículo solicitado no existe.");
                     redirigir(req, res);
                     return;
                 }
                 if (!actual.isEditable()) {
-                    guardarFlash(req, "error",
+                    FlashUtil.guardarError(req,
                             "No se puede editar un vehículo en estado " + actual.getNombreEstado() + ".");
                     redirigir(req, res);
                     return;
                 }
+                if (nombreEstadoDestino != null
+                        && !ReglasNegocioServicio.esTransicionEdicionPermitida(actual.getNombreEstado(), nombreEstadoDestino)) {
+                    errores.add("Transición de estado no permitida desde " + actual.getNombreEstado() + " hacia " + nombreEstadoDestino + ".");
+                }
                 if (!actual.getModalidad().equalsIgnoreCase(v.getModalidad())) {
                     errores.add("No se puede cambiar la modalidad de un vehículo ya registrado.");
                 }
-            } catch (PersistenceException e) {
-                errores.add("No se pudo verificar el vehículo actual: " + causaRaiz(e));
+            } catch (RuntimeException e) {
+                errores.add(ErroresUtil.manejar(e, "No se pudo verificar el vehículo actual."));
             }
         }
 
@@ -217,14 +235,14 @@ public class VehiculoServlet extends HttpServlet {
                     : "Vehículo registrado correctamente.";
 
             if (avisosImagenes.isEmpty()) {
-                guardarFlash(req, "mensaje", msgBase);
+                FlashUtil.guardarMensaje(req, msgBase);
             } else {
-                guardarFlash(req, "mensaje", msgBase);
-                guardarFlash(req, "error", "Algunas imágenes no se pudieron subir: " + String.join(" ", avisosImagenes));
+                FlashUtil.guardarError(req, msgBase + " Sin embargo, algunas imágenes no se pudieron subir: "
+                        + String.join(" ", avisosImagenes));
             }
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            errores.add("No se pudo guardar el vehículo: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo guardar el vehículo."));
             if (v.getVehiculoId() > 0) {
                 cargarImagenes(v);
             }
@@ -237,12 +255,41 @@ public class VehiculoServlet extends HttpServlet {
         try {
             vehiculoId = Integer.parseInt(req.getParameter("vehiculoId"));
             int imagenId = Integer.parseInt(req.getParameter("imagenId"));
+            if (!verificarVehiculoEditableParaGaleria(req, vehiculoId)) {
+                redirigir(req, res);
+                return;
+            }
             vehiculoDAO.marcarImagenPrincipal(vehiculoId, imagenId);
-            guardarFlash(req, "mensaje", "Imagen principal actualizada.");
+            FlashUtil.guardarMensaje(req, "Imagen principal actualizada.");
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "Parámetros de imagen no válidos.");
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", "No se pudo actualizar la imagen principal: " + causaRaiz(e));
+            FlashUtil.guardarError(req, "Parámetros de imagen no válidos.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "No se pudo actualizar la imagen principal."));
+        }
+        redirigirEdicion(req, res, vehiculoId);
+    }
+
+    private void reordenarImagen(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        int vehiculoId = 0;
+        try {
+            vehiculoId = Integer.parseInt(req.getParameter("vehiculoId"));
+            int imagenId = Integer.parseInt(req.getParameter("imagenId"));
+            String direccion = texto(req, "direccion").toUpperCase();
+            if (!"SUBIR".equals(direccion) && !"BAJAR".equals(direccion)) {
+                FlashUtil.guardarError(req, "Dirección de reordenamiento no válida.");
+                redirigirEdicion(req, res, vehiculoId);
+                return;
+            }
+            if (!verificarVehiculoEditableParaGaleria(req, vehiculoId)) {
+                redirigir(req, res);
+                return;
+            }
+            vehiculoDAO.reordenarImagen(vehiculoId, imagenId, direccion);
+            FlashUtil.guardarMensaje(req, "Orden de la galería actualizado.");
+        } catch (NumberFormatException e) {
+            FlashUtil.guardarError(req, "Parámetros de reordenamiento no válidos.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "No se pudo reordenar la imagen."));
         }
         redirigirEdicion(req, res, vehiculoId);
     }
@@ -252,17 +299,41 @@ public class VehiculoServlet extends HttpServlet {
         try {
             vehiculoId = Integer.parseInt(req.getParameter("vehiculoId"));
             int imagenId = Integer.parseInt(req.getParameter("imagenId"));
-            String publicId = vehiculoDAO.eliminarImagen(imagenId);
-            if (publicId != null && !publicId.isBlank()) {
-                cloudinary.eliminarImagen(publicId);
+            if (!verificarVehiculoEditableParaGaleria(req, vehiculoId)) {
+                redirigir(req, res);
+                return;
             }
-            guardarFlash(req, "mensaje", "Imagen eliminada de la galería.");
+            String publicId = vehiculoDAO.eliminarImagen(vehiculoId, imagenId);
+            if (publicId != null && !publicId.isBlank()) {
+                boolean borradoRemoto = cloudinary.eliminarImagen(publicId);
+                if (!borradoRemoto) {
+                    ErroresUtil.registrarAdvertencia("La imagen se eliminó de BD pero no pudo borrarse en Cloudinary: " + publicId, null);
+                    FlashUtil.guardarMensaje(req, "Imagen eliminada de la galería (aviso: no se pudo confirmar el borrado remoto en Cloudinary).");
+                    redirigirEdicion(req, res, vehiculoId);
+                    return;
+                }
+            }
+            FlashUtil.guardarMensaje(req, "Imagen eliminada de la galería.");
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "Parámetros de imagen no válidos.");
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", "No se pudo eliminar la imagen: " + causaRaiz(e));
+            FlashUtil.guardarError(req, "Parámetros de imagen no válidos.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "No se pudo eliminar la imagen."));
         }
         redirigirEdicion(req, res, vehiculoId);
+    }
+
+    private boolean verificarVehiculoEditableParaGaleria(HttpServletRequest req, int vehiculoId) {
+        Vehiculo actual = vehiculoDAO.obtenerPorId(vehiculoId);
+        if (actual == null) {
+            FlashUtil.guardarError(req, "El vehículo solicitado no existe.");
+            return false;
+        }
+        if (!actual.isEditable()) {
+            FlashUtil.guardarError(req,
+                    "No se puede modificar la galería de un vehículo en estado " + actual.getNombreEstado() + ".");
+            return false;
+        }
+        return true;
     }
 
     private List<String> procesarImagenesSubidas(HttpServletRequest req, int vehiculoId)
@@ -301,13 +372,20 @@ public class VehiculoServlet extends HttpServlet {
                 continue;
             }
 
+            CloudinaryService.ResultadoSubida sub = null;
             try (InputStream is = part.getInputStream()) {
                 byte[] bytes = is.readAllBytes();
-                CloudinaryService.ResultadoSubida res = cloudinary.subirImagen(bytes, nombre, mime, "vehiculos");
-                VehiculoImagen img = new VehiculoImagen(vehiculoId, res.url(), res.publicId(), false, 0);
+                sub = cloudinary.subirImagen(bytes, nombre, mime, "vehiculos");
+                VehiculoImagen img = new VehiculoImagen(vehiculoId, sub.url(), sub.publicId(), false, 0);
                 vehiculoDAO.insertarImagen(img);
-            } catch (IOException | PersistenceException e) {
-                avisos.add("Error con '" + nombre + "': " + causaRaiz(e));
+            } catch (IOException e) {
+                avisos.add("Error al subir '" + nombre + "': " + e.getMessage());
+            } catch (RuntimeException e) {
+                // Compensación: eliminar imagen recién subida a Cloudinary para evitar archivos huérfanos
+                if (sub != null && sub.publicId() != null && !sub.publicId().isBlank()) {
+                    cloudinary.eliminarImagen(sub.publicId());
+                }
+                avisos.add("Error al registrar '" + nombre + "' en BD: " + ErroresUtil.manejar(e, "Error de persistencia."));
             }
         }
         return avisos;
@@ -328,7 +406,7 @@ public class VehiculoServlet extends HttpServlet {
 
             Vehiculo actual = vehiculoDAO.obtenerPorId(id);
             if (actual == null) {
-                guardarFlash(req, "error", "El vehículo solicitado no existe.");
+                FlashUtil.guardarError(req, "El vehículo solicitado no existe.");
                 redirigir(req, res);
                 return;
             }
@@ -340,34 +418,28 @@ public class VehiculoServlet extends HttpServlet {
                     .findFirst()
                     .orElse("");
 
-            if (actual.isInactivo()) {
-                if (!"Disponible".equalsIgnoreCase(nombreDestino)) {
-                    guardarFlash(req, "error", "Un vehículo inactivo solo puede reactivarse a estado Disponible.");
-                    redirigir(req, res);
-                    return;
+            if (!ReglasNegocioServicio.esTransicionDesactivacionPermitida(actual.getNombreEstado(), nombreDestino)) {
+                if (actual.isInactivo()) {
+                    FlashUtil.guardarError(req, "Un vehículo inactivo solo puede reactivarse a estado Disponible.");
+                } else if (actual.isEditable()) {
+                    FlashUtil.guardarError(req, "Acción de estado no permitida.");
+                } else {
+                    FlashUtil.guardarError(req,
+                            "No se puede desactivar un vehículo en estado " + actual.getNombreEstado()
+                            + " (solo se permite en Disponible, En revisión o Mantenimiento).");
                 }
-            } else if (actual.isEditable()) {
-                if (!"Inactivo".equalsIgnoreCase(nombreDestino)) {
-                    guardarFlash(req, "error", "Acción de estado no permitida.");
-                    redirigir(req, res);
-                    return;
-                }
-            } else {
-                guardarFlash(req, "error",
-                        "No se puede desactivar un vehículo en estado " + actual.getNombreEstado()
-                        + " (solo se permite en Disponible, En revisión o Mantenimiento).");
                 redirigir(req, res);
                 return;
             }
 
             vehiculoDAO.cambiarEstado(id, nuevoEstadoId);
-            guardarFlash(req, "mensaje", actual.isInactivo()
+            FlashUtil.guardarMensaje(req, actual.isInactivo()
                     ? "Vehículo reactivado correctamente."
                     : "Vehículo desactivado correctamente.");
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "Parámetros de estado no válidos.");
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", causaRaiz(e));
+            FlashUtil.guardarError(req, "Parámetros de estado no válidos.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "No se pudo cambiar el estado del vehículo."));
         }
         redirigir(req, res);
     }
@@ -384,7 +456,7 @@ public class VehiculoServlet extends HttpServlet {
             req.setAttribute("modelos", modeloDAO.listarActivos());
 
             List<EstadoVehiculo> estadosPermitidos = vehiculoDAO.listarEstadosVehiculo().stream()
-                    .filter(e -> Vehiculo.esEstadoOperativoEditable(e.getNombre()))
+                    .filter(e -> ReglasNegocioServicio.esEstadoOperativoEditable(e.getNombre()))
                     .toList();
             req.setAttribute("estadosVehiculo", estadosPermitidos);
 
@@ -392,8 +464,8 @@ public class VehiculoServlet extends HttpServlet {
             req.setAttribute("tiposCombustible", vehiculoDAO.listarTiposCombustible());
             req.setAttribute("condicionesVehiculo", vehiculoDAO.listarCondicionesVehiculo());
             req.setAttribute("sucursales", vehiculoDAO.listarSucursalesActivas());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "Error al cargar las listas desplegables: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "Error al cargar las listas desplegables."));
         }
         req.getRequestDispatcher(VISTA_FORM).forward(req, res);
     }
@@ -490,9 +562,6 @@ public class VehiculoServlet extends HttpServlet {
 
         try {
             v.setMarcaId(Integer.parseInt(texto(req, "marcaId")));
-            if (v.getMarcaId() > 0) {
-                // Se usa solo para re-enfocar el combo de marca si hay error de validación
-            }
         } catch (NumberFormatException ignored) {}
 
         try {
@@ -530,13 +599,13 @@ public class VehiculoServlet extends HttpServlet {
             errores.add("Seleccione una sucursal válida.");
         }
 
-        // Identificador (VIN de 17 caracteres, obligatorio para todos los vehículos)
-        String identificador = texto(req, "identificador").toUpperCase();
+        // Identificador (VIN de 17 caracteres bajo norma ISO 3779: excluye I, O, Q)
+        String identificador = ReglasNegocioServicio.normalizarVin(texto(req, "identificador"));
         v.setIdentificador(identificador);
         if (identificador.isEmpty()) {
             errores.add("El código VIN (identificador) es obligatorio.");
-        } else if (!PATRON_VIN.matcher(identificador).matches()) {
-            errores.add("El código VIN debe tener exactamente 17 caracteres alfanuméricos (letras A-Z y números 0-9).");
+        } else if (!ReglasNegocioServicio.esVinValidoIso3779(identificador)) {
+            errores.add("El código VIN debe cumplir la norma ISO 3779: exactamente 17 caracteres alfanuméricos (A-Z, 0-9 sin las letras I, O ni Q).");
         }
 
         // Placa: prohibida en Venta + Nuevo; obligatoria en el resto
@@ -545,15 +614,15 @@ public class VehiculoServlet extends HttpServlet {
             esVentaNuevo = esCondicionNuevo(vv.getCondicionVehiculoId());
         }
 
-        String placa = texto(req, "placa").toUpperCase();
+        String placa = ReglasNegocioServicio.normalizarPlaca(texto(req, "placa"));
         if (esVentaNuevo) {
-            if (!placa.isEmpty()) {
+            if (placa != null) {
                 errores.add("Los vehículos nuevos en venta no deben llevar placa.");
             }
             v.setPlaca(null);
         } else {
             v.setPlaca(placa);
-            if (placa.isEmpty()) {
+            if (placa == null) {
                 errores.add("La placa es obligatoria para vehículos de alquiler, seminuevos o usados.");
             } else if (placa.length() > 20) {
                 errores.add("La placa no debe superar los 20 caracteres.");
@@ -576,7 +645,6 @@ public class VehiculoServlet extends HttpServlet {
             errores.add("El año no es válido.");
         }
 
-        // Capacidad de maletero en litros (> 0)
         try {
             int litros = Integer.parseInt(texto(req, "capacidadMaleteroLitros"));
             if (litros <= 0) {
@@ -588,7 +656,6 @@ public class VehiculoServlet extends HttpServlet {
             errores.add("La capacidad de maletero (litros) es obligatoria y debe ser un número entero.");
         }
 
-        // Kilometraje centralizado en Vehiculo (RN-23)
         try {
             int km = Integer.parseInt(texto(req, "kilometrajeActual"));
             if (km < 0) {
@@ -635,35 +702,13 @@ public class VehiculoServlet extends HttpServlet {
                     return "Nuevo".equalsIgnoreCase(cv.getNombre() == null ? "" : cv.getNombre().trim());
                 }
             }
-        } catch (PersistenceException ignored) {}
+        } catch (RuntimeException ignored) {}
         return false;
-    }
-
-    private String causaRaiz(Throwable t) {
-        Throwable c = t;
-        while (c.getCause() != null) c = c.getCause();
-        return c.getMessage();
     }
 
     private String texto(HttpServletRequest req, String nombre) {
         String v = req.getParameter(nombre);
         return v == null ? "" : v.trim();
-    }
-
-    private void guardarFlash(HttpServletRequest req, String tipo, String msg) {
-        req.getSession().setAttribute(tipo, msg);
-    }
-
-    private void moverFlash(HttpServletRequest req) {
-        HttpSession s = req.getSession(false);
-        if (s == null) return;
-        for (String k : new String[]{"mensaje", "error"}) {
-            Object v = s.getAttribute(k);
-            if (v != null) {
-                req.setAttribute(k, v);
-                s.removeAttribute(k);
-            }
-        }
     }
 
     private void redirigir(HttpServletRequest req, HttpServletResponse res) throws IOException {

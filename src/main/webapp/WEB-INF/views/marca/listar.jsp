@@ -10,22 +10,25 @@
     <title>Marcas de Vehículos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="marcas" />
+    <jsp:param name="titulo" value="Marcas" />
 </jsp:include>
+
 <div class="contenedor">
     <div class="encabezado">
         <div>
             <h1>Marcas de Vehículos</h1>
-            <p class="subtitulo">Catálogo de fabricantes registrados en la flota</p>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/marcas?accion=nuevo">+ Nueva Marca</a>
+            <a class="btn" href="${ctx}/marcas?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Marca</a>
         </div>
     </div>
 
@@ -84,6 +87,7 @@
 
                                 <form method="post" action="${ctx}/marcas" style="margin:0;"
                                       onsubmit="return ${m.activo} ? confirm('¿Desactivar la marca ${fn:escapeXml(m.nombre)}?') : true;">
+                                    <input type="hidden" name="csrfToken" value="${csrfToken}">
                                     <input type="hidden" name="accion" value="estado">
                                     <input type="hidden" name="id" value="${m.marcaId}">
                                     <input type="hidden" name="activo" value="${!m.activo}">
@@ -145,5 +149,7 @@
     aplicarFiltros();
 })();
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

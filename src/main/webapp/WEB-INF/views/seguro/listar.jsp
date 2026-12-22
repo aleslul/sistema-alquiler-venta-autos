@@ -9,18 +9,24 @@
     <title>Seguros de Alquiler</title>
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="seguros" />
+    <jsp:param name="titulo" value="Seguros" />
+</jsp:include>
+
 <div class="contenedor">
     <div class="encabezado">
         <div>
             <h1>Seguros de Alquiler</h1>
-            <p class="subtitulo">Planes de cobertura y consulta de seguros aplicados a reservas</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
             <a class="btn btn-secundario" href="${ctx}/accesorios">Accesorios</a>
-            <a class="btn" href="${ctx}/seguros?accion=nuevo">+ Nuevo Seguro</a>
+            <a class="btn" href="${ctx}/seguros?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Seguro</a>
         </div>
     </div>
 
@@ -57,6 +63,7 @@
                             <div class="acciones">
                                 <a class="btn btn-sm btn-secundario" href="${ctx}/seguros?accion=editar&id=${s.seguroId}">Editar</a>
                                 <form method="post" action="${ctx}/seguros" onsubmit="return confirm('¿Eliminar el plan ${s.nombre}?');">
+                                    <input type="hidden" name="csrfToken" value="${csrfToken}">
                                     <input type="hidden" name="accion" value="eliminar">
                                     <input type="hidden" name="id" value="${s.seguroId}">
                                     <button type="submit" class="btn btn-sm btn-peligro">Eliminar</button>
@@ -113,5 +120,7 @@
         </c:if>
     </div>
 </div>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

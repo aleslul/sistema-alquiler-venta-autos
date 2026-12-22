@@ -4,16 +4,16 @@ import com.becerra.alquilerventa.dao.AccesorioDAO;
 import com.becerra.alquilerventa.dao.impl.AccesorioDAOImpl;
 import com.becerra.alquilerventa.modelo.Accesorio;
 import com.becerra.alquilerventa.modelo.SucursalAccesorio;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -56,7 +56,7 @@ public class AccesorioServlet extends HttpServlet {
 
     private void listar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
         int sucursalFiltro = 0;
         String sucParam = request.getParameter("sucursalId");
         if (sucParam != null && !sucParam.isBlank()) {
@@ -68,8 +68,8 @@ public class AccesorioServlet extends HttpServlet {
             request.setAttribute("accesorios", accesorioDAO.listar());
             request.setAttribute("stocks", accesorioDAO.listarStockPorSucursal(sucursalFiltro));
             request.setAttribute("sucursales", accesorioDAO.listarSucursales());
-        } catch (SQLException e) {
-            request.setAttribute("error", "Error al cargar accesorios o stock: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "Error al cargar accesorios o stock."));
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
     }
@@ -80,16 +80,16 @@ public class AccesorioServlet extends HttpServlet {
             int id = Integer.parseInt(request.getParameter("id"));
             Accesorio a = accesorioDAO.obtenerPorId(id);
             if (a == null) {
-                guardarMensajeFlash(request, "error", "El accesorio no existe.");
+                FlashUtil.guardarError(request, "El accesorio no existe.");
                 redirigirAlListado(request, response, 0);
                 return;
             }
             mostrarFormulario(request, response, a, null);
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID de accesorio no válido.");
+            FlashUtil.guardarError(request, "ID de accesorio no válido.");
             redirigirAlListado(request, response, 0);
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", "Error al obtener accesorio: " + e.getMessage());
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "Error al obtener accesorio."));
             redirigirAlListado(request, response, 0);
         }
     }
@@ -107,14 +107,14 @@ public class AccesorioServlet extends HttpServlet {
         try {
             if (a.getAccesorioId() > 0) {
                 accesorioDAO.actualizar(a);
-                guardarMensajeFlash(request, "mensaje", "Accesorio actualizado correctamente.");
+                FlashUtil.guardarMensaje(request, "Accesorio actualizado correctamente.");
             } else {
                 accesorioDAO.insertar(a);
-                guardarMensajeFlash(request, "mensaje", "Accesorio registrado correctamente.");
+                FlashUtil.guardarMensaje(request, "Accesorio registrado correctamente.");
             }
             redirigirAlListado(request, response, 0);
-        } catch (SQLException e) {
-            errores.add(e.getMessage());
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo guardar el accesorio."));
             mostrarFormulario(request, response, a, errores);
         }
     }
@@ -124,9 +124,11 @@ public class AccesorioServlet extends HttpServlet {
         try {
             int id = Integer.parseInt(request.getParameter("id"));
             accesorioDAO.eliminar(id);
-            guardarMensajeFlash(request, "mensaje", "Accesorio eliminado correctamente.");
-        } catch (Exception e) {
-            guardarMensajeFlash(request, "error", e.getMessage());
+            FlashUtil.guardarMensaje(request, "Accesorio eliminado correctamente.");
+        } catch (NumberFormatException e) {
+            FlashUtil.guardarError(request, "ID de accesorio no válido.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se puede eliminar el accesorio porque tiene stock o reservas asociadas."));
         }
         redirigirAlListado(request, response, 0);
     }
@@ -140,7 +142,7 @@ public class AccesorioServlet extends HttpServlet {
             int stockTotal = Integer.parseInt(texto(request, "stockTotal"));
 
             if (sucursalId <= 0 || accesorioId <= 0 || stockTotal < 0) {
-                guardarMensajeFlash(request, "error", "Seleccione sucursal, accesorio y un stock total >= 0.");
+                FlashUtil.guardarError(request, "Seleccione sucursal, accesorio y un stock total >= 0.");
                 redirigirAlListado(request, response, sucursalId);
                 return;
             }
@@ -151,11 +153,11 @@ public class AccesorioServlet extends HttpServlet {
             sa.setStockTotal(stockTotal);
 
             accesorioDAO.guardarStock(sa);
-            guardarMensajeFlash(request, "mensaje", "Stock por sucursal guardado correctamente.");
+            FlashUtil.guardarMensaje(request, "Stock por sucursal guardado correctamente.");
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "Verifique los valores numéricos de stock.");
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", e.getMessage());
+            FlashUtil.guardarError(request, "Verifique los valores numéricos de stock.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "Error al guardar stock en sucursal."));
         }
         redirigirAlListado(request, response, sucursalId);
     }
@@ -167,9 +169,11 @@ public class AccesorioServlet extends HttpServlet {
             sucursalId = Integer.parseInt(texto(request, "sucursalId"));
             int accesorioId = Integer.parseInt(texto(request, "accesorioId"));
             accesorioDAO.eliminarStock(sucursalId, accesorioId);
-            guardarMensajeFlash(request, "mensaje", "Asignación de stock eliminada.");
-        } catch (Exception e) {
-            guardarMensajeFlash(request, "error", e.getMessage());
+            FlashUtil.guardarMensaje(request, "Asignación de stock eliminada.");
+        } catch (NumberFormatException e) {
+            FlashUtil.guardarError(request, "Parámetros de stock no válidos.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se puede eliminar el stock porque hay reservas asociadas."));
         }
         redirigirAlListado(request, response, sucursalId);
     }
@@ -181,8 +185,8 @@ public class AccesorioServlet extends HttpServlet {
         request.setAttribute("errores", errores);
         try {
             request.setAttribute("tiposCobro", accesorioDAO.listarTiposCobro());
-        } catch (SQLException e) {
-            request.setAttribute("error", "No se pudieron cargar los tipos de cobro: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los tipos de cobro."));
         }
         request.getRequestDispatcher(VISTA_FORMULARIO).forward(request, response);
     }
@@ -218,22 +222,6 @@ public class AccesorioServlet extends HttpServlet {
     private String texto(HttpServletRequest request, String nombre) {
         String valor = request.getParameter(nombre);
         return valor == null ? "" : valor.trim();
-    }
-
-    private void guardarMensajeFlash(HttpServletRequest request, String tipo, String texto) {
-        request.getSession().setAttribute(tipo, texto);
-    }
-
-    private void moverMensajeFlash(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) return;
-        for (String tipo : new String[]{"mensaje", "error"}) {
-            Object valor = session.getAttribute(tipo);
-            if (valor != null) {
-                request.setAttribute(tipo, valor);
-                session.removeAttribute(tipo);
-            }
-        }
     }
 
     private void redirigirAlListado(HttpServletRequest request, HttpServletResponse response, int sucursalId)

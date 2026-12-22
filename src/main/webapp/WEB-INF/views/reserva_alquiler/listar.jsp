@@ -11,15 +11,16 @@
     <title>Reservas de Alquiler | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-
-<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="alquiler" />
+    <jsp:param name="titulo" value="Alquileres" />
 </jsp:include>
 
 <jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
@@ -28,11 +29,9 @@
     <div class="encabezado">
         <div>
             <h1>Reservas de Alquiler</h1>
-            <p class="subtitulo">Seguimiento de alquileres multi-vehículo, sedes y garantías reembolsables</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
-            <a class="btn" href="${ctx}/reservas-alquiler/nuevo">+ Nueva Reserva</a>
+            <a class="btn" href="${ctx}/reservas-alquiler/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Reserva</a>
         </div>
     </div>
 
@@ -89,7 +88,7 @@
                         <td><c:out value="${r.devPrevistaTexto}" /></td>
                         <td>
                             <c:out value="${r.nombreSucursalRecogida}" />
-                            <span class="celda-secundaria">&rarr; <c:out value="${r.nombreSucursalDevolucion}" /></span>
+                            <span class="celda-secundaria">Dev.: <c:out value="${r.nombreSucursalDevolucion}" /></span>
                         </td>
                         <td>
                             <strong>${r.cantidadVehiculos}</strong> unid.
@@ -143,7 +142,7 @@
                                     <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-alquiler">Limpiar filtros</a>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="btn btn-sm" href="${ctx}/reservas-alquiler/nuevo">+ Nueva Reserva</a>
+                                    <a class="btn btn-sm" href="${ctx}/reservas-alquiler/nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Reserva</a>
                                 </c:otherwise>
                             </c:choose>
                         </td>
@@ -159,5 +158,7 @@
 </div>
 
 <script src="${ctx}/assets/js/ui-componentes.js"></script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

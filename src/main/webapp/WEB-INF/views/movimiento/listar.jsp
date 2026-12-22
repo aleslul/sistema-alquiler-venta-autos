@@ -9,18 +9,24 @@
     <title>Kardex de Movimientos de Flota</title>
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="movimientos" />
+    <jsp:param name="titulo" value="Movimientos de Flota" />
+</jsp:include>
+
 <div class="contenedor">
     <div class="encabezado">
         <div>
             <h1>Kardex de Movimientos de Flota</h1>
-            <p class="subtitulo">Historial de entradas, salidas, traslados entre sedes y bajas</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
             <a class="btn btn-secundario" href="${ctx}/sucursales">Sucursales</a>
-            <a class="btn" href="${ctx}/movimientos-flota?accion=nuevo">+ Nuevo Movimiento</a>
+            <a class="btn" href="${ctx}/movimientos-flota?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Movimiento</a>
         </div>
     </div>
 
@@ -88,5 +94,7 @@
         </table>
     </div>
 </div>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

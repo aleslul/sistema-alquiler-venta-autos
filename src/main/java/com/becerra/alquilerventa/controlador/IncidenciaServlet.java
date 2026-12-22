@@ -8,7 +8,11 @@ import com.becerra.alquilerventa.modelo.EstadoPago;
 import com.becerra.alquilerventa.modelo.GravedadIncidencia;
 import com.becerra.alquilerventa.modelo.Incidencia;
 import com.becerra.alquilerventa.modelo.IncidenciaEvidencia;
+import com.becerra.alquilerventa.servicio.ReglasNegocioServicio;
 import com.becerra.alquilerventa.util.CloudinaryService;
+import com.becerra.alquilerventa.util.CsrfUtil;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
@@ -16,7 +20,6 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
 
 import java.io.IOException;
@@ -78,8 +81,15 @@ public class IncidenciaServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
-        String accion = req.getParameter("accion");
 
+        // Validación CSRF explícita (crítica para solicitudes multipart/form-data en Tomcat 10.1)
+        if (!CsrfUtil.esValido(req)) {
+            req.setAttribute("errorDetalle", "Tu sesión de formulario expiró o el token de seguridad no es válido. Recarga la página e inténtalo nuevamente.");
+            res.sendError(HttpServletResponse.SC_FORBIDDEN, "Token CSRF inválido o ausente.");
+            return;
+        }
+
+        String accion = req.getParameter("accion");
         if ("guardar".equals(accion)) {
             guardar(req, res);
         } else if ("estadoPago".equals(accion)) {
@@ -93,40 +103,40 @@ public class IncidenciaServlet extends HttpServlet {
 
     private void listar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
-        moverFlash(req);
+        FlashUtil.mover(req);
         try {
             req.setAttribute("incidencias", incidenciaDAO.listar());
             req.setAttribute("gravedades", incidenciaDAO.listarGravedades());
             req.setAttribute("estadosPago", incidenciaDAO.listarEstadosPago());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar las incidencias: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las incidencias."));
         }
         req.getRequestDispatcher(VISTA_LISTAR).forward(req, res);
     }
 
     private void editar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
-        moverFlash(req);
+        FlashUtil.mover(req);
         try {
             int id = Integer.parseInt(req.getParameter("id"));
             Incidencia inc = incidenciaDAO.obtenerPorId(id);
             if (inc == null) {
-                guardarFlash(req, "error", "La incidencia solicitada no existe.");
+                FlashUtil.guardarError(req, "La incidencia solicitada no existe.");
                 redirigir(req, res);
                 return;
             }
             if (inc.isPagada()) {
-                guardarFlash(req, "error", "No se puede editar una incidencia cuya penalidad ya fue pagada/cancelada.");
+                FlashUtil.guardarError(req, "No se puede editar una incidencia cuya penalidad ya fue pagada/cancelada.");
                 redirigir(req, res);
                 return;
             }
             cargarEvidencias(inc);
             mostrarFormulario(req, res, inc, null);
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "ID de incidencia no válido.");
+            FlashUtil.guardarError(req, "ID de incidencia no válido.");
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", "Error al obtener la incidencia: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "Error al obtener la incidencia."));
             redirigir(req, res);
         }
     }
@@ -147,21 +157,21 @@ public class IncidenciaServlet extends HttpServlet {
             try {
                 Incidencia actual = incidenciaDAO.obtenerPorId(inc.getIncidenciaId());
                 if (actual == null) {
-                    guardarFlash(req, "error", "La incidencia solicitada no existe.");
+                    FlashUtil.guardarError(req, "La incidencia solicitada no existe.");
                     redirigir(req, res);
                     return;
                 }
                 if (actual.isPagada()) {
-                    guardarFlash(req, "error", "No se puede modificar una incidencia cuya penalidad ya fue pagada/cancelada.");
+                    FlashUtil.guardarError(req, "No se puede modificar una incidencia cuya penalidad ya fue pagada/cancelada.");
                     redirigir(req, res);
                     return;
                 }
-            } catch (PersistenceException e) {
-                errores.add("No se pudo verificar el estado actual de la incidencia: " + causaRaiz(e));
+            } catch (RuntimeException e) {
+                errores.add(ErroresUtil.manejar(e, "No se pudo verificar el estado actual de la incidencia."));
             }
         }
 
-        // 2. Validar evidencias antes de guardar (obligatoria al menos 1 foto en Moderado o Grave)
+        // 2. Validar evidencias antes de persistir (obligatoria al menos 1 foto en Moderado o Grave)
         List<Part> partesValidas = recolectarPartesValidas(req, errores);
         boolean requiereEvidencia = requiereEvidenciaFotografica(inc.getGravedadId());
         int evidenciasExistentes = 0;
@@ -170,7 +180,12 @@ public class IncidenciaServlet extends HttpServlet {
             evidenciasExistentes = inc.getEvidencias().size();
         }
         if (requiereEvidencia && (partesValidas.size() + evidenciasExistentes) == 0) {
-            errores.add("Las incidencias de gravedad Moderada (30%) o Grave (60%) requieren adjuntar al menos una fotografía de evidencia.");
+            errores.add("Las incidencias de gravedad Moderada (" + ReglasNegocioServicio.PORCENTAJE_PENALIDAD_MODERADO
+                    + "%) o Grave (" + ReglasNegocioServicio.PORCENTAJE_PENALIDAD_GRAVE
+                    + "%) requieren adjuntar al menos una fotografía de evidencia.");
+        }
+        if (!partesValidas.isEmpty() && !cloudinary.estaConfigurado()) {
+            errores.add("No es posible subir evidencias porque Cloudinary no está configurado en cloudinary.properties.");
         }
 
         if (!errores.isEmpty()) {
@@ -178,27 +193,76 @@ public class IncidenciaServlet extends HttpServlet {
             return;
         }
 
+        // 3. Subir primero a Cloudinary para evitar guardar incidencias obligatorias sin evidencia
+        List<CloudinaryService.ResultadoSubida> subidas = new ArrayList<>();
+        List<String> avisosSubida = new ArrayList<>();
+        for (Part part : partesValidas) {
+            String nombre = part.getSubmittedFileName();
+            String mime = part.getContentType() == null ? "" : part.getContentType().toLowerCase();
+            try (InputStream is = part.getInputStream()) {
+                byte[] bytes = is.readAllBytes();
+                subidas.add(cloudinary.subirImagen(bytes, nombre, mime, "incidencias"));
+            } catch (IOException e) {
+                avisosSubida.add("Error con '" + nombre + "': " + e.getMessage());
+            }
+        }
+
+        // Si las evidencias eran obligatorias y no se logró subir ninguna nueva ni había previas, abortar sin tocar BD
+        if (requiereEvidencia && (evidenciasExistentes + subidas.size()) == 0) {
+            limpiarSubidasCloudinary(subidas);
+            errores.add("No se pudo registrar la incidencia porque falló la subida de las evidencias obligatorias: "
+                    + String.join(" ", avisosSubida));
+            mostrarFormulario(req, res, inc, errores);
+            return;
+        }
+
+        // 4. Persistir incidencia + evidencias; si falla BD, compensar limpiando Cloudinary
         try {
+            if (!subidas.isEmpty() && (inc.getEvidenciaUrl() == null || inc.getEvidenciaUrl().isBlank())) {
+                inc.setEvidenciaUrl(subidas.get(0).url());
+            }
+
             if (esEdicion) {
                 incidenciaDAO.actualizar(inc);
             } else {
                 incidenciaDAO.insertar(inc);
             }
 
-            List<String> avisos = subirEvidenciasCloudinary(partesValidas, inc.getIncidenciaId());
+            List<CloudinaryService.ResultadoSubida> noPersistidas = new ArrayList<>();
+            for (CloudinaryService.ResultadoSubida sub : subidas) {
+                try {
+                    incidenciaDAO.insertarEvidencia(new IncidenciaEvidencia(inc.getIncidenciaId(), sub.url(), sub.publicId()));
+                } catch (RuntimeException e) {
+                    noPersistidas.add(sub);
+                    avisosSubida.add("No se pudo asociar una evidencia en BD: " + ErroresUtil.manejar(e, "Error de persistencia."));
+                }
+            }
+            limpiarSubidasCloudinary(noPersistidas);
+
             String montoFmt = new DecimalFormat("0.00").format(inc.getCostoPenalidad());
             String msg = (esEdicion ? "Incidencia actualizada" : "Incidencia registrada")
                     + " correctamente. Penalidad calculada: S/ " + montoFmt + ".";
 
-            guardarFlash(req, "mensaje", msg);
-            if (!avisos.isEmpty()) {
-                guardarFlash(req, "error", "Algunas evidencias no se pudieron subir: " + String.join(" ", avisos));
+            // Un único mensaje flash coherente (nunca éxito + error contradictorios)
+            if (avisosSubida.isEmpty()) {
+                FlashUtil.guardarMensaje(req, msg);
+            } else {
+                FlashUtil.guardarError(req, msg + " Avisos en evidencias: " + String.join(" ", avisosSubida));
             }
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            errores.add(causaRaiz(e));
+        } catch (RuntimeException e) {
+            limpiarSubidasCloudinary(subidas);
+            errores.add(ErroresUtil.manejar(e, "No se pudo guardar la incidencia."));
             if (esEdicion) cargarEvidencias(inc);
             mostrarFormulario(req, res, inc, errores);
+        }
+    }
+
+    private void limpiarSubidasCloudinary(List<CloudinaryService.ResultadoSubida> subidas) {
+        for (CloudinaryService.ResultadoSubida sub : subidas) {
+            if (sub != null && sub.publicId() != null && !sub.publicId().isBlank()) {
+                cloudinary.eliminarImagen(sub.publicId());
+            }
         }
     }
 
@@ -207,11 +271,11 @@ public class IncidenciaServlet extends HttpServlet {
             int id = Integer.parseInt(req.getParameter("id"));
             int estadoPagoId = Integer.parseInt(req.getParameter("estadoPagoId"));
             incidenciaDAO.cambiarEstadoPago(id, estadoPagoId);
-            guardarFlash(req, "mensaje", "Estado de pago de la incidencia actualizado.");
+            FlashUtil.guardarMensaje(req, "Estado de pago de la incidencia actualizado.");
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "Parámetros de estado de pago no válidos.");
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", "No se pudo actualizar el estado de pago: " + causaRaiz(e));
+            FlashUtil.guardarError(req, "Parámetros de estado de pago no válidos.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "No se pudo actualizar el estado de pago."));
         }
         redirigir(req, res);
     }
@@ -221,15 +285,18 @@ public class IncidenciaServlet extends HttpServlet {
         try {
             incidenciaId = Integer.parseInt(req.getParameter("incidenciaId"));
             int evidenciaId = Integer.parseInt(req.getParameter("evidenciaId"));
-            String publicId = incidenciaDAO.eliminarEvidencia(evidenciaId);
+            String publicId = incidenciaDAO.eliminarEvidencia(incidenciaId, evidenciaId);
             if (publicId != null && !publicId.isBlank()) {
-                cloudinary.eliminarImagen(publicId);
+                boolean borradoRemoto = cloudinary.eliminarImagen(publicId);
+                if (!borradoRemoto) {
+                    ErroresUtil.registrarAdvertencia("La evidencia se eliminó de BD pero no pudo borrarse en Cloudinary: " + publicId, null);
+                }
             }
-            guardarFlash(req, "mensaje", "Evidencia eliminada correctamente.");
+            FlashUtil.guardarMensaje(req, "Evidencia eliminada correctamente.");
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "Parámetros de evidencia no válidos.");
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", "No se pudo eliminar la evidencia: " + causaRaiz(e));
+            FlashUtil.guardarError(req, "Parámetros de evidencia no válidos.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "No se pudo eliminar la evidencia."));
         }
         if (incidenciaId > 0) {
             res.sendRedirect(req.getContextPath() + "/incidencias?accion=editar&id=" + incidenciaId);
@@ -301,29 +368,6 @@ public class IncidenciaServlet extends HttpServlet {
         return validas;
     }
 
-    private List<String> subirEvidenciasCloudinary(List<Part> partes, int incidenciaId) throws IOException {
-        List<String> avisos = new ArrayList<>();
-        if (partes.isEmpty()) return avisos;
-
-        if (!cloudinary.estaConfigurado()) {
-            avisos.add("Configure Cloudinary en src/main/resources/cloudinary.properties.");
-            return avisos;
-        }
-
-        for (Part part : partes) {
-            String nombre = part.getSubmittedFileName();
-            String mime = part.getContentType() == null ? "" : part.getContentType().toLowerCase();
-            try (InputStream is = part.getInputStream()) {
-                byte[] bytes = is.readAllBytes();
-                CloudinaryService.ResultadoSubida sub = cloudinary.subirImagen(bytes, nombre, mime, "incidencias");
-                incidenciaDAO.insertarEvidencia(new IncidenciaEvidencia(incidenciaId, sub.url(), sub.publicId()));
-            } catch (IOException | PersistenceException e) {
-                avisos.add("Error con '" + nombre + "': " + causaRaiz(e));
-            }
-        }
-        return avisos;
-    }
-
     private int resolverEstadoPagoPendienteId() {
         try {
             List<EstadoPago> lista = incidenciaDAO.listarEstadosPago();
@@ -333,7 +377,7 @@ public class IncidenciaServlet extends HttpServlet {
                 }
             }
             return lista.isEmpty() ? 0 : lista.get(0).getEstadoPagoId();
-        } catch (PersistenceException e) {
+        } catch (RuntimeException e) {
             return 0;
         }
     }
@@ -343,17 +387,17 @@ public class IncidenciaServlet extends HttpServlet {
         try {
             for (GravedadIncidencia g : incidenciaDAO.listarGravedades()) {
                 if (g.getGravedadIncidenciaId() == gravedadId) {
-                    return g.getPorcentajePenalidad() >= 30;
+                    return ReglasNegocioServicio.requiereEvidenciaObligatoria(g.getNombre());
                 }
             }
-        } catch (PersistenceException ignored) {}
+        } catch (RuntimeException ignored) {}
         return false;
     }
 
     private void cargarEvidencias(Incidencia inc) {
         try {
             inc.setEvidencias(incidenciaDAO.listarEvidencias(inc.getIncidenciaId()));
-        } catch (PersistenceException ignored) {}
+        } catch (RuntimeException ignored) {}
     }
 
     private void mostrarFormulario(HttpServletRequest req, HttpServletResponse res,
@@ -366,8 +410,8 @@ public class IncidenciaServlet extends HttpServlet {
             req.setAttribute("trabajadores", inspeccionDAO.listarTrabajadoresActivos());
             req.setAttribute("gravedades", incidenciaDAO.listarGravedades());
             req.setAttribute("estadosPago", incidenciaDAO.listarEstadosPago());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar los catálogos del formulario: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los catálogos del formulario."));
         }
         req.getRequestDispatcher(VISTA_FORM).forward(req, res);
     }
@@ -433,28 +477,6 @@ public class IncidenciaServlet extends HttpServlet {
     private String texto(HttpServletRequest req, String nombre) {
         String v = req.getParameter(nombre);
         return v == null ? "" : v.trim();
-    }
-
-    private String causaRaiz(Throwable t) {
-        Throwable c = t;
-        while (c.getCause() != null) c = c.getCause();
-        return c.getMessage();
-    }
-
-    private void guardarFlash(HttpServletRequest req, String tipo, String msg) {
-        req.getSession().setAttribute(tipo, msg);
-    }
-
-    private void moverFlash(HttpServletRequest req) {
-        HttpSession s = req.getSession(false);
-        if (s == null) return;
-        for (String k : new String[]{"mensaje", "error"}) {
-            Object v = s.getAttribute(k);
-            if (v != null) {
-                req.setAttribute(k, v);
-                s.removeAttribute(k);
-            }
-        }
     }
 
     private void redirigir(HttpServletRequest req, HttpServletResponse res) throws IOException {

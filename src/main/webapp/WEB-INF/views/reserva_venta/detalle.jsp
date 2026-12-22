@@ -16,15 +16,16 @@
     <title>Detalle de Venta <c:out value="${reserva.codigoFormateado}" /> | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-
-<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="venta" />
+    <jsp:param name="titulo" value="Detalle de Venta" />
 </jsp:include>
 
 <jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
@@ -33,10 +34,9 @@
     <div class="encabezado">
         <div>
             <h1>Detalle de Venta <span class="codigo-pill" style="font-size: 16px; vertical-align: middle;"><c:out value="${reserva.codigoFormateado}" /></span></h1>
-            <p class="subtitulo">Información de separación, condiciones económicas y movimientos de caja</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/reservas-venta">&larr; Volver al listado</a>
+            <a class="btn btn-secundario" href="${ctx}/reservas-venta">Volver al listado</a>
             <c:if test="${reserva.nombreEstado != 'Cancelada'}">
                 <a class="btn btn-proforma" href="${ctx}/reservas-venta/${reserva.token}/proforma.pdf" target="_blank" rel="noopener">Proforma PDF</a>
             </c:if>
@@ -64,7 +64,7 @@
         </div>
     </div>
 
-    <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
+    <div class="seccion-tipo" style="display:block;">
         <h3>Información General</h3>
         <div class="grid-2" style="margin-bottom: 14px;">
             <div>
@@ -117,22 +117,22 @@
 
     <c:if test="${not empty inspecciones}">
         <div class="seccion-tipo" style="display:block;">
-            <h3>Inspección Pre-Entrega de Venta (RN-29)</h3>
+            <h3>Inspección Pre-Entrega de Venta</h3>
             <div class="tabla-contenedor">
                 <table class="tabla">
                     <thead><tr><th>Tipo</th><th>Resultado</th><th>Kilometraje</th><th>Combustible</th><th>Fecha</th></tr></thead>
                     <tbody>
                     <c:forEach var="ins" items="${inspecciones}">
                         <tr>
-                            <td><c:out value="${ins.tipoInspeccion}" /></td>
+                            <td><c:out value="${ins.tipoInspeccion()}" /></td>
                             <td>
-                                <span class="badge-estado ${ins.resultado == 'Aprobada' ? 'badge-activo' : (ins.resultado == 'Rechazada' ? 'badge-cancelada' : 'badge-pendiente')}">
-                                    <c:out value="${ins.resultado}" />
+                                <span class="badge-estado ${ins.resultado() == 'Aprobada' ? 'badge-activo' : (ins.resultado() == 'Rechazada' ? 'badge-cancelada' : 'badge-pendiente')}">
+                                    <c:out value="${ins.resultado()}" />
                                 </span>
                             </td>
-                            <td>${ins.kilometraje} km</td>
-                            <td><c:out value="${ins.nivelCombustible}" /></td>
-                            <td><c:out value="${ins.fechaTexto}" /></td>
+                            <td>${ins.kilometraje()} km</td>
+                            <td><c:out value="${ins.nivelCombustible()}" /></td>
+                            <td><c:out value="${ins.fechaTexto()}" /></td>
                         </tr>
                     </c:forEach>
                     </tbody>
@@ -174,5 +174,7 @@
 </div>
 
 <script src="${ctx}/assets/js/ui-componentes.js"></script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

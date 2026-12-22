@@ -1,28 +1,27 @@
 package com.becerra.alquilerventa.dao;
 
 import com.becerra.alquilerventa.modelo.*;
-import java.sql.SQLException;
 import java.util.List;
 
 public interface SucursalDAO {
-    List<Sucursal> listar() throws SQLException;
-    Sucursal obtenerPorId(int id) throws SQLException;
-    void insertar(Sucursal s) throws SQLException;
-    void insertar(Sucursal s, List<SucursalTelefono> telefonos, List<SucursalCorreo> correos) throws SQLException;
-    void actualizar(Sucursal s) throws SQLException;
-    void actualizar(Sucursal s, List<SucursalTelefono> telefonos, List<SucursalCorreo> correos) throws SQLException;
-    void eliminar(int id) throws SQLException;
+    List<Sucursal> listar();
+    Sucursal obtenerPorId(int id);
+    void insertar(Sucursal s);
+    void insertar(Sucursal s, List<SucursalTelefono> telefonos, List<SucursalCorreo> correos);
+    void actualizar(Sucursal s);
+    void actualizar(Sucursal s, List<SucursalTelefono> telefonos, List<SucursalCorreo> correos);
+    void eliminar(int id);
 
-    List<Empresa> listarEmpresas() throws SQLException;
-    List<EstadoSucursal> listarEstadosSucursal() throws SQLException;
+    List<Empresa> listarEmpresas();
+    List<EstadoSucursal> listarEstadosSucursal();
 
-    List<SucursalTelefono> listarTelefonos(int sucursalId) throws SQLException;
-    void insertarTelefono(SucursalTelefono t) throws SQLException;
-    void eliminarTelefono(int telefonoId) throws SQLException;
-    List<TipoTelefono> listarTiposTelefono() throws SQLException;
+    List<SucursalTelefono> listarTelefonos(int sucursalId);
+    void insertarTelefono(SucursalTelefono t);
+    void eliminarTelefono(int telefonoId);
+    List<TipoTelefono> listarTiposTelefono();
 
-    List<SucursalCorreo> listarCorreos(int sucursalId) throws SQLException;
-    void insertarCorreo(SucursalCorreo c) throws SQLException;
-    void eliminarCorreo(int correoId) throws SQLException;
-    List<TipoArea> listarTiposArea() throws SQLException;
+    List<SucursalCorreo> listarCorreos(int sucursalId);
+    void insertarCorreo(SucursalCorreo c);
+    void eliminarCorreo(int correoId);
+    List<TipoArea> listarTiposArea();
 }

@@ -9,7 +9,7 @@
     <title>Mis Reservas | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
@@ -26,18 +26,16 @@
     <div class="encabezado">
         <div>
             <h1>Mis Reservas</h1>
-            <p class="subtitulo">Historial de tus alquileres, compras y proformas comerciales</p>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/checkout/alquiler">+ Alquilar</a>
-            <a class="btn" href="${ctx}/checkout/venta">+ Comprar / Separar</a>
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
+            <a class="btn" href="${ctx}/catalogo/alquiler">Alquilar</a>
+            <a class="btn btn-secundario" href="${ctx}/catalogo/venta">Comprar</a>
+            <a class="btn btn-secundario" href="${ctx}/catalogo">Catálogo</a>
         </div>
     </div>
 
-    <!-- Ventas y Proformas -->
-    <div class="seccion-tipo" style="display:block; border-left: 4px solid #1e8e5a;">
-        <h3>Mis Separaciones y Compras de Vehículos</h3>
+    <section style="margin-bottom: 24px;">
+        <h2 style="font-size: 16px; font-weight: 700; margin: 0 0 10px; color: var(--texto);">Separaciones y compras</h2>
         <div class="tabla-contenedor">
             <table class="tabla">
                 <thead>
@@ -55,31 +53,31 @@
                 <tbody>
                 <c:forEach var="v" items="${ventas}">
                     <c:choose>
-                        <c:when test="${v.estado == 'Confirmada'}"><c:set var="claseV" value="badge-confirmada" /></c:when>
-                        <c:when test="${v.estado == 'Finalizada'}"><c:set var="claseV" value="badge-finalizada" /></c:when>
-                        <c:when test="${v.estado == 'Cancelada'}"><c:set var="claseV" value="badge-cancelada" /></c:when>
+                        <c:when test="${v.estado() == 'Confirmada'}"><c:set var="claseV" value="badge-confirmada" /></c:when>
+                        <c:when test="${v.estado() == 'Finalizada'}"><c:set var="claseV" value="badge-finalizada" /></c:when>
+                        <c:when test="${v.estado() == 'Cancelada'}"><c:set var="claseV" value="badge-cancelada" /></c:when>
                         <c:otherwise><c:set var="claseV" value="badge-pendiente" /></c:otherwise>
                     </c:choose>
                     <tr>
-                        <td><span class="codigo-pill"><c:out value="${v.codigo}" /></span></td>
+                        <td><span class="codigo-pill"><c:out value="${v.codigo()}" /></span></td>
                         <td>
-                            <span class="celda-principal"><c:out value="${v.vehiculo}" /></span>
-                            <span class="celda-secundaria"><c:out value="${v.identificador}" /></span>
+                            <span class="celda-principal"><c:out value="${v.vehiculo()}" /></span>
+                            <span class="celda-secundaria"><c:out value="${v.identificador()}" /></span>
                         </td>
                         <td>
-                            <c:out value="${v.modalidad}" />
-                            <span class="celda-secundaria"><c:out value="${v.sucursal}" /></span>
+                            <c:out value="${v.modalidad()}" />
+                            <span class="celda-secundaria"><c:out value="${v.sucursal()}" /></span>
                         </td>
-                        <td style="font-weight: 600; color: var(--marino);">S/ ${v.precioAcordado}</td>
+                        <td style="font-weight: 600; color: var(--marino);">S/ ${v.precioAcordado()}</td>
                         <td>
-                            <strong style="color: #18794b;">S/ ${v.separacion}</strong>
-                            <span class="celda-secundaria">Saldo: S/ ${v.saldo}</span>
+                            <strong style="color: #18794b;">S/ ${v.separacion()}</strong>
+                            <span class="celda-secundaria">Saldo: S/ ${v.saldo()}</span>
                         </td>
-                        <td><c:out value="${v.entregaPactada}" /></td>
-                        <td><span class="badge-estado ${claseV}"><c:out value="${v.estado}" /></span></td>
+                        <td><c:out value="${v.entregaPactada()}" /></td>
+                        <td><span class="badge-estado ${claseV}"><c:out value="${v.estado()}" /></span></td>
                         <td>
-                            <c:if test="${v.estado != 'Cancelada'}">
-                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${v.token}/proforma.pdf" target="_blank" rel="noopener">Ver PDF</a>
+                            <c:if test="${v.estado() != 'Cancelada'}">
+                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${v.token()}/proforma.pdf" target="_blank" rel="noopener">Ver PDF</a>
                             </c:if>
                         </td>
                     </tr>
@@ -90,11 +88,10 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
-    <!-- Alquileres -->
-    <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--azul);">
-        <h3>Mis Alquileres de Vehículos</h3>
+    <section>
+        <h2 style="font-size: 16px; font-weight: 700; margin: 0 0 10px; color: var(--texto);">Alquileres</h2>
         <div class="tabla-contenedor">
             <table class="tabla">
                 <thead>
@@ -111,31 +108,31 @@
                 <tbody>
                 <c:forEach var="a" items="${alquileres}">
                     <c:choose>
-                        <c:when test="${a.estado == 'Confirmada'}"><c:set var="claseA" value="badge-confirmada" /></c:when>
-                        <c:when test="${a.estado == 'Finalizada'}"><c:set var="claseA" value="badge-finalizada" /></c:when>
-                        <c:when test="${a.estado == 'Cancelada'}"><c:set var="claseA" value="badge-cancelada" /></c:when>
-                        <c:when test="${a.estado == 'En curso'}"><c:set var="claseA" value="badge-en-curso" /></c:when>
+                        <c:when test="${a.estado() == 'Confirmada'}"><c:set var="claseA" value="badge-confirmada" /></c:when>
+                        <c:when test="${a.estado() == 'Finalizada'}"><c:set var="claseA" value="badge-finalizada" /></c:when>
+                        <c:when test="${a.estado() == 'Cancelada'}"><c:set var="claseA" value="badge-cancelada" /></c:when>
+                        <c:when test="${a.estado() == 'En curso'}"><c:set var="claseA" value="badge-en-curso" /></c:when>
                         <c:otherwise><c:set var="claseA" value="badge-pendiente" /></c:otherwise>
                     </c:choose>
                     <tr>
-                        <td><span class="codigo-pill"><c:out value="${a.codigo}" /></span></td>
-                        <td><c:out value="${a.vehiculos}" /></td>
+                        <td><span class="codigo-pill"><c:out value="${a.codigo()}" /></span></td>
+                        <td><c:out value="${a.vehiculos()}" /></td>
                         <td>
-                            <c:out value="${a.recogida}" />
-                            <span class="celda-secundaria">&rarr; <c:out value="${a.devolucion}" /></span>
+                            <c:out value="${a.recogida()}" />
+                            <span class="celda-secundaria">Hasta: <c:out value="${a.devolucion()}" /></span>
                         </td>
                         <td>
-                            <c:out value="${a.sucursalRecogida}" />
-                            <span class="celda-secundaria">&rarr; <c:out value="${a.sucursalDevolucion}" /></span>
+                            <c:out value="${a.sucursalRecogida()}" />
+                            <span class="celda-secundaria">Dev.: <c:out value="${a.sucursalDevolucion()}" /></span>
                         </td>
                         <td>
-                            <strong style="color: var(--marino);">S/ ${a.montoTotal}</strong>
-                            <span class="celda-secundaria" style="color: #18794b;">Garantía: S/ ${a.deposito}</span>
+                            <strong style="color: var(--marino);">S/ ${a.montoTotal()}</strong>
+                            <span class="celda-secundaria" style="color: #18794b;">Garantía: S/ ${a.deposito()}</span>
                         </td>
-                        <td><span class="badge-estado ${claseA}"><c:out value="${a.estado}" /></span></td>
+                        <td><span class="badge-estado ${claseA}"><c:out value="${a.estado()}" /></span></td>
                         <td>
-                            <c:if test="${a.estado != 'Cancelada'}">
-                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${a.token}/comprobante.pdf" target="_blank" rel="noopener">Ver PDF</a>
+                            <c:if test="${a.estado() != 'Cancelada'}">
+                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${a.token()}/comprobante.pdf" target="_blank" rel="noopener">Ver PDF</a>
                             </c:if>
                         </td>
                     </tr>
@@ -146,7 +143,7 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 </div>
 
 <script src="${ctx}/assets/js/ui-componentes.js"></script>

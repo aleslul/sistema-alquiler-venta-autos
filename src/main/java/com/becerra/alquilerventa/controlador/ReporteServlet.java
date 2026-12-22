@@ -2,6 +2,7 @@ package com.becerra.alquilerventa.controlador;
 
 import com.becerra.alquilerventa.dao.ReporteDAO;
 import com.becerra.alquilerventa.dao.impl.ReporteDAOImpl;
+import com.becerra.alquilerventa.util.ErroresUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -9,7 +10,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
 @WebServlet("/reportes")
 public class ReporteServlet extends HttpServlet {
@@ -28,8 +28,8 @@ public class ReporteServlet extends HttpServlet {
             request.setAttribute("accesoriosUsados", reporteDAO.listarAccesoriosMasUsados());
             request.setAttribute("segurosUsados", reporteDAO.listarSegurosMasUsados());
             request.setAttribute("trabajadoresTop", reporteDAO.listarTrabajadoresMasOperaciones());
-        } catch (SQLException e) {
-            request.setAttribute("error", "No se pudieron cargar los reportes gerenciales: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los reportes gerenciales."));
         }
         request.getRequestDispatcher(VISTA_DASHBOARD).forward(request, response);
     }

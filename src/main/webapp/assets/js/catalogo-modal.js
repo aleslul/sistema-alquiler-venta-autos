@@ -22,6 +22,8 @@
     const elSubtotalBox = document.getElementById('modalSubtotalBox');
     const elSubtotalLabel = document.getElementById('modalSubtotalLabel');
     const elSubtotalValor = document.getElementById('modalSubtotalValor');
+    const elModalCta = document.getElementById('modalCta');
+    const elModalCtaNota = document.getElementById('modalCtaNota');
 
     let listaImagenes = [];
     let indiceActual = 0;
@@ -132,6 +134,21 @@
             elSubtotalBox.style.display = 'none';
         }
 
+        if (elModalCta) {
+            if (d.checkoutUrl) {
+                elModalCta.href = d.checkoutUrl;
+                elModalCta.textContent = d.checkoutTexto || 'Continuar';
+                elModalCta.className = (d.checkoutClase || 'btn') + ' modal-cta';
+                elModalCta.style.display = 'inline-flex';
+            } else {
+                elModalCta.style.display = 'none';
+            }
+        }
+        if (elModalCtaNota) {
+            elModalCtaNota.textContent = d.checkoutNota || '';
+            elModalCtaNota.style.display = d.checkoutNota ? 'block' : 'none';
+        }
+
         construirSpecs(card);
 
         overlay.classList.add('abierto');
@@ -148,8 +165,12 @@
     }
 
     document.querySelectorAll('.vehiculo-card').forEach(card => {
-        card.addEventListener('click', () => abrirModal(card));
+        card.addEventListener('click', e => {
+            if (e.target.closest('a')) return;
+            abrirModal(card);
+        });
         card.addEventListener('keydown', e => {
+            if (e.target.closest('a, button')) return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 abrirModal(card);

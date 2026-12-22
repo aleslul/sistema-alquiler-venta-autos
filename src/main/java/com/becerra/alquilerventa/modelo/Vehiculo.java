@@ -1,5 +1,7 @@
 package com.becerra.alquilerventa.modelo;
 
+import com.becerra.alquilerventa.servicio.ReglasNegocioServicio;
+import com.becerra.alquilerventa.util.IdCodec;
 import jakarta.persistence.*;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -101,7 +103,7 @@ public class Vehiculo implements Serializable {
 
     
     public boolean isInactivo() {
-        return "Inactivo".equalsIgnoreCase(nombreEstado);
+        return ReglasNegocioServicio.esEstadoInactivo(nombreEstado);
     }
 
     /**
@@ -112,13 +114,7 @@ public class Vehiculo implements Serializable {
     }
 
     public static boolean esEstadoOperativoEditable(String nombreEstado) {
-        if (nombreEstado == null) return false;
-        String n = nombreEstado.trim().toLowerCase()
-                .replace("ó", "o")
-                .replace("í", "i");
-        return "disponible".equals(n)
-            || "en revision".equals(n)
-            || "mantenimiento".equals(n);
+        return ReglasNegocioServicio.esEstadoOperativoEditable(nombreEstado);
     }
 
     public boolean isAlquiler() {
@@ -127,6 +123,10 @@ public class Vehiculo implements Serializable {
 
     public boolean isVenta() {
         return MODALIDAD_VENTA.equalsIgnoreCase(modalidad);
+    }
+
+    public String getToken() {
+        return vehiculoId > 0 ? IdCodec.encode(IdCodec.ENTIDAD_VEHICULO, vehiculoId) : "";
     }
 
     // ===== Getters polimórficos =====

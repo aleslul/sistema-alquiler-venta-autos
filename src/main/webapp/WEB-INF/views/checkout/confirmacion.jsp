@@ -10,7 +10,7 @@
     <title>Operación Confirmada | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
     <link rel="stylesheet" href="${ctx}/assets/css/checkout-moderno.css">
@@ -26,12 +26,11 @@
         <c:when test="${tipoOperacion == 'ALQUILER'}">
             <section class="confirmacion-hero">
                 <div>
-                    <h1>¡Tu alquiler quedó confirmado!</h1>
-                    <p style="margin: 0; opacity: 0.94;">Guarda tu código de reserva o descarga ahora mismo tu comprobante oficial en PDF.</p>
+                    <h1>Alquiler confirmado</h1>
                 </div>
                 <div class="confirmacion-codigo">
                     <span>Código de reserva</span>
-                    <strong><c:out value="${comprobanteAlquiler.codigo}" /></strong>
+                    <strong><c:out value="${comprobanteAlquiler.codigo()}" /></strong>
                 </div>
             </section>
 
@@ -46,27 +45,27 @@
                 <div class="desglose-lista">
                     <div class="desglose-fila">
                         <span>Titular</span>
-                        <strong><c:out value="${comprobanteAlquiler.clienteNombre}" /> (<c:out value="${comprobanteAlquiler.clienteDocumento}" />)</strong>
+                        <strong><c:out value="${comprobanteAlquiler.clienteNombre()}" /> (<c:out value="${comprobanteAlquiler.clienteDocumento()}" />)</strong>
                     </div>
                     <div class="desglose-fila">
                         <span>Sucursal de recojo</span>
-                        <span><c:out value="${comprobanteAlquiler.sucursalRecogida}" /></span>
+                        <span><c:out value="${comprobanteAlquiler.sucursalRecogida()}" /></span>
                     </div>
                     <div class="desglose-fila">
                         <span>Sucursal de devolución</span>
-                        <span><c:out value="${comprobanteAlquiler.sucursalDevolucion}" /></span>
+                        <span><c:out value="${comprobanteAlquiler.sucursalDevolucion()}" /></span>
                     </div>
                     <div class="desglose-fila">
                         <span>Importe de alquiler</span>
-                        <span>S/ <fmt:formatNumber value="${comprobanteAlquiler.montoAlquiler}" minFractionDigits="2" /></span>
+                        <span>S/ <fmt:formatNumber value="${comprobanteAlquiler.montoAlquiler()}" minFractionDigits="2" /></span>
                     </div>
                     <div class="desglose-fila">
                         <span>Depósito de garantía (reembolsable)</span>
-                        <span>S/ <fmt:formatNumber value="${comprobanteAlquiler.depositoGarantia}" minFractionDigits="2" /></span>
+                        <span>S/ <fmt:formatNumber value="${comprobanteAlquiler.depositoGarantia()}" minFractionDigits="2" /></span>
                     </div>
                     <div class="desglose-fila total">
                         <span>Total registrado</span>
-                        <span>S/ <fmt:formatNumber value="${comprobanteAlquiler.totalPagado}" minFractionDigits="2" /></span>
+                        <span>S/ <fmt:formatNumber value="${comprobanteAlquiler.totalPagado()}" minFractionDigits="2" /></span>
                     </div>
                 </div>
 
@@ -79,10 +78,11 @@
                             <a class="btn btn-secundario" href="${ctx}/mis-reservas">Ir a Mis Reservas</a>
                         </c:when>
                         <c:otherwise>
-                            <a class="btn btn-secundario" href="${ctx}/mi-reserva">Consultar mi reserva</a>
-                            <a class="btn btn-secundario" href="${ctx}/registro">Crear cuenta para guardar mi historial</a>
+                            <a class="btn btn-secundario" href="${ctx}/mi-reserva">Consultar reserva</a>
+                            <a class="btn btn-secundario" href="${ctx}/registro">Crear cuenta</a>
                         </c:otherwise>
                     </c:choose>
+                    <a class="btn btn-secundario" href="${ctx}/catalogo">Catálogo</a>
                 </div>
             </section>
         </c:when>
@@ -90,8 +90,7 @@
         <c:otherwise>
             <section class="confirmacion-hero">
                 <div>
-                    <h1>¡Vehículo separado con éxito!</h1>
-                    <p style="margin: 0; opacity: 0.94;">La unidad ha sido bloqueada a tu nombre. Descarga tu Proforma Comercial en PDF.</p>
+                    <h1>Vehículo separado</h1>
                 </div>
                 <div class="confirmacion-codigo">
                     <span>Código de separación</span>
@@ -142,7 +141,8 @@
                     <a class="btn" href="${urlPdf}" target="_blank" rel="noopener">
                         Descargar Proforma PDF
                     </a>
-                    <a class="btn btn-secundario" href="${ctx}/mis-reservas">Ver en Mis Reservas</a>
+                    <a class="btn btn-secundario" href="${ctx}/mis-reservas">Mis reservas</a>
+                    <a class="btn btn-secundario" href="${ctx}/catalogo/venta">Catálogo de venta</a>
                 </div>
             </section>
         </c:otherwise>

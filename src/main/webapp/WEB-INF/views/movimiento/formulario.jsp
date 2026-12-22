@@ -10,13 +10,20 @@
     <title>Registrar Movimiento de Flota</title>
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="movimientos" />
+    <jsp:param name="titulo" value="Registrar Movimiento" />
+</jsp:include>
+
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
             <h1>Registrar Movimiento de Flota</h1>
-            <p class="subtitulo">Traslados entre sedes, salidas, ingresos y bajas de vehículos</p>
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/movimientos-flota">Volver al Kardex</a>
@@ -38,6 +45,7 @@
     </c:if>
 
     <form class="formulario" method="post" action="${ctx}/movimientos-flota">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="registrar">
 
         <div class="grid-2">
@@ -121,5 +129,7 @@
         </div>
     </form>
 </div>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

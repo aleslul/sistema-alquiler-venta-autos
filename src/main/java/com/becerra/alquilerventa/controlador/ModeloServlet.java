@@ -5,13 +5,13 @@ import com.becerra.alquilerventa.dao.ModeloDAO;
 import com.becerra.alquilerventa.dao.impl.MarcaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ModeloDAOImpl;
 import com.becerra.alquilerventa.modelo.Modelo;
-import jakarta.persistence.PersistenceException;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -56,11 +56,11 @@ public class ModeloServlet extends HttpServlet {
 
     private void listar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
-        moverFlash(req);
+        FlashUtil.mover(req);
         try {
             req.setAttribute("modelos", modeloDAO.listar());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar los modelos: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los modelos."));
         }
         req.getRequestDispatcher(VISTA_LISTAR).forward(req, res);
     }
@@ -71,16 +71,16 @@ public class ModeloServlet extends HttpServlet {
             int id = Integer.parseInt(req.getParameter("id"));
             Modelo m = modeloDAO.obtenerPorId(id);
             if (m == null) {
-                guardarFlash(req, "error", "El modelo solicitado no existe.");
+                FlashUtil.guardarError(req, "El modelo solicitado no existe.");
                 redirigir(req, res);
                 return;
             }
             mostrarFormulario(req, res, m, null);
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "ID de modelo no válido.");
+            FlashUtil.guardarError(req, "ID de modelo no válido.");
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", "Error al obtener el modelo: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "Error al obtener el modelo."));
             redirigir(req, res);
         }
     }
@@ -95,8 +95,8 @@ public class ModeloServlet extends HttpServlet {
                 if (modeloDAO.existeNombre(m.getMarcaId(), m.getNombre(), m.getModeloId())) {
                     errores.add("Ya existe el modelo '" + m.getNombre() + "' registrado para la marca seleccionada.");
                 }
-            } catch (PersistenceException e) {
-                errores.add("No se pudo validar el modelo en la base de datos: " + causaRaiz(e));
+            } catch (RuntimeException e) {
+                errores.add(ErroresUtil.manejar(e, "No se pudo validar el modelo en la base de datos."));
             }
         }
 
@@ -108,14 +108,14 @@ public class ModeloServlet extends HttpServlet {
         try {
             if (m.getModeloId() > 0) {
                 modeloDAO.actualizar(m);
-                guardarFlash(req, "mensaje", "Modelo actualizado correctamente.");
+                FlashUtil.guardarMensaje(req, "Modelo actualizado correctamente.");
             } else {
                 modeloDAO.insertar(m);
-                guardarFlash(req, "mensaje", "Modelo registrado correctamente.");
+                FlashUtil.guardarMensaje(req, "Modelo registrado correctamente.");
             }
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            errores.add("No se pudo guardar el modelo: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo guardar el modelo."));
             mostrarFormulario(req, res, m, errores);
         }
     }
@@ -125,12 +125,11 @@ public class ModeloServlet extends HttpServlet {
             int id = Integer.parseInt(req.getParameter("id"));
             boolean activo = Boolean.parseBoolean(req.getParameter("activo"));
             modeloDAO.cambiarEstado(id, activo);
-            guardarFlash(req, "mensaje", activo ? "Modelo activado correctamente." : "Modelo desactivado correctamente.");
+            FlashUtil.guardarMensaje(req, activo ? "Modelo activado correctamente." : "Modelo desactivado correctamente.");
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "ID de modelo no válido.");
-        } catch (PersistenceException e) {
-            // Muestra limpio el mensaje del trigger trg_Modelo_ValidarDesactivacion
-            guardarFlash(req, "error", causaRaiz(e));
+            FlashUtil.guardarError(req, "ID de modelo no válido.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "No se pudo cambiar el estado del modelo."));
         }
         redirigir(req, res);
     }
@@ -142,8 +141,8 @@ public class ModeloServlet extends HttpServlet {
         req.setAttribute("errores", errores);
         try {
             req.setAttribute("marcas", marcaDAO.listarActivas());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar las marcas activas: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las marcas activas."));
         }
         req.getRequestDispatcher(VISTA_FORM).forward(req, res);
     }
@@ -177,31 +176,9 @@ public class ModeloServlet extends HttpServlet {
         return m;
     }
 
-    private String causaRaiz(Throwable t) {
-        Throwable c = t;
-        while (c.getCause() != null) c = c.getCause();
-        return c.getMessage();
-    }
-
     private String texto(HttpServletRequest req, String nombre) {
         String v = req.getParameter(nombre);
         return v == null ? "" : v.trim();
-    }
-
-    private void guardarFlash(HttpServletRequest req, String tipo, String msg) {
-        req.getSession().setAttribute(tipo, msg);
-    }
-
-    private void moverFlash(HttpServletRequest req) {
-        HttpSession s = req.getSession(false);
-        if (s == null) return;
-        for (String k : new String[]{"mensaje", "error"}) {
-            Object v = s.getAttribute(k);
-            if (v != null) {
-                req.setAttribute(k, v);
-                s.removeAttribute(k);
-            }
-        }
     }
 
     private void redirigir(HttpServletRequest req, HttpServletResponse res) throws IOException {

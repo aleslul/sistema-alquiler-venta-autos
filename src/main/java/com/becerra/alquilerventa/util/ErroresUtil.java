@@ -11,6 +11,11 @@ public final class ErroresUtil {
     private ErroresUtil() {}
 
     public static String manejar(Throwable e, String mensajeGenerico) {
+        if (e instanceof IllegalArgumentException || e instanceof IllegalStateException) {
+            if (e.getMessage() != null && !e.getMessage().isBlank()) {
+                return e.getMessage().trim();
+            }
+        }
         Throwable actual = e;
         while (actual != null) {
             if (actual instanceof SQLException sqlEx) {

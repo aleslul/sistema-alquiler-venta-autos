@@ -22,7 +22,7 @@ public interface IncidenciaDAO {
 
     List<IncidenciaEvidencia> listarEvidencias(int incidenciaId);
     IncidenciaEvidencia insertarEvidencia(IncidenciaEvidencia evidencia);
-    String eliminarEvidencia(int evidenciaId);
+    String eliminarEvidencia(int incidenciaId, int evidenciaId);
 
     class DetalleAlquilerOpcion {
         private final int detalleAlquilerId;

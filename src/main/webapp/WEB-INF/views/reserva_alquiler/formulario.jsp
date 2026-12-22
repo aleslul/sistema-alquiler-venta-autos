@@ -9,25 +9,27 @@
     <title>Nueva Reserva de Alquiler</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/buscador-select.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="alquiler" />
+    <jsp:param name="titulo" value="Nuevo Alquiler" />
 </jsp:include>
+
 <jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
 <div class="contenedor">
     <div class="encabezado">
         <div>
             <h1>Nueva Reserva de Alquiler</h1>
-            <p class="subtitulo">Consulte disponibilidad y registre el alquiler de múltiples vehículos</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/reservas-alquiler">&larr; Volver al listado</a>
+            <a class="btn btn-secundario" href="${ctx}/reservas-alquiler">Volver al listado</a>
         </div>
     </div>
 
@@ -43,8 +45,8 @@
 
     <form class="formulario" method="get" action="${ctx}/reservas-alquiler/nuevo">
         <input type="hidden" name="consultar" value="1">
-        <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
-            <h3>1. Cliente y Fechas</h3>
+        <div class="seccion-tipo" style="display:block;">
+            <h3>Cliente y Fechas</h3>
             <div class="grid-2">
                 <div>
                     <jsp:include page="/WEB-INF/views/componentes/buscador-select.jsp">
@@ -108,8 +110,8 @@
         <input type="hidden" name="fechaRecogida" id="fechaRecogida" value="<c:out value='${param.fechaRecogida}'/>">
         <input type="hidden" name="fechaDevolucion" id="fechaDevolucion" value="<c:out value='${param.fechaDevolucion}'/>">
 
-        <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--azul);">
-            <h3>2. Vehículos Disponibles y Conductores</h3>
+        <div class="seccion-tipo" style="display:block;">
+            <h3>Vehículos Disponibles y Conductores</h3>
             <c:choose>
                 <c:when test="${empty vehiculos}">
                     <p class="nota" style="color: var(--texto-suave);">No hay vehículos disponibles para ese periodo en la sucursal de recogida.</p>
@@ -167,8 +169,8 @@
         </div>
 
         <div class="grid-2">
-            <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--azul);">
-                <h3>3. Accesorios Extras</h3>
+            <div class="seccion-tipo" style="display:block;">
+                <h3>Accesorios Extras</h3>
                 <c:choose>
                     <c:when test="${empty accesorios}"><p style="color:var(--texto-suave);">No hay accesorios disponibles.</p></c:when>
                     <c:otherwise>
@@ -192,8 +194,8 @@
                 </c:choose>
             </div>
 
-            <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--azul);">
-                <h3>4. Seguro (Por reserva)</h3>
+            <div class="seccion-tipo" style="display:block;">
+                <h3>Seguro (Por reserva)</h3>
                 <div class="campo">
                     <label style="display:flex; align-items:center; gap:8px; font-weight:normal; margin-bottom:10px;">
                         <input type="radio" name="seguroId" value="0" data-costo="0" ${empty param.seguroId or param.seguroId == '0' ? 'checked' : ''} style="width:auto;"> Sin seguro
@@ -211,8 +213,8 @@
             </div>
         </div>
 
-        <div class="seccion-tipo" style="display:block; border-left: 4px solid #27ae60; background: #ebf7f0;">
-            <h3 style="color: #1e8449;">Resumen Financiero y Pago</h3>
+        <div class="seccion-tipo" style="display:block;">
+            <h3>Resumen Financiero y Pago</h3>
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; max-width: 400px; font-size:14px; color:var(--texto);">
                 <div>Días de Alquiler:</div><div style="text-align:right; font-weight:600;" id="rDias">0</div>
                 <div>Costo Vehículos:</div><div style="text-align:right; font-weight:600;" id="rVeh">S/ 0.00</div>
@@ -284,5 +286,7 @@
 </div>
 <script src="${ctx}/assets/js/ui-componentes.js"></script>
 <script src="${ctx}/assets/js/buscador-select.js"></script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

@@ -1,5 +1,6 @@
 package com.becerra.alquilerventa.modelo;
 
+import com.becerra.alquilerventa.servicio.ReglasNegocioServicio;
 import jakarta.persistence.*;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -55,9 +56,7 @@ public class Incidencia implements Serializable {
     public Incidencia() {}
 
     public boolean isPagada() {
-        if (nombreEstadoPago == null) return false;
-        String n = nombreEstadoPago.toLowerCase();
-        return n.contains("pagad") || n.contains("cancelad");
+        return ReglasNegocioServicio.esIncidenciaPagada(nombreEstadoPago);
     }
 
     public int getIncidenciaId() { return incidenciaId; }

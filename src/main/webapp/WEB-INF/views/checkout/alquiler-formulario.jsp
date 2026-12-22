@@ -11,7 +11,7 @@
     <title>Reservar Alquiler | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
@@ -26,14 +26,14 @@
 <main class="checkout-shell">
     <div class="checkout-header">
         <div>
-            <h1>${esInvitado ? 'Reserva de alquiler como invitado' : 'Reserva tu vehículo de alquiler'}</h1>
-            <p>${esInvitado ? 'Completa tus datos una sola vez: al confirmar recibirás tu comprobante PDF y podrás consultarlo en línea.' : 'Tus datos de cliente ya están vinculados a tu cuenta.'}</p>
+            <h1>Reserva de alquiler</h1>
         </div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <c:if test="${not empty vehiculo}">
-                <a class="btn btn-secundario btn-sm" href="${ctx}/checkout/alquiler${esInvitado ? '?modo=invitado' : ''}">Cambiar vehículo</a>
+                <a class="btn btn-secundario btn-sm" href="${ctx}/catalogo/vehiculo/${vehiculo.token()}">Editar opciones</a>
             </c:if>
-            <a class="btn btn-secundario btn-sm" href="${ctx}/mi-reserva">Consultar mi reserva</a>
+            <a class="btn btn-secundario btn-sm" href="${ctx}/catalogo/alquiler">Catálogo</a>
+            <a class="btn btn-secundario btn-sm" href="${ctx}/mi-reserva">Consultar reserva</a>
         </div>
     </div>
 
@@ -54,7 +54,7 @@
     <c:choose>
         <c:when test="${empty vehiculo}">
             <section class="checkout-card">
-                <h2><span class="checkout-paso">1</span> Selecciona un vehículo disponible para alquiler</h2>
+                <h2>Selecciona un vehículo disponible</h2>
                 <c:choose>
                     <c:when test="${empty vehiculosDisponibles}">
                         <p class="subtitulo">Actualmente no hay vehículos disponibles para alquiler.</p>
@@ -64,25 +64,25 @@
                             <c:forEach var="v" items="${vehiculosDisponibles}">
                                 <article class="vehiculo-mini-card">
                                     <div>
-                                        <span class="opcion-badge"><c:out value="${v.categoria}" /></span>
-                                        <h3 style="margin: 8px 0 4px; color: var(--marino); font-family: 'Fraunces', serif;">
-                                            <c:out value="${v.titulo}" />
+                                        <span class="opcion-badge"><c:out value="${v.categoria()}" /></span>
+                                        <h3 style="margin: 8px 0 4px; color: var(--texto);">
+                                            <c:out value="${v.titulo()}" />
                                         </h3>
                                         <p style="margin: 0; font-size: 0.84rem; color: var(--texto-suave);">
-                                            <c:out value="${v.transmision}" /> · <c:out value="${v.combustible}" /> · ${v.numPasajeros} pas.<br>
-                                            Sede: <c:out value="${v.sucursalActualNombre}" /> · <c:out value="${v.identificador}" />
+                                            <c:out value="${v.transmision()}" /> · <c:out value="${v.combustible()}" /> · ${v.numPasajeros()} pas.<br>
+                                            Sede: <c:out value="${v.sucursalActualNombre()}" /> · <c:out value="${v.identificador()}" />
                                         </p>
                                     </div>
                                     <div>
                                         <div class="vehiculo-mini-precio">
-                                            S/ <fmt:formatNumber value="${v.tarifaDiaria}" minFractionDigits="2" />
+                                            S/ <fmt:formatNumber value="${v.tarifaDiaria()}" minFractionDigits="2" />
                                             <span style="font-size: 0.8rem; font-weight: 500; color: var(--texto-suave);">/ día</span>
                                         </div>
                                         <p style="margin: 2px 0 12px; font-size: 0.8rem; color: var(--texto-suave);">
-                                            Garantía reembolsable: S/ <fmt:formatNumber value="${v.depositoGarantia}" minFractionDigits="2" />
+                                            Garantía reembolsable: S/ <fmt:formatNumber value="${v.depositoGarantia()}" minFractionDigits="2" />
                                         </p>
                                         <a class="btn btn-sm" style="width: 100%; text-align: center;"
-                                           href="${ctx}/checkout/alquiler?vehiculo=${v.token}${esInvitado ? '&amp;modo=invitado' : ''}">
+                                           href="${ctx}/checkout/alquiler?vehiculo=${v.token()}${esInvitado ? '&amp;modo=invitado' : ''}">
                                             Elegir este vehículo
                                         </a>
                                     </div>
@@ -97,13 +97,20 @@
         <c:otherwise>
             <form class="formulario" method="post" action="${ctx}/checkout/alquiler" id="formCheckoutAlquiler" autocomplete="off">
                 <input type="hidden" name="csrfToken" value="${csrfToken}">
-                <input type="hidden" name="vehiculoToken" value="${vehiculo.token}">
+                <input type="hidden" name="vehiculoToken" value="${vehiculo.token()}">
+                <c:forEach var="acc" items="${accesoriosSeleccionados}">
+                    <input type="hidden" name="acc_${acc.accesorioId()}" value="${acc.cantidad()}"
+                           data-acc-resumen="1"
+                           data-acc-nombre="${fn:escapeXml(acc.nombre())}"
+                           data-acc-costo="${acc.costo()}"
+                           data-acc-qty="${acc.cantidad()}"
+                           data-acc-pordia="${acc.esPorDia()}">
+                </c:forEach>
 
                 <div class="checkout-grid">
                     <div>
-                        <!-- Paso 1: Fechas, sedes y seguro -->
                         <section class="checkout-card">
-                            <h2><span class="checkout-paso">1</span> Periodo, sedes y seguro</h2>
+                            <h2>Periodo, sedes y seguro</h2>
                             <div class="grid-2">
                                 <div class="campo">
                                     <label for="fechaRecogida">Fecha y hora de recogida</label>
@@ -122,7 +129,7 @@
                                     <select id="sucursalRecogidaId" name="sucursalRecogidaId" required>
                                         <c:forEach var="s" items="${sucursales}">
                                             <option value="${s[0]}"
-                                                ${(not empty param.sucursalRecogidaId ? param.sucursalRecogidaId == s[0] : vehiculo.sucursalActualId == s[0]) ? 'selected' : ''}>
+                                                ${(not empty param.sucursalRecogidaId ? param.sucursalRecogidaId == s[0] : vehiculo.sucursalActualId() == s[0]) ? 'selected' : ''}>
                                                 <c:out value="${s[1]}" />
                                             </option>
                                         </c:forEach>
@@ -133,7 +140,7 @@
                                     <select id="sucursalDevolucionId" name="sucursalDevolucionId" required>
                                         <c:forEach var="s" items="${sucursales}">
                                             <option value="${s[0]}"
-                                                ${(not empty param.sucursalDevolucionId ? param.sucursalDevolucionId == s[0] : vehiculo.sucursalActualId == s[0]) ? 'selected' : ''}>
+                                                ${(not empty param.sucursalDevolucionId ? param.sucursalDevolucionId == s[0] : vehiculo.sucursalActualId() == s[0]) ? 'selected' : ''}>
                                                 <c:out value="${s[1]}" />
                                             </option>
                                         </c:forEach>
@@ -157,9 +164,9 @@
                         <c:choose>
                             <c:when test="${esInvitado}">
                                 <section class="checkout-card">
-                                    <h2><span class="checkout-paso">2</span> Tus datos personales y licencia</h2>
-                                    <p style="margin: -6px 0 16px; font-size: 0.86rem; color: var(--texto-suave);">
-                                        Edad mínima 21 años para alquilar (RN-21). No necesitas crear contraseña.
+                                    <h2>Datos personales y licencia</h2>
+                                    <p style="margin: -4px 0 14px; font-size: 0.84rem; color: var(--texto-suave);">
+                                        Edad mínima requerida: 21 años.
                                     </p>
                                     <div class="grid-2">
                                         <div class="campo">
@@ -206,7 +213,7 @@
                                     </div>
                                     <div class="grid-2">
                                         <div class="campo">
-                                            <label for="inv_correo">Correo electrónico (para tu resumen)</label>
+                                            <label for="inv_correo">Correo electrónico</label>
                                             <input type="email" id="inv_correo" name="inv_correo" maxlength="100" required
                                                    placeholder="tu@correo.com"
                                                    value="${fn:escapeXml(param.inv_correo)}">
@@ -241,24 +248,24 @@
 
                             <c:otherwise>
                                 <section class="checkout-card">
-                                    <h2><span class="checkout-paso">2</span> Datos del conductor</h2>
+                                    <h2>Datos del conductor</h2>
                                     <c:if test="${not empty perfilCliente}">
                                         <div class="comprador-banner">
                                             <span>Titular:</span>
-                                            <strong><c:out value="${perfilCliente.nombreMostrar}" /></strong>
-                                            <span>· <c:out value="${perfilCliente.correo}" /></span>
+                                            <strong><c:out value="${perfilCliente.nombreMostrar()}" /></strong>
+                                            <span>· <c:out value="${perfilCliente.correo()}" /></span>
                                         </div>
                                     </c:if>
                                     <div class="grid-2">
                                         <div class="campo">
                                             <label for="cond_nombres">Nombres del conductor</label>
                                             <input type="text" id="cond_nombres" name="cond_nombres" maxlength="100" required
-                                                   value="${not empty param.cond_nombres ? fn:escapeXml(param.cond_nombres) : fn:escapeXml(perfilCliente.nombres)}">
+                                                   value="${not empty param.cond_nombres ? fn:escapeXml(param.cond_nombres) : fn:escapeXml(perfilCliente.nombres())}">
                                         </div>
                                         <div class="campo">
                                             <label for="cond_apellidos">Apellidos del conductor</label>
                                             <input type="text" id="cond_apellidos" name="cond_apellidos" maxlength="100" required
-                                                   value="${not empty param.cond_apellidos ? fn:escapeXml(param.cond_apellidos) : fn:escapeXml(perfilCliente.apellidos)}">
+                                                   value="${not empty param.cond_apellidos ? fn:escapeXml(param.cond_apellidos) : fn:escapeXml(perfilCliente.apellidos())}">
                                         </div>
                                     </div>
                                     <div class="grid-2">
@@ -266,61 +273,41 @@
                                             <label for="cond_licencia">Licencia de conducir</label>
                                             <input type="text" id="cond_licencia" name="cond_licencia" maxlength="9" required
                                                    placeholder="Ej. Q12345678"
-                                                   value="${not empty param.cond_licencia ? fn:escapeXml(param.cond_licencia) : fn:escapeXml(perfilCliente.licenciaConducir)}">
+                                                   value="${not empty param.cond_licencia ? fn:escapeXml(param.cond_licencia) : fn:escapeXml(perfilCliente.licenciaConducir())}">
                                         </div>
                                         <div class="campo">
                                             <label for="cond_vencimiento">Vencimiento de licencia</label>
                                             <input type="date" id="cond_vencimiento" name="cond_vencimiento" required
-                                                   value="${not empty param.cond_vencimiento ? fn:escapeXml(param.cond_vencimiento) : perfilCliente.fechaVencimientoLicencia}">
+                                                   value="${not empty param.cond_vencimiento ? fn:escapeXml(param.cond_vencimiento) : perfilCliente.fechaVencimientoLicencia()}">
                                         </div>
                                     </div>
                                 </section>
                             </c:otherwise>
                         </c:choose>
 
-                        <!-- Paso 3: Pasarela de pago simulada -->
                         <section class="checkout-card">
-                            <h2><span class="checkout-paso">3</span> Pago seguro en línea</h2>
-                            <div class="pago-panel">
-                                <div class="pago-panel-header">
-                                    <span class="pago-panel-titulo">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-                                            <line x1="2" y1="10" x2="22" y2="10"></line>
-                                        </svg>
-                                        Tarjeta de crédito o débito
-                                    </span>
-                                    <div class="pago-marcas">
-                                        <span class="pago-marca-chip">VISA</span>
-                                        <span class="pago-marca-chip">MC</span>
-                                        <span class="pago-marca-chip prueba">Modo prueba</span>
-                                    </div>
-                                </div>
-                                <p class="pago-panel-nota">
-                                    Los datos de tarjeta solo validan el formato en esta pasarela de prueba y nunca se almacenan en la base de datos.
-                                </p>
+                            <h2>Pago con tarjeta</h2>
+                            <div class="campo">
+                                <label for="pago_titular">Nombre del titular de la tarjeta</label>
+                                <input type="text" id="pago_titular" name="pago_titular" maxlength="80" required
+                                       placeholder="Como figura en la tarjeta"
+                                       value="${fn:escapeXml(param.pago_titular)}">
+                            </div>
+                            <div class="pago-fila-tarjeta">
                                 <div class="campo">
-                                    <label for="pago_titular">Nombre del titular de la tarjeta</label>
-                                    <input type="text" id="pago_titular" name="pago_titular" maxlength="80" required
-                                           placeholder="Como figura en la tarjeta"
-                                           value="${fn:escapeXml(param.pago_titular)}">
+                                    <label for="pago_numero">Número de tarjeta</label>
+                                    <input type="text" id="pago_numero" name="pago_numero" maxlength="19" required
+                                           placeholder="4532 1234 5678 9010" inputmode="numeric">
                                 </div>
-                                <div class="pago-fila-tarjeta">
-                                    <div class="campo">
-                                        <label for="pago_numero">Número de tarjeta</label>
-                                        <input type="text" id="pago_numero" name="pago_numero" maxlength="19" required
-                                               placeholder="4532 1234 5678 9010" inputmode="numeric">
-                                    </div>
-                                    <div class="campo">
-                                        <label for="pago_exp">Vencimiento</label>
-                                        <input type="text" id="pago_exp" name="pago_exp" maxlength="5" required
-                                               placeholder="MM/AA" inputmode="numeric">
-                                    </div>
-                                    <div class="campo">
-                                        <label for="pago_cvv">CVV</label>
-                                        <input type="password" id="pago_cvv" name="pago_cvv" maxlength="4" required
-                                               placeholder="123" inputmode="numeric">
-                                    </div>
+                                <div class="campo">
+                                    <label for="pago_exp">Vencimiento</label>
+                                    <input type="text" id="pago_exp" name="pago_exp" maxlength="5" required
+                                           placeholder="MM/AA" inputmode="numeric">
+                                </div>
+                                <div class="campo">
+                                    <label for="pago_cvv">CVV</label>
+                                    <input type="password" id="pago_cvv" name="pago_cvv" maxlength="4" required
+                                           placeholder="123" inputmode="numeric">
                                 </div>
                             </div>
                         </section>
@@ -330,12 +317,12 @@
                     <aside class="resumen-sticky">
                         <div class="checkout-card" style="padding: 20px;">
                             <div class="vehiculo-resumen-box">
-                                <span class="etiqueta"><c:out value="${vehiculo.categoria}" /> · <c:out value="${vehiculo.identificador}" /></span>
-                                <h3><c:out value="${vehiculo.titulo}" /></h3>
+                                <span class="etiqueta"><c:out value="${vehiculo.categoria()}" /> · <c:out value="${vehiculo.identificador()}" /></span>
+                                <h3><c:out value="${vehiculo.titulo()}" /></h3>
                                 <div class="vehiculo-specs-chips">
-                                    <span class="vehiculo-spec-chip"><c:out value="${vehiculo.transmision}" /></span>
-                                    <span class="vehiculo-spec-chip"><c:out value="${vehiculo.combustible}" /></span>
-                                    <span class="vehiculo-spec-chip">${vehiculo.numPasajeros} pas.</span>
+                                    <span class="vehiculo-spec-chip"><c:out value="${vehiculo.transmision()}" /></span>
+                                    <span class="vehiculo-spec-chip"><c:out value="${vehiculo.combustible()}" /></span>
+                                    <span class="vehiculo-spec-chip">${vehiculo.numPasajeros()} pas.</span>
                                 </div>
                             </div>
 
@@ -352,9 +339,15 @@
                                     <span>Plan de seguro</span>
                                     <span id="resSeguro">S/ 0.00</span>
                                 </div>
+                                <c:if test="${not empty accesoriosSeleccionados}">
+                                    <div class="desglose-fila">
+                                        <span>Accesorios (${fn:length(accesoriosSeleccionados)})</span>
+                                        <span id="resAccesorios">S/ 0.00</span>
+                                    </div>
+                                </c:if>
                                 <div class="desglose-fila">
                                     <span>Depósito de garantía (reembolsable)</span>
-                                    <span id="resDeposito">S/ <fmt:formatNumber value="${vehiculo.depositoGarantia}" minFractionDigits="2" /></span>
+                                    <span id="resDeposito">S/ <fmt:formatNumber value="${vehiculo.depositoGarantia()}" minFractionDigits="2" /></span>
                                 </div>
                                 <div class="desglose-fila total">
                                     <span>Total estimado a pagar</span>
@@ -362,12 +355,8 @@
                                 </div>
                             </div>
 
-                            <p style="font-size: 0.78rem; color: var(--texto-suave); margin: 0 0 16px;">
-                                El cálculo oficial se valida en el servidor al confirmar la reserva. Al finalizar recibirás tu comprobante en PDF.
-                            </p>
-
                             <button type="submit" class="btn" style="width: 100%;" data-texto-carga="Procesando reserva...">
-                                Confirmar y pagar alquiler
+                                Confirmar y pagar
                             </button>
                         </div>
                     </aside>
@@ -381,8 +370,8 @@
 <c:if test="${not empty vehiculo}">
 <script>
 (function () {
-    var tarifaDiaria = Number('${vehiculo.tarifaDiaria}') || 0;
-    var deposito = Number('${vehiculo.depositoGarantia}') || 0;
+    var tarifaDiaria = Number('${vehiculo.tarifaDiaria()}') || 0;
+    var deposito = Number('${vehiculo.depositoGarantia()}') || 0;
     var fRec = document.getElementById('fechaRecogida');
     var fDev = document.getElementById('fechaDevolucion');
     var selSeg = document.getElementById('seguroId');
@@ -405,11 +394,20 @@
         }
         var subVeh = tarifaDiaria * dias;
         var subSeg = costoSegDia * dias;
-        var total = subVeh + subSeg + deposito;
+        var subAcc = 0;
+        document.querySelectorAll('input[data-acc-resumen="1"]').forEach(function (el) {
+            var costo = Number(el.getAttribute('data-acc-costo')) || 0;
+            var qty = Number(el.getAttribute('data-acc-qty')) || 0;
+            var porDia = el.getAttribute('data-acc-pordia') === 'true';
+            subAcc += porDia ? (costo * qty * dias) : (costo * qty);
+        });
+        var total = subVeh + subSeg + subAcc + deposito;
 
         document.getElementById('resDias').textContent = dias + (dias === 1 ? ' día' : ' días');
         document.getElementById('resVehiculo').textContent = fmt(subVeh);
         document.getElementById('resSeguro').textContent = fmt(subSeg);
+        var elResAcc = document.getElementById('resAccesorios');
+        if (elResAcc) elResAcc.textContent = fmt(subAcc);
         document.getElementById('resDeposito').textContent = fmt(deposito);
         document.getElementById('resTotal').textContent = fmt(total);
     }

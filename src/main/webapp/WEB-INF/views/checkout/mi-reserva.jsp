@@ -11,7 +11,7 @@
     <title>Consultar Mi Reserva | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
@@ -26,10 +26,9 @@
 <main class="checkin-shell">
     <div class="checkout-header">
         <div>
-            <h1>Consultar mi reserva</h1>
-            <p>Ingresa el código de tu operación y tu número de documento para revisar el estado y descargar tu PDF.</p>
+            <h1>Consultar reserva</h1>
         </div>
-        <a class="btn btn-secundario btn-sm" href="${ctx}/checkout/alquiler">Nuevo alquiler</a>
+        <a class="btn btn-secundario btn-sm" href="${ctx}/catalogo">Catálogo</a>
     </div>
 
     <section class="checkout-card">
@@ -47,14 +46,14 @@
                            value="${fn:escapeXml(codigoBuscado)}">
                 </div>
                 <div class="campo">
-                    <label for="documento">Número de documento (DNI / RUC / CE)</label>
+                    <label for="documento">Número de documento</label>
                     <input type="text" id="documento" name="documento" maxlength="15" required
                            placeholder="Ej. 74581234"
                            value="${fn:escapeXml(documentoBuscado)}">
                 </div>
             </div>
             <div style="margin-top: 14px;">
-                <button type="submit" class="btn" data-texto-carga="Buscando...">Buscar mi reserva</button>
+                <button type="submit" class="btn" data-texto-carga="Buscando...">Buscar</button>
             </div>
         </form>
     </section>
@@ -63,63 +62,63 @@
         <section class="checkout-card">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
                 <div>
-                    <span class="opcion-badge primaria"><c:out value="${reserva.tipoReserva}" /></span>
-                    <h2 style="margin: 6px 0 0;"><c:out value="${reserva.codigo}" /></h2>
+                    <span class="opcion-badge primaria"><c:out value="${reserva.tipoReserva()}" /></span>
+                    <h2 style="margin: 6px 0 0;"><c:out value="${reserva.codigo()}" /></h2>
                 </div>
-                <span class="badge badge-${fn:toLowerCase(fn:replace(reserva.estado, ' ', '-'))}">
-                    <c:out value="${reserva.estado}" />
+                <span class="badge badge-${fn:toLowerCase(fn:replace(reserva.estado(), ' ', '-'))}">
+                    <c:out value="${reserva.estado()}" />
                 </span>
             </div>
 
             <div class="desglose-lista">
                 <div class="desglose-fila">
                     <span>Titular</span>
-                    <strong><c:out value="${reserva.clienteNombre}" /> (<c:out value="${reserva.documentoCliente}" />)</strong>
+                    <strong><c:out value="${reserva.clienteNombre()}" /> (<c:out value="${reserva.documentoCliente()}" />)</strong>
                 </div>
                 <div class="desglose-fila">
                     <span>Vehículo(s)</span>
-                    <span><c:out value="${reserva.resumenVehiculo}" /></span>
+                    <span><c:out value="${reserva.resumenVehiculo()}" /></span>
                 </div>
                 <div class="desglose-fila">
                     <span>Sucursal</span>
-                    <span><c:out value="${reserva.sucursalPrincipal}" /></span>
+                    <span><c:out value="${reserva.sucursalPrincipal()}" /></span>
                 </div>
                 <div class="desglose-fila">
                     <span>Fechas</span>
-                    <span><c:out value="${reserva.detalleFechas}" /></span>
+                    <span><c:out value="${reserva.detalleFechas()}" /></span>
                 </div>
                 <c:choose>
-                    <c:when test="${reserva.esAlquiler}">
+                    <c:when test="${reserva.esAlquiler()}">
                         <div class="desglose-fila">
                             <span>Importe alquiler</span>
-                            <strong>S/ <fmt:formatNumber value="${reserva.montoPrincipal}" minFractionDigits="2" /></strong>
+                            <strong>S/ <fmt:formatNumber value="${reserva.montoPrincipal()}" minFractionDigits="2" /></strong>
                         </div>
                         <div class="desglose-fila">
                             <span>Depósito de garantía</span>
-                            <span>S/ <fmt:formatNumber value="${reserva.montoSecundario}" minFractionDigits="2" /></span>
+                            <span>S/ <fmt:formatNumber value="${reserva.montoSecundario()}" minFractionDigits="2" /></span>
                         </div>
                     </c:when>
                     <c:otherwise>
                         <div class="desglose-fila">
                             <span>Precio oficial</span>
-                            <span>S/ <fmt:formatNumber value="${reserva.montoPrincipal}" minFractionDigits="2" /></span>
+                            <span>S/ <fmt:formatNumber value="${reserva.montoPrincipal()}" minFractionDigits="2" /></span>
                         </div>
                         <div class="desglose-fila">
                             <span>Separación abonada</span>
-                            <strong>S/ <fmt:formatNumber value="${reserva.montoSecundario}" minFractionDigits="2" /></strong>
+                            <strong>S/ <fmt:formatNumber value="${reserva.montoSecundario()}" minFractionDigits="2" /></strong>
                         </div>
                         <div class="desglose-fila total">
                             <span>Saldo en concesionario</span>
-                            <span>S/ <fmt:formatNumber value="${reserva.montoPrincipal - reserva.montoSecundario}" minFractionDigits="2" /></span>
+                            <span>S/ <fmt:formatNumber value="${reserva.montoPrincipal() - reserva.montoSecundario()}" minFractionDigits="2" /></span>
                         </div>
                     </c:otherwise>
                 </c:choose>
             </div>
 
-            <c:if test="${reserva.permitePdf}">
+            <c:if test="${reserva.permitePdf()}">
                 <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
                     <a class="btn" href="${urlPdf}" target="_blank" rel="noopener">
-                        ${reserva.esAlquiler ? 'Descargar Comprobante PDF' : 'Descargar Proforma PDF'}
+                        ${reserva.esAlquiler() ? 'Descargar Comprobante PDF' : 'Descargar Proforma PDF'}
                     </a>
                 </div>
             </c:if>

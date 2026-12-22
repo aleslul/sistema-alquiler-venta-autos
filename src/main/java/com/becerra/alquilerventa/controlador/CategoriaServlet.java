@@ -3,13 +3,13 @@ package com.becerra.alquilerventa.controlador;
 import com.becerra.alquilerventa.dao.CategoriaDAO;
 import com.becerra.alquilerventa.dao.impl.CategoriaDAOImpl;
 import com.becerra.alquilerventa.modelo.Categoria;
-import jakarta.persistence.PersistenceException;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -54,11 +54,11 @@ public class CategoriaServlet extends HttpServlet {
 
     private void listar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
-        moverFlash(req);
+        FlashUtil.mover(req);
         try {
             req.setAttribute("categorias", categoriaDAO.listar());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar las categorías: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las categorías."));
         }
         req.getRequestDispatcher(VISTA_LISTAR).forward(req, res);
     }
@@ -69,16 +69,16 @@ public class CategoriaServlet extends HttpServlet {
             int id = Integer.parseInt(req.getParameter("id"));
             Categoria c = categoriaDAO.obtenerPorId(id);
             if (c == null) {
-                guardarFlash(req, "error", "La categoría solicitada no existe.");
+                FlashUtil.guardarError(req, "La categoría solicitada no existe.");
                 redirigir(req, res);
                 return;
             }
             mostrarFormulario(req, res, c, null);
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "ID de categoría no válido.");
+            FlashUtil.guardarError(req, "ID de categoría no válido.");
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            guardarFlash(req, "error", "Error al obtener la categoría: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "Error al obtener la categoría."));
             redirigir(req, res);
         }
     }
@@ -92,8 +92,8 @@ public class CategoriaServlet extends HttpServlet {
             if (!c.getNombre().isEmpty() && categoriaDAO.existeNombre(c.getNombre(), c.getCategoriaId())) {
                 errores.add("Ya existe una categoría registrada con el nombre '" + c.getNombre() + "'.");
             }
-        } catch (PersistenceException e) {
-            errores.add("No se pudo validar el nombre en la base de datos: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo validar el nombre en la base de datos."));
         }
 
         if (!errores.isEmpty()) {
@@ -104,14 +104,14 @@ public class CategoriaServlet extends HttpServlet {
         try {
             if (c.getCategoriaId() > 0) {
                 categoriaDAO.actualizar(c);
-                guardarFlash(req, "mensaje", "Categoría actualizada correctamente.");
+                FlashUtil.guardarMensaje(req, "Categoría actualizada correctamente.");
             } else {
                 categoriaDAO.insertar(c);
-                guardarFlash(req, "mensaje", "Categoría registrada correctamente.");
+                FlashUtil.guardarMensaje(req, "Categoría registrada correctamente.");
             }
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            errores.add("No se pudo guardar la categoría: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo guardar la categoría."));
             mostrarFormulario(req, res, c, errores);
         }
     }
@@ -121,12 +121,11 @@ public class CategoriaServlet extends HttpServlet {
             int id = Integer.parseInt(req.getParameter("id"));
             int nuevoEstadoId = Integer.parseInt(req.getParameter("estadoCategoriaId"));
             categoriaDAO.cambiarEstado(id, nuevoEstadoId);
-            guardarFlash(req, "mensaje", nuevoEstadoId == 1 ? "Categoría activada correctamente." : "Categoría desactivada correctamente.");
+            FlashUtil.guardarMensaje(req, nuevoEstadoId == 1 ? "Categoría activada correctamente." : "Categoría desactivada correctamente.");
         } catch (NumberFormatException e) {
-            guardarFlash(req, "error", "Parámetros de estado no válidos.");
-        } catch (PersistenceException e) {
-            // Muestra limpio el mensaje del trigger trg_Categoria_ValidarDesactivacion
-            guardarFlash(req, "error", causaRaiz(e));
+            FlashUtil.guardarError(req, "Parámetros de estado no válidos.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(req, ErroresUtil.manejar(e, "No se pudo cambiar el estado de la categoría."));
         }
         redirigir(req, res);
     }
@@ -138,8 +137,8 @@ public class CategoriaServlet extends HttpServlet {
         req.setAttribute("errores", errores);
         try {
             req.setAttribute("estadosCategoria", categoriaDAO.listarEstados());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar los estados: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los estados."));
         }
         req.getRequestDispatcher(VISTA_FORM).forward(req, res);
     }
@@ -182,31 +181,9 @@ public class CategoriaServlet extends HttpServlet {
         return c;
     }
 
-    private String causaRaiz(Throwable t) {
-        Throwable c = t;
-        while (c.getCause() != null) c = c.getCause();
-        return c.getMessage();
-    }
-
     private String texto(HttpServletRequest req, String nombre) {
         String v = req.getParameter(nombre);
         return v == null ? "" : v.trim();
-    }
-
-    private void guardarFlash(HttpServletRequest req, String tipo, String msg) {
-        req.getSession().setAttribute(tipo, msg);
-    }
-
-    private void moverFlash(HttpServletRequest req) {
-        HttpSession s = req.getSession(false);
-        if (s == null) return;
-        for (String k : new String[]{"mensaje", "error"}) {
-            Object v = s.getAttribute(k);
-            if (v != null) {
-                req.setAttribute(k, v);
-                s.removeAttribute(k);
-            }
-        }
     }
 
     private void redirigir(HttpServletRequest req, HttpServletResponse res) throws IOException {

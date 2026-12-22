@@ -9,17 +9,17 @@
     <title>Registrar Movimiento de Caja | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/buscador-select.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-
-<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="caja" />
-    <jsp:param name="angosto" value="true" />
+    <jsp:param name="titulo" value="Registrar Movimiento" />
 </jsp:include>
 
 <jsp:include page="/WEB-INF/views/componentes/ui-mensajes.jsp" />
@@ -28,10 +28,9 @@
     <div class="encabezado">
         <div>
             <h1>Registrar Movimiento de Caja</h1>
-            <p class="subtitulo">Registra un pago, penalidad o devolución vinculado a una reserva (auditoría RN-14)</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/transacciones">&larr; Volver a Caja</a>
+            <a class="btn btn-secundario" href="${ctx}/transacciones">Volver a Caja</a>
         </div>
     </div>
 
@@ -48,7 +47,7 @@
         <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="registrar">
 
-        <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--marino);">
+        <div class="seccion-tipo" style="display:block;">
             <h3>Datos del Movimiento</h3>
 
             <jsp:include page="/WEB-INF/views/componentes/buscador-select.jsp">
@@ -70,7 +69,7 @@
                     <select id="tipoTransaccionId" name="tipoTransaccionId" required>
                         <option value="">-- Seleccione --</option>
                         <c:forEach var="t" items="${tiposTransaccion}">
-                            <option value="${t.id}" ${t.id == tipoSeleccionado ? 'selected' : ''}><c:out value="${t.nombre}" /></option>
+                            <option value="${t.id()}" ${t.id() == tipoSeleccionado ? 'selected' : ''}><c:out value="${t.nombre()}" /></option>
                         </c:forEach>
                     </select>
                 </div>
@@ -79,7 +78,7 @@
                     <select id="estadoPagoId" name="estadoPagoId" required>
                         <option value="">-- Seleccione --</option>
                         <c:forEach var="e" items="${estadosPago}">
-                            <option value="${e.id}" ${e.id == estadoSeleccionado ? 'selected' : ''}><c:out value="${e.nombre}" /></option>
+                            <option value="${e.id()}" ${e.id() == estadoSeleccionado ? 'selected' : ''}><c:out value="${e.nombre()}" /></option>
                         </c:forEach>
                     </select>
                 </div>
@@ -106,5 +105,7 @@
 
 <script src="${ctx}/assets/js/ui-componentes.js"></script>
 <script src="${ctx}/assets/js/buscador-select.js"></script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

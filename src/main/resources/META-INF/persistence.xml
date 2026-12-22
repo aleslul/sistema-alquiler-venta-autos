@@ -21,7 +21,10 @@
 
         <!-- Módulo Seguridad y Reservas (Enzo) -->
         <class>com.becerra.alquilerventa.modelo.TokenSesion</class>
+        <class>com.becerra.alquilerventa.modelo.PermisoAcceso</class>
+        <class>com.becerra.alquilerventa.modelo.Reserva</class>
         <class>com.becerra.alquilerventa.modelo.ReservaAlquiler</class>
+        <class>com.becerra.alquilerventa.modelo.ReservaVenta</class>
         <class>com.becerra.alquilerventa.modelo.DetalleReservaAlquiler</class>
         <class>com.becerra.alquilerventa.modelo.ReservaAccesorio</class>
         <class>com.becerra.alquilerventa.modelo.ReservaSeguro</class>

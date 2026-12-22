@@ -11,6 +11,7 @@ import com.becerra.alquilerventa.dao.impl.ReservaVentaDAOImpl;
 import com.becerra.alquilerventa.modelo.ReservaVenta;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
 import com.becerra.alquilerventa.servicio.CheckoutCalculoServicio;
+import com.becerra.alquilerventa.servicio.CheckoutValidacionServicio;
 import com.becerra.alquilerventa.servicio.CorreoServicio;
 import com.becerra.alquilerventa.servicio.CorreoServicio.ResultadoCorreo;
 import com.becerra.alquilerventa.util.CodigoFormato;
@@ -18,6 +19,7 @@ import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
 import com.becerra.alquilerventa.util.IntegracionModulos;
+import com.becerra.alquilerventa.util.UrlSeguraUtil;
 import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -35,14 +37,12 @@ import java.util.List;
 
 /**
  * Autoservicio de separación / compra de vehículo para clientes autenticados.
- * - Exige cuenta iniciada (SeguridadFiltro redirige a /login?siguiente=... si no hay sesión).
- * - El precio es oficial (Vehiculo_Venta.Precio_Venta, no editable) y la cuota de separación
- *   se calcula exclusivamente en el servidor (5% del precio, mínimo S/ 1,000.00).
- * - El saldo restante se liquida en concesionario tras la transferencia legal y entrega física.
+ * Delega validaciones de pago simulado y resolución de vehículo a CheckoutValidacionServicio.
  */
 @WebServlet("/checkout/venta/*")
 public class CheckoutVentaServlet extends HttpServlet {
 
+    private static final String VISTA_OPCIONES = "/WEB-INF/views/checkout/venta-opciones.jsp";
     private static final String VISTA_FORM = "/WEB-INF/views/checkout/venta-formulario.jsp";
     private static final String VISTA_CONFIRMACION = "/WEB-INF/views/checkout/confirmacion.jsp";
 
@@ -64,6 +64,26 @@ public class CheckoutVentaServlet extends HttpServlet {
         }
 
         VehiculoVentaCheckout vehiculo = resolverVehiculoVenta(texto(req, "vehiculo"));
+        UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
+        boolean esClienteLogueado = usuario != null && "CLIENTE".equalsIgnoreCase(usuario.getRol());
+
+        if (!esClienteLogueado) {
+            String urlActual = "/checkout/venta" + (vehiculo != null ? "?vehiculo=" + vehiculo.token() : "");
+            req.setAttribute("vehiculo", vehiculo);
+            req.setAttribute("porcentajeSeparacion", IntegracionModulos.PORCENTAJE_SEPARACION_VENTA_WEB.multiply(new BigDecimal("100")).intValue());
+            req.setAttribute("minimoSeparacion", IntegracionModulos.MONTO_MINIMO_SEPARACION_VENTA_WEB);
+            if (vehiculo != null) {
+                BigDecimal sep = CheckoutCalculoServicio.calcularCuotaSeparacionVenta(vehiculo.precioVenta());
+                BigDecimal saldo = CheckoutCalculoServicio.calcularSaldoVenta(vehiculo.precioVenta(), sep);
+                req.setAttribute("cuotaSeparacion", sep);
+                req.setAttribute("saldoPendiente", saldo);
+            }
+            req.setAttribute("siguienteCodificado", UrlSeguraUtil.codificarParametro(urlActual));
+            req.setAttribute("esTrabajador", usuario != null && !esClienteLogueado);
+            req.getRequestDispatcher(VISTA_OPCIONES).forward(req, res);
+            return;
+        }
+
         mostrarFormulario(req, res, vehiculo, null);
     }
 
@@ -98,7 +118,13 @@ public class CheckoutVentaServlet extends HttpServlet {
             errores.add("Debe aceptar expresamente que la cuota de separación no es reembolsable (RN-19).");
         }
 
-        validarPagoSimulado(req, errores);
+        CheckoutValidacionServicio.validarPagoSimulado(
+                texto(req, "pago_titular"),
+                texto(req, "pago_numero"),
+                texto(req, "pago_exp"),
+                texto(req, "pago_cvv"),
+                errores
+        );
 
         if (!errores.isEmpty()) {
             mostrarFormulario(req, res, vehiculo, errores);
@@ -106,7 +132,6 @@ public class CheckoutVentaServlet extends HttpServlet {
         }
 
         try {
-            // Cálculos oficiales en el servidor: nunca confiar en valores del navegador
             BigDecimal precioOficial = vehiculo.precioVenta();
             BigDecimal separacionOficial = CheckoutCalculoServicio.calcularCuotaSeparacionVenta(precioOficial);
             BigDecimal saldoPendiente = CheckoutCalculoServicio.calcularSaldoVenta(precioOficial, separacionOficial);
@@ -155,7 +180,7 @@ public class CheckoutVentaServlet extends HttpServlet {
         UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
         req.setAttribute("errores", errores);
         req.setAttribute("vehiculo", vehiculo);
-        req.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI);
+        req.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI_PUBLICA);
         req.setAttribute("porcentajeSeparacion", IntegracionModulos.PORCENTAJE_SEPARACION_VENTA_WEB.multiply(new BigDecimal("100")).intValue());
         req.setAttribute("minimoSeparacion", IntegracionModulos.MONTO_MINIMO_SEPARACION_VENTA_WEB);
 
@@ -216,40 +241,8 @@ public class CheckoutVentaServlet extends HttpServlet {
     }
 
     private VehiculoVentaCheckout resolverVehiculoVenta(String param) {
-        if (param == null || param.isBlank()) return null;
-        try {
-            int id = IdCodec.decode(IdCodec.ENTIDAD_VEHICULO, param);
-            return autoservicioDAO.obtenerVehiculoVentaDisponible(id);
-        } catch (IdInvalidoException e) {
-            if (IntegracionModulos.ACEPTAR_ID_VEHICULO_NUMERICO_EN_CHECKOUT && param.matches("\\d+")) {
-                try {
-                    return autoservicioDAO.obtenerVehiculoVentaDisponible(Integer.parseInt(param));
-                } catch (NumberFormatException ignored) {
-                    return null;
-                }
-            }
-            return null;
-        }
-    }
-
-    private void validarPagoSimulado(HttpServletRequest req, List<String> errores) {
-        String titular = texto(req, "pago_titular");
-        String num = texto(req, "pago_numero").replaceAll("[\\s-]", "");
-        String exp = texto(req, "pago_exp");
-        String cvv = texto(req, "pago_cvv");
-
-        if (titular.length() < 3) {
-            errores.add("Ingrese el nombre del titular de la tarjeta.");
-        }
-        if (!num.matches("\\d{13,19}")) {
-            errores.add("Ingrese un número de tarjeta válido (13 a 19 dígitos, pasarela de prueba).");
-        }
-        if (!exp.matches("(0[1-9]|1[0-2])/\\d{2}")) {
-            errores.add("Ingrese el vencimiento de la tarjeta en formato MM/AA.");
-        }
-        if (!cvv.matches("\\d{3,4}")) {
-            errores.add("Ingrese un código CVV válido (3 o 4 dígitos).");
-        }
+        Integer id = CheckoutValidacionServicio.resolverVehiculoId(param);
+        return id == null ? null : autoservicioDAO.obtenerVehiculoVentaDisponible(id);
     }
 
     private LocalDate parseFecha(HttpServletRequest req, String nombre) {

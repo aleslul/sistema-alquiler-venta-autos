@@ -8,263 +8,211 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Catálogo de Venta</title>
+    <title>Catálogo de Venta | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
     <link rel="stylesheet" href="${ctx}/assets/css/catalogo.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
-    <jsp:param name="activo" value="venta" />
+<body class="catalogo-topbar-wrap">
+
+<jsp:include page="/WEB-INF/views/componentes/topbar.jsp">
+    <jsp:param name="activo" value="catalogo-venta" />
 </jsp:include>
-<div class="contenedor">
-    <!-- ===== Encabezado ===== -->
-    <div class="encabezado">
+
+<main class="catalogo-shell">
+    <div class="catalogo-header-bar">
         <div>
             <h1>Catálogo de Venta</h1>
-            <p class="subtitulo">Explora nuestras unidades disponibles para compra con garantía</p>
         </div>
-        <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/catalogo/alquiler">Ir a Catálogo de Alquiler</a>
+        <div class="catalogo-switcher" role="tablist" aria-label="Modalidad del catálogo">
+            <a href="${ctx}/catalogo/alquiler" role="tab" aria-selected="false">Alquiler</a>
+            <a class="activo venta" href="${ctx}/catalogo/venta" role="tab" aria-selected="true">Venta</a>
         </div>
     </div>
 
+    <c:if test="${not empty aviso}">
+        <div class="alerta alerta-exito"><c:out value="${aviso}" /></div>
+    </c:if>
     <c:if test="${not empty error}">
         <div class="alerta alerta-error"><c:out value="${error}" /></div>
     </c:if>
 
-    <!-- ===== Buscador / Filtros de Venta ===== -->
-    <form class="filtros catalogo-filtros" method="get" action="${ctx}/catalogo/venta">
-        <div class="catalogo-grid-filtros">
-            <div class="campo">
-                <label for="sucursalId">Sucursal</label>
-                <select id="sucursalId" name="sucursalId">
-                    <option value="">Todas las sucursales</option>
-                    <c:forEach var="suc" items="${sucursales}">
-                        <option value="${suc.sucursalId}" ${suc.sucursalId == fSucursalId ? 'selected' : ''}>
-                            <c:out value="${suc.nombre}" />
-                        </option>
-                    </c:forEach>
-                </select>
+    <div class="catalogo-layout">
+        <!-- ===== ASIDE IZQUIERDO: FILTROS ===== -->
+        <aside class="catalogo-aside" aria-label="Filtros de venta">
+            <div class="catalogo-aside-head">
+                <h2>Filtros</h2>
+                <a class="catalogo-aside-limpiar" href="${ctx}/catalogo/venta">Limpiar</a>
             </div>
 
-            <div class="campo">
-                <label for="categoriaId">Categoría</label>
-                <select id="categoriaId" name="categoriaId">
-                    <option value="">Todas las categorías</option>
-                    <c:forEach var="cat" items="${categorias}">
-                        <option value="${cat.categoriaId}" ${cat.categoriaId == fCategoriaId ? 'selected' : ''}>
-                            <c:out value="${cat.nombre}" />
-                        </option>
-                    </c:forEach>
-                </select>
+            <form class="catalogo-aside-form" method="get" action="${ctx}/catalogo/venta">
+                <div class="campo">
+                    <label for="sucursalId">Sucursal</label>
+                    <select id="sucursalId" name="sucursalId">
+                        <option value="">Todas las sucursales</option>
+                        <c:forEach var="suc" items="${sucursales}">
+                            <option value="${suc.sucursalId}" ${suc.sucursalId == fSucursalId ? 'selected' : ''}>
+                                <c:out value="${suc.nombre}" />
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="categoriaId">Categoría</label>
+                    <select id="categoriaId" name="categoriaId">
+                        <option value="">Todas las categorías</option>
+                        <c:forEach var="cat" items="${categorias}">
+                            <option value="${cat.categoriaId}" ${cat.categoriaId == fCategoriaId ? 'selected' : ''}>
+                                <c:out value="${cat.nombre}" />
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="marcaId">Marca</label>
+                    <select id="marcaId" name="marcaId">
+                        <option value="">Todas las marcas</option>
+                        <c:forEach var="m" items="${marcas}">
+                            <option value="${m.marcaId}" ${m.marcaId == fMarcaId ? 'selected' : ''}>
+                                <c:out value="${m.nombre}" />
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="condicionVehiculoId">Condición</label>
+                    <select id="condicionVehiculoId" name="condicionVehiculoId">
+                        <option value="">Todas las condiciones</option>
+                        <c:forEach var="cv" items="${condicionesVehiculo}">
+                            <option value="${cv.condicionVehiculoId}" ${cv.condicionVehiculoId == fCondicionVehiculoId ? 'selected' : ''}>
+                                <c:out value="${cv.nombre}" />
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="tipoTransmisionId">Transmisión</label>
+                    <select id="tipoTransmisionId" name="tipoTransmisionId">
+                        <option value="">Cualquiera</option>
+                        <c:forEach var="tt" items="${tiposTransmision}">
+                            <option value="${tt.tipoTransmisionId}" ${tt.tipoTransmisionId == fTipoTransmisionId ? 'selected' : ''}>
+                                <c:out value="${tt.nombre}" />
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="tipoCombustibleId">Combustible</label>
+                    <select id="tipoCombustibleId" name="tipoCombustibleId">
+                        <option value="">Cualquiera</option>
+                        <c:forEach var="tc" items="${tiposCombustible}">
+                            <option value="${tc.tipoCombustibleId}" ${tc.tipoCombustibleId == fTipoCombustibleId ? 'selected' : ''}>
+                                <c:out value="${tc.nombre}" />
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn catalogo-aside-submit">Aplicar filtros</button>
+            </form>
+        </aside>
+
+        <!-- ===== DERECHA: GRID DE VEHÍCULOS ===== -->
+        <section class="catalogo-resultados" aria-label="Vehículos disponibles en venta">
+            <div class="catalogo-resumen">
+                <p class="contador">
+                    <strong>${fn:length(vehiculosVenta)}</strong> vehículos disponibles en venta
+                </p>
             </div>
 
-            <div class="campo">
-                <label for="marcaId">Marca</label>
-                <select id="marcaId" name="marcaId">
-                    <option value="">Todas las marcas</option>
-                    <c:forEach var="m" items="${marcas}">
-                        <option value="${m.marcaId}" ${m.marcaId == fMarcaId ? 'selected' : ''}>
-                            <c:out value="${m.nombre}" />
-                        </option>
-                    </c:forEach>
-                </select>
-            </div>
+            <c:choose>
+                <c:when test="${empty vehiculosVenta}">
+                    <div class="catalogo-vacio">
+                        No hay vehículos en venta que coincidan con los filtros seleccionados.
+                    </div>
+                </c:when>
+                <c:otherwise>
+                    <div class="catalogo-grid">
+                        <c:forEach var="vv" items="${vehiculosVenta}">
+                            <fmt:formatNumber var="precioFmt" value="${vv.precioVenta}" minFractionDigits="2" maxFractionDigits="2" />
+                            <fmt:formatNumber var="kmFmt" value="${vv.kilometrajeActual}" groupingUsed="true" />
+                            <c:url var="urlDetalle" value="/catalogo/vehiculo/${vv.token}" />
 
-            <div class="campo">
-                <label for="condicionVehiculoId">Condición</label>
-                <select id="condicionVehiculoId" name="condicionVehiculoId">
-                    <option value="">Todas las condiciones</option>
-                    <c:forEach var="cv" items="${condicionesVehiculo}">
-                        <option value="${cv.condicionVehiculoId}" ${cv.condicionVehiculoId == fCondicionVehiculoId ? 'selected' : ''}>
-                            <c:out value="${cv.nombre}" />
-                        </option>
-                    </c:forEach>
-                </select>
-            </div>
+                            <article class="vehiculo-card">
+                                <a class="card-media" href="${fn:escapeXml(urlDetalle)}">
+                                    <c:choose>
+                                        <c:when test="${not empty vv.imagenPrincipalUrl}">
+                                            <img src="${fn:escapeXml(vv.imagenPrincipalUrl)}"
+                                                 alt="${fn:escapeXml(vv.nombreMarca)} ${fn:escapeXml(vv.nombreModelo)}"
+                                                 loading="lazy">
+                                        </c:when>
+                                        <c:otherwise>
+                                            <div class="card-media-placeholder">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                                    <path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13"/>
+                                                    <path d="M3 13h18v4a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4z"/>
+                                                    <circle cx="7" cy="15.5" r="1"/><circle cx="17" cy="15.5" r="1"/>
+                                                </svg>
+                                                <span>Sin imagen</span>
+                                            </div>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </a>
 
-            <div class="campo">
-                <label for="tipoTransmisionId">Transmisión</label>
-                <select id="tipoTransmisionId" name="tipoTransmisionId">
-                    <option value="">Cualquiera</option>
-                    <c:forEach var="tt" items="${tiposTransmision}">
-                        <option value="${tt.tipoTransmisionId}" ${tt.tipoTransmisionId == fTipoTransmisionId ? 'selected' : ''}>
-                            <c:out value="${tt.nombre}" />
-                        </option>
-                    </c:forEach>
-                </select>
-            </div>
-
-            <div class="campo">
-                <label for="tipoCombustibleId">Combustible</label>
-                <select id="tipoCombustibleId" name="tipoCombustibleId">
-                    <option value="">Cualquiera</option>
-                    <c:forEach var="tc" items="${tiposCombustible}">
-                        <option value="${tc.tipoCombustibleId}" ${tc.tipoCombustibleId == fTipoCombustibleId ? 'selected' : ''}>
-                            <c:out value="${tc.nombre}" />
-                        </option>
-                    </c:forEach>
-                </select>
-            </div>
-        </div>
-
-        <div class="catalogo-filtros-acciones">
-            <a class="btn btn-secundario" href="${ctx}/catalogo/venta">Limpiar</a>
-            <button type="submit" class="btn">Filtrar catálogo</button>
-        </div>
-    </form>
-
-    <!-- ===================== RESULTADOS: VENTA ===================== -->
-    <div class="catalogo-resumen">
-        <p class="contador">
-            Se encontraron <strong>${fn:length(vehiculosVenta)}</strong> vehículos disponibles en venta
-        </p>
-    </div>
-
-    <c:choose>
-        <c:when test="${empty vehiculosVenta}">
-            <div class="catalogo-vacio">
-                No hay vehículos en venta que coincidan con los filtros seleccionados.
-            </div>
-        </c:when>
-        <c:otherwise>
-            <div class="catalogo-grid">
-                <c:forEach var="vv" items="${vehiculosVenta}">
-                    <fmt:formatNumber var="precioFmt" value="${vv.precioVenta}" minFractionDigits="2" maxFractionDigits="2" />
-                    <fmt:formatNumber var="kmFmt" value="${vv.kilometrajeActual}" groupingUsed="true" />
-
-                    <article class="vehiculo-card" tabindex="0" role="button"
-                             data-id="${vv.vehiculoId}"
-                             data-portada="${fn:escapeXml(vv.imagenPrincipalUrl)}"
-                             data-badge="${fn:escapeXml(vv.nombreCondicion)}"
-                             data-anio-texto="${vv.anio} · ${fn:escapeXml(vv.nombreCategoria)}"
-                             data-titulo="${fn:escapeXml(vv.nombreMarca)} ${fn:escapeXml(vv.nombreModelo)}"
-                             data-sucursal="${fn:escapeXml(vv.nombreSucursal)}"
-                             data-placa="${not empty vv.placa ? fn:escapeXml(vv.placa) : 'Sin placa'}"
-                             data-categoria="${fn:escapeXml(vv.nombreCategoria)}"
-                             data-condicion="${fn:escapeXml(vv.nombreCondicion)}"
-                             data-transmision="${fn:escapeXml(vv.nombreTransmision)}"
-                             data-combustible="${fn:escapeXml(vv.nombreCombustible)}"
-                             data-kilometraje="${kmFmt} km"
-                             data-pasajeros="${vv.numPasajeros}"
-                             data-puertas="${vv.numPuertas}"
-                             data-maletero="${vv.capacidadMaleteroLitros} L"
-                             data-aire="${vv.aireAcondicionado ? 'Sí' : 'No'}"
-                             data-precio-etiqueta="Precio de venta"
-                             data-precio-monto="S/ ${precioFmt}"
-                             data-precio-extra="Garantía: ${vv.mesesGarantia} meses">
-
-                        <div class="card-media">
-                            <c:choose>
-                                <c:when test="${not empty vv.imagenPrincipalUrl}">
-                                    <img src="${fn:escapeXml(vv.imagenPrincipalUrl)}"
-                                         alt="${fn:escapeXml(vv.nombreMarca)} ${fn:escapeXml(vv.nombreModelo)}"
-                                         loading="lazy">
-                                </c:when>
-                                <c:otherwise>
-                                    <div class="card-media-placeholder">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                                            <path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13"/>
-                                            <path d="M3 13h18v4a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4z"/>
-                                            <circle cx="7" cy="15.5" r="1"/><circle cx="17" cy="15.5" r="1"/>
-                                        </svg>
-                                        <span>Sin imagen registrada</span>
+                                <div class="card-body">
+                                    <div class="card-top">
+                                        <span class="badge badge-activo"><c:out value="${vv.nombreCondicion}" /></span>
+                                        <span class="card-anio">${vv.anio} · <c:out value="${vv.nombreCategoria}" /></span>
                                     </div>
-                                </c:otherwise>
-                            </c:choose>
-                            <span class="card-media-hint">Ver detalle y fotos</span>
-                        </div>
 
-                        <div class="card-body">
-                            <div class="card-top">
-                                <span class="badge badge-activo"><c:out value="${vv.nombreCondicion}" /></span>
-                                <span class="card-anio">${vv.anio} · <c:out value="${vv.nombreCategoria}" /></span>
-                            </div>
+                                    <h2 class="card-titulo">
+                                        <a href="${fn:escapeXml(urlDetalle)}">
+                                            <c:out value="${vv.nombreMarca}" /> <c:out value="${vv.nombreModelo}" />
+                                        </a>
+                                    </h2>
+                                    <p class="card-sucursal">
+                                        Sede: <strong><c:out value="${vv.nombreSucursal}" /></strong>
+                                    </p>
 
-                            <h2 class="card-titulo">
-                                <c:out value="${vv.nombreMarca}" /> <c:out value="${vv.nombreModelo}" />
-                            </h2>
-                            <p class="card-sucursal">
-                                Sede: <strong><c:out value="${vv.nombreSucursal}" /></strong> · Placa:
-                                <c:out value="${not empty vv.placa ? vv.placa : 'Sin placa'}" />
-                            </p>
+                                    <ul class="card-specs">
+                                        <li><span>Kilometraje</span><strong>${kmFmt} km</strong></li>
+                                        <li><span>Transmisión</span><strong><c:out value="${vv.nombreTransmision}" /></strong></li>
+                                        <li><span>Combustible</span><strong><c:out value="${vv.nombreCombustible}" /></strong></li>
+                                        <li><span>Garantía</span><strong>${vv.mesesGarantia} meses</strong></li>
+                                    </ul>
 
-                            <ul class="card-specs">
-                                <li><span>Kilometraje</span><strong>${kmFmt} km</strong></li>
-                                <li><span>Transmisión</span><strong><c:out value="${vv.nombreTransmision}" /></strong></li>
-                                <li><span>Combustible</span><strong><c:out value="${vv.nombreCombustible}" /></strong></li>
-                                <li><span>Pasajeros</span><strong>${vv.numPasajeros}</strong></li>
-                                <li><span>Maletero</span><strong>${vv.capacidadMaleteroLitros} L</strong></li>
-                                <li><span>Aire Acond.</span><strong>${vv.aireAcondicionado ? 'Sí' : 'No'}</strong></li>
-                            </ul>
+                                    <div class="card-precio">
+                                        <div>
+                                            <span class="precio-etiqueta">Precio de venta</span>
+                                            <div class="precio-monto">S/ ${precioFmt}</div>
+                                        </div>
+                                        <div class="precio-extra">
+                                            Separación: <strong>${porcentajeSeparacion}%</strong>
+                                        </div>
+                                    </div>
 
-                            <div class="card-precio">
-                                <div>
-                                    <span class="precio-etiqueta">Precio de venta</span>
-                                    <div class="precio-monto">
-                                        S/ ${precioFmt}
+                                    <div class="card-acciones">
+                                        <a class="btn btn-sm card-cta" href="${fn:escapeXml(urlDetalle)}">Ver detalle</a>
                                     </div>
                                 </div>
-                                <div class="precio-extra">
-                                    Garantía: <strong>${vv.mesesGarantia} meses</strong>
-                                </div>
-                            </div>
-                        </div>
-                    </article>
-                </c:forEach>
-            </div>
-        </c:otherwise>
-    </c:choose>
-</div>
-
-<!-- ===== MODAL CENTRADO DE DETALLE + CARRUSEL ===== -->
-<div class="modal-overlay" id="modalVehiculo" data-ctx="${ctx}" aria-hidden="true">
-    <div class="modal-auto" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
-        <button type="button" class="modal-cerrar" aria-label="Cerrar">&times;</button>
-
-        <div class="modal-galeria">
-            <div class="carrusel-visor">
-                <img id="modalCarruselImg" src="" alt="" style="display:none;">
-                <div id="modalCarruselPlaceholder" class="carrusel-placeholder">
-                    <span>Este vehículo aún no tiene fotografías</span>
-                </div>
-                <button type="button" class="carrusel-nav carrusel-prev" id="modalPrev" aria-label="Imagen anterior">&#8249;</button>
-                <button type="button" class="carrusel-nav carrusel-next" id="modalNext" aria-label="Imagen siguiente">&#8250;</button>
-                <span class="carrusel-contador" id="modalContador" style="display:none;">1 / 1</span>
-            </div>
-            <div class="carrusel-thumbs" id="modalThumbs"></div>
-        </div>
-
-        <div class="modal-detalle">
-            <div class="card-top">
-                <span class="badge badge-activo" id="modalBadge"></span>
-                <span class="card-anio" id="modalAnio"></span>
-            </div>
-            <h2 class="card-titulo" id="modalTitulo"></h2>
-            <p class="card-sucursal" id="modalSubtitulo"></p>
-
-            <ul class="card-specs" id="modalSpecs"></ul>
-
-            <div class="card-precio">
-                <div>
-                    <span class="precio-etiqueta" id="modalPrecioEtiqueta"></span>
-                    <div class="precio-monto" id="modalPrecioMonto"></div>
-                </div>
-                <div class="precio-extra" id="modalPrecioExtra"></div>
-            </div>
-
-            <div class="card-subtotal" id="modalSubtotalBox" style="display:none;">
-                <span id="modalSubtotalLabel"></span>
-                <strong id="modalSubtotalValor"></strong>
-            </div>
-        </div>
+                            </article>
+                        </c:forEach>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </section>
     </div>
-</div>
+</main>
 
-<script src="${ctx}/assets/js/catalogo-modal.js"></script>
+<jsp:include page="/WEB-INF/views/componentes/footer-publico.jsp" />
 </body>
 </html>

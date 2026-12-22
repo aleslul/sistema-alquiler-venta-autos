@@ -3,15 +3,15 @@ package com.becerra.alquilerventa.controlador;
 import com.becerra.alquilerventa.dao.MovimientoFlotaDAO;
 import com.becerra.alquilerventa.dao.impl.MovimientoFlotaDAOImpl;
 import com.becerra.alquilerventa.modelo.MovimientoFlota;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +50,7 @@ public class MovimientoFlotaServlet extends HttpServlet {
 
     private void listar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
         int sucursalId = parseEnteroSeguro(request.getParameter("sucursalId"));
         int vehiculoId = parseEnteroSeguro(request.getParameter("vehiculoId"));
 
@@ -60,8 +60,8 @@ public class MovimientoFlotaServlet extends HttpServlet {
             request.setAttribute("movimientos", movimientoDAO.listar(sucursalId, vehiculoId));
             request.setAttribute("sucursales", movimientoDAO.listarSucursales());
             request.setAttribute("vehiculosCombo", movimientoDAO.listarVehiculosCombo());
-        } catch (SQLException e) {
-            request.setAttribute("error", "No se pudo cargar el kardex de movimientos: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudo cargar el kardex de movimientos."));
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
     }
@@ -80,10 +80,10 @@ public class MovimientoFlotaServlet extends HttpServlet {
 
         try {
             movimientoDAO.registrar(m, actualizarSucursal);
-            guardarMensajeFlash(request, "mensaje", "Movimiento de flota registrado correctamente.");
+            FlashUtil.guardarMensaje(request, "Movimiento de flota registrado correctamente.");
             redirigirAlListado(request, response);
-        } catch (SQLException e) {
-            errores.add(e.getMessage());
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "Error al registrar movimiento de flota."));
             mostrarFormulario(request, response, m, actualizarSucursal, errores);
         }
     }
@@ -100,8 +100,8 @@ public class MovimientoFlotaServlet extends HttpServlet {
             request.setAttribute("sucursales", movimientoDAO.listarSucursales());
             request.setAttribute("tiposMovimiento", movimientoDAO.listarTiposMovimiento());
             request.setAttribute("trabajadoresCombo", movimientoDAO.listarTrabajadoresCombo());
-        } catch (SQLException e) {
-            request.setAttribute("error", "Error al cargar catálogos del movimiento: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "Error al cargar catálogos del movimiento."));
         }
         request.getRequestDispatcher(VISTA_FORMULARIO).forward(request, response);
     }
@@ -165,22 +165,6 @@ public class MovimientoFlotaServlet extends HttpServlet {
     private String texto(HttpServletRequest request, String nombre) {
         String valor = request.getParameter(nombre);
         return valor == null ? "" : valor.trim();
-    }
-
-    private void guardarMensajeFlash(HttpServletRequest request, String tipo, String texto) {
-        request.getSession().setAttribute(tipo, texto);
-    }
-
-    private void moverMensajeFlash(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) return;
-        for (String tipo : new String[]{"mensaje", "error"}) {
-            Object valor = session.getAttribute(tipo);
-            if (valor != null) {
-                request.setAttribute(tipo, valor);
-                session.removeAttribute(tipo);
-            }
-        }
     }
 
     private void redirigirAlListado(HttpServletRequest request, HttpServletResponse response)

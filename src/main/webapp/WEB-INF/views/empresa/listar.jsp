@@ -9,21 +9,26 @@
     <title>Empresas y Directorio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="empresas" />
+    <jsp:param name="titulo" value="Empresas" />
+</jsp:include>
+
 <div class="contenedor">
     <div class="encabezado">
         <div>
             <h1>Empresas y Directorio</h1>
-            <p class="subtitulo">Gestión institucional de razón social, RUC y directorio ejecutivo</p>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
             <a class="btn btn-secundario" href="${ctx}/sucursales">Sucursales</a>
-            <a class="btn" href="${ctx}/empresas?accion=nuevo">+ Nueva Empresa</a>
+            <a class="btn" href="${ctx}/empresas?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Empresa</a>
         </div>
     </div>
 
@@ -61,6 +66,7 @@
                             <div class="acciones">
                                 <a class="btn btn-sm btn-secundario" href="${ctx}/empresas?accion=editar&id=${e.empresaId}">Editar / Directorio</a>
                                 <form method="post" action="${ctx}/empresas" onsubmit="return confirm('¿Eliminar la empresa ${e.razonSocial}?');">
+                                    <input type="hidden" name="csrfToken" value="${csrfToken}">
                                     <input type="hidden" name="accion" value="eliminar">
                                     <input type="hidden" name="id" value="${e.empresaId}">
                                     <button type="submit" class="btn btn-sm btn-peligro">Eliminar</button>
@@ -77,5 +83,7 @@
         </table>
     </div>
 </div>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

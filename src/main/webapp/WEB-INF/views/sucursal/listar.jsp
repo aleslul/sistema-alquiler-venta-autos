@@ -5,270 +5,102 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Directorio de Sucursales</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sucursales | Becerra Autos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
     <style>
-    :root {
-        --suc-primario: #d35400;
-        --suc-secundario: #e67e22;
-        --suc-fondo: #fcf6f2;
-        --suc-tarjeta: #ffffff;
-        --suc-texto: #2c3e50;
-        --suc-gris: #7f8c8d;
-    }
-
-    * { 
-        box-sizing: border-box; 
-    }
-
-    body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        background-color: var(--suc-fondo);
-        background-image: radial-gradient(#e67e2222 1px, transparent 1px);
-        background-size: 20px 20px;
-        color: var(--suc-texto);
-        margin: 0;
-        padding: 0 0 40px 0;
-        min-height: 100vh;
-    }
-
-    .top-bar {
-        max-width: 1200px;
-        margin: 30px auto 30px auto;
-        padding: 0 20px 15px 20px;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        border-bottom: 3px solid var(--suc-primario);
-        padding-bottom: 15px;
-    }
-
-    .top-bar h1 {
-        margin: 0;
-        font-size: 32px;
-        font-weight: 800;
-        color: var(--suc-primario);
-        text-transform: uppercase;
-        letter-spacing: -1px;
-    }
-
-    .top-bar-acciones {
-        display: flex;
-        gap: 12px;
-    }
-
-    .btn {
-        padding: 10px 22px;
-        border-radius: 30px;
-        font-weight: bold;
-        text-decoration: none;
-        cursor: pointer;
-        border: none;
-        transition: all 0.2s;
-        font-size: 14px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    .btn-principal {
-        background-color: var(--suc-primario);
-        color: white;
-        box-shadow: 0 4px 15px rgba(211, 84, 0, 0.3);
-    }
-
-    .btn-principal:hover { 
-        background-color: var(--suc-secundario); 
-        transform: translateY(-3px); 
-    }
-    
-    .btn-outline {
-        background-color: transparent;
-        color: var(--suc-primario);
-        border: 2px solid var(--suc-primario);
-    }
-    
-    .btn-outline:hover { 
-        background-color: var(--suc-primario); 
-        color: white; 
-    }
-
-    .alerta { 
-        padding: 15px 20px; 
-        border-radius: 10px; 
-        margin: 0 auto 25px auto; 
-        max-width: 1200px; 
-        font-weight: 600; 
-    }
-
-    .alerta-exito { 
-        background: #d5f5e3; 
-        color: #27ae60; 
-        border: 1px solid #27ae60; 
-    }
-
-    .alerta-error { 
-        background: #fadbd8; 
-        color: #c0392b; 
-        border: 1px solid #c0392b; 
-    }
-
-    .grid-sucursales {
-        max-width: 1200px;
-        margin: 0 auto;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-        gap: 25px;
-    }
-    .card-sucursal {
-        background: var(--suc-tarjeta);
-        border-radius: 16px;
-        padding: 25px;
-        box-shadow: 0 8px 25px rgba(0,0,0,0.06);
-        border-top: 5px solid var(--suc-secundario);
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        transition: transform 0.3s;
-    }
-
-    .card-sucursal:hover { 
-        transform: translateY(-5px); 
-        box-shadow: 0 12px 30px rgba(0,0,0,0.1); 
-    }
-    
-    .card-badge {
-        position: absolute;
-        top: 20px;
-        right: 20px;
-        padding: 5px 12px;
-        border-radius: 20px;
-        font-size: 11px;
-        font-weight: 800;
-        text-transform: uppercase;
-    }
-
-    .badge-activa { 
-        background: #e8f8f5; 
-        color: #16a085; 
-    }
-    
-    .badge-inactiva { 
-        background: #f9ebea; 
-        color: #c0392b; 
-    }
-
-    .card-empresa { 
-        font-size: 12px; 
-        color: var(--suc-gris); 
-        font-weight: bold; 
-        letter-spacing: 1px; 
-        text-transform: uppercase; 
-        margin-bottom: 5px;
-    }
-
-    .card-titulo { 
-        font-size: 22px; 
-        color: var(--suc-texto); 
-        margin: 0 0 15px 0; 
-        font-weight: 700; 
-        padding-right: 70px;
-    }
-    
-    .card-info { 
-        margin-bottom: 25px; 
-        flex-grow: 1; 
-    }
-
-    .info-item {
-        display: flex;
-        align-items: flex-start;
-        margin-bottom: 12px;
-        font-size: 14px;
-        color: #555;
-    }
-
-    .info-label { 
-        font-weight: 700; 
-        min-width: 75px; 
-        color: var(--suc-primario); 
-    }
-
-    .card-acciones {
-        display: flex;
-        gap: 10px;
-        border-top: 1px solid #eee;
-        padding-top: 15px;
-    }
-
-    .btn-card {
-        flex: 1;
-        text-align: center;
-        padding: 8px 0;
-        border-radius: 8px;
-        font-size: 13px;
-    }
-
-    .btn-editar { 
-        background: #f0f3f4; 
-        color: #34495e; 
-        text-decoration: none; 
-        font-weight: bold; 
-        transition: 0.2s;
-    }
-
-    .btn-editar:hover { 
-        background: #d5d8dc; 
-    }
-
-    .btn-borrar { 
-        background: #fdedec; 
-        color: #c0392b; 
-        border: none; 
-        font-weight: bold; 
-        cursor: pointer; 
-        transition: 0.2s;
-    }
-
-    .btn-borrar:hover { 
-        background: #e6b0aa; 
-    }
-
-    .card-acciones form { 
-        flex: 1; 
-        display: flex; 
-        margin: 0; 
-    }
-
-    .vacio { 
-        text-align: center; 
-        grid-column: 1 / -1; 
-        padding: 50px; 
-        background: white; 
-        border-radius: 12px; 
-        color: var(--suc-gris); 
-    }
-    
-    @media (max-width: 768px) {
-        .top-bar { 
-            flex-direction: column; 
-            align-items: flex-start; 
-            gap: 20px; 
+        .grid-sucursales {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 18px;
         }
-
-        .grid-sucursales { 
-            grid-template-columns: 1fr; 
+        .card-sucursal {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: border-color 0.16s ease;
         }
-    }
+        .card-sucursal:hover {
+            border-color: var(--adm-blue-400);
+        }
+        .card-suc-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .card-empresa {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--adm-blue-700);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .card-titulo {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--adm-ink);
+        }
+        .card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 13.5px;
+            color: var(--adm-muted);
+            padding-top: 10px;
+            border-top: 1px solid #edf3fc;
+        }
+        .info-item strong {
+            color: var(--adm-ink);
+            font-weight: 600;
+        }
+        .card-acciones {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid #edf3fc;
+            display: flex;
+            gap: 8px;
+        }
+        .card-acciones form { margin: 0; flex: 1; display: flex; }
+        .card-acciones .btn { flex: 1; text-align: center; }
+        .vacio-suc {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 36px 20px;
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            color: var(--adm-muted);
+        }
     </style>
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+<body class="admin-body">
+
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="sucursales" />
+    <jsp:param name="titulo" value="Sucursales" />
 </jsp:include>
 
-    <div class="top-bar">
-        <h1>Red de Sucursales</h1>
-        <div class="top-bar-acciones">
-            <a class="btn btn-principal" href="${ctx}/sucursales?accion=nuevo">+ Registrar Sede</a>
+<div class="contenedor">
+    <div class="encabezado">
+        <div>
+            <h1>Sucursales</h1>
+        </div>
+        <div class="acciones">
+            <c:if test="${usuarioActual.admin}">
+                <a class="btn" href="${ctx}/sucursales?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Registrar Sede</a>
+            </c:if>
         </div>
     </div>
 
@@ -282,42 +114,44 @@
     <div class="grid-sucursales">
         <c:forEach var="s" items="${sucursales}">
             <div class="card-sucursal">
-               <span class="card-badge ${s.estadoSucursal == 'Activo' || s.estadoSucursal == 'Activa' ? 'badge-activa' : 'badge-inactiva'}">
-                    <c:out value="${s.estadoSucursal}" />
-                </span>
-                
-                <div class="card-empresa"><c:out value="${s.nombreEmpresa}" /> (ID: ${s.sucursalId})</div>
+                <div class="card-suc-top">
+                    <span class="card-empresa"><c:out value="${s.nombreEmpresa}" /> · #${s.sucursalId}</span>
+                    <span class="badge ${s.estadoSucursal == 'Activo' || s.estadoSucursal == 'Activa' ? 'badge-activo' : 'badge-inactivo'}">
+                        <c:out value="${s.estadoSucursal}" />
+                    </span>
+                </div>
+
                 <h3 class="card-titulo"><c:out value="${s.nombre}" /></h3>
-                
+
                 <div class="card-info">
                     <div class="info-item">
-                        <span class="info-label">Dirección:</span>
-                        <span><c:out value="${s.direccion}" /></span>
+                        <strong>Dirección:</strong> <c:out value="${s.direccion}" />
                     </div>
                     <div class="info-item">
-                        <span class="info-label">Horario:</span>
-                        <span><c:out value="${s.horarioAtencion}" /></span>
+                        <strong>Horario:</strong> <c:out value="${s.horarioAtencion}" />
                     </div>
                 </div>
-                
-                <div class="card-acciones">
-                    <a class="btn-card btn-editar" href="${ctx}/sucursales?accion=editar&id=${s.sucursalId}">Editar Datos</a>
-                    <form method="post" action="${ctx}/sucursales" onsubmit="return confirm('¿Eliminar definitivamente la sucursal ${s.nombre}?');">
-                        <input type="hidden" name="accion" value="eliminar">
-                        <input type="hidden" name="id" value="${s.sucursalId}">
-                        <button type="submit" class="btn-card btn-borrar">Dar de Baja</button>
-                    </form>
-                </div>
+
+                <c:if test="${usuarioActual.admin}">
+                    <div class="card-acciones">
+                        <a class="btn btn-sm btn-secundario" href="${ctx}/sucursales?accion=editar&id=${s.sucursalId}">Editar</a>
+                        <form method="post" action="${ctx}/sucursales" onsubmit="return confirm('¿Eliminar definitivamente la sucursal ${s.nombre}?');">
+                            <input type="hidden" name="csrfToken" value="${csrfToken}">
+                            <input type="hidden" name="accion" value="eliminar">
+                            <input type="hidden" name="id" value="${s.sucursalId}">
+                            <button type="submit" class="btn btn-sm btn-peligro">Dar de Baja</button>
+                        </form>
+                    </div>
+                </c:if>
             </div>
         </c:forEach>
 
         <c:if test="${empty sucursales and empty error}">
-            <div class="vacio">
-                <h2>No hay sucursales operativas</h2>
-                <p>El sistema aún no tiene sedes registradas para el alquiler o venta.</p>
-            </div>
+            <div class="vacio-suc">No hay sucursales registradas.</div>
         </c:if>
     </div>
+</div>
 
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

@@ -4,15 +4,15 @@ import com.becerra.alquilerventa.dao.EmpresaDAO;
 import com.becerra.alquilerventa.dao.impl.EmpresaDAOImpl;
 import com.becerra.alquilerventa.modelo.DirectorioEmpresa;
 import com.becerra.alquilerventa.modelo.Empresa;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -55,32 +55,32 @@ public class EmpresaServlet extends HttpServlet {
 
     private void listar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
         try {
             request.setAttribute("empresas", empresaDAO.listar());
-        } catch (SQLException e) {
-            request.setAttribute("error", "No se pudieron cargar las empresas: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las empresas."));
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
     }
 
     private void editar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
         try {
             int id = Integer.parseInt(request.getParameter("id"));
             Empresa empresa = empresaDAO.obtenerPorId(id);
             if (empresa == null) {
-                guardarMensajeFlash(request, "error", "La empresa no existe.");
+                FlashUtil.guardarError(request, "La empresa no existe.");
                 redirigirAlListado(request, response);
                 return;
             }
             mostrarFormulario(request, response, empresa, null);
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID de empresa no válido.");
+            FlashUtil.guardarError(request, "ID de empresa no válido.");
             redirigirAlListado(request, response);
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", "Error al obtener la empresa: " + e.getMessage());
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "Error al obtener la empresa."));
             redirigirAlListado(request, response);
         }
     }
@@ -98,14 +98,14 @@ public class EmpresaServlet extends HttpServlet {
         try {
             if (e.getEmpresaId() > 0) {
                 empresaDAO.actualizar(e);
-                guardarMensajeFlash(request, "mensaje", "Empresa actualizada correctamente.");
+                FlashUtil.guardarMensaje(request, "Empresa actualizada correctamente.");
             } else {
                 empresaDAO.insertar(e);
-                guardarMensajeFlash(request, "mensaje", "Empresa registrada correctamente.");
+                FlashUtil.guardarMensaje(request, "Empresa registrada correctamente.");
             }
             redirigirAlListado(request, response);
-        } catch (SQLException ex) {
-            errores.add(ex.getMessage());
+        } catch (RuntimeException ex) {
+            errores.add(ErroresUtil.manejar(ex, "No se pudo guardar la empresa (verifique que el RUC no esté duplicado)."));
             mostrarFormulario(request, response, e, errores);
         }
     }
@@ -115,11 +115,11 @@ public class EmpresaServlet extends HttpServlet {
         try {
             int id = Integer.parseInt(request.getParameter("id"));
             empresaDAO.eliminar(id);
-            guardarMensajeFlash(request, "mensaje", "Empresa eliminada correctamente.");
+            FlashUtil.guardarMensaje(request, "Empresa eliminada correctamente.");
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID de empresa no válido.");
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", e.getMessage());
+            FlashUtil.guardarError(request, "ID de empresa no válido.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se puede eliminar la empresa porque tiene sucursales o miembros asociados."));
         }
         redirigirAlListado(request, response);
     }
@@ -137,7 +137,7 @@ public class EmpresaServlet extends HttpServlet {
             String fotoUrl = texto(request, "fotoUrl");
 
             if (nombres.isEmpty() || apellidos.isEmpty() || cargoId <= 0 || orden <= 0) {
-                guardarMensajeFlash(request, "error", "Complete nombres, apellidos, cargo y un orden jerárquico mayor a 0.");
+                FlashUtil.guardarError(request, "Complete nombres, apellidos, cargo y un orden jerárquico mayor a 0.");
                 redirigirAEdicion(request, response, empresaId);
                 return;
             }
@@ -152,11 +152,11 @@ public class EmpresaServlet extends HttpServlet {
             m.setOrdenJerarquico(orden);
 
             empresaDAO.insertarMiembro(m);
-            guardarMensajeFlash(request, "mensaje", "Miembro agregado al directorio correctamente.");
+            FlashUtil.guardarMensaje(request, "Miembro agregado al directorio correctamente.");
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "Verifique los datos numéricos (cargo u orden jerárquico).");
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", "Error al agregar miembro: " + e.getMessage());
+            FlashUtil.guardarError(request, "Verifique los datos numéricos (cargo u orden jerárquico).");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "Error al agregar miembro al directorio."));
         }
 
         if (empresaId > 0) {
@@ -173,11 +173,11 @@ public class EmpresaServlet extends HttpServlet {
             empresaId = Integer.parseInt(texto(request, "empresaId"));
             int miembroId = Integer.parseInt(texto(request, "miembroId"));
             empresaDAO.eliminarMiembro(miembroId);
-            guardarMensajeFlash(request, "mensaje", "Miembro eliminado del directorio.");
+            FlashUtil.guardarMensaje(request, "Miembro eliminado del directorio.");
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID de miembro no válido.");
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", "Error al eliminar miembro: " + e.getMessage());
+            FlashUtil.guardarError(request, "ID de miembro no válido.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "Error al eliminar miembro del directorio."));
         }
 
         if (empresaId > 0) {
@@ -197,8 +197,8 @@ public class EmpresaServlet extends HttpServlet {
             try {
                 request.setAttribute("directorio", empresaDAO.listarDirectorio(empresa.getEmpresaId()));
                 request.setAttribute("cargos", empresaDAO.listarCargos());
-            } catch (SQLException e) {
-                request.setAttribute("error", "No se pudo cargar el directorio o cargos: " + e.getMessage());
+            } catch (RuntimeException e) {
+                request.setAttribute("error", ErroresUtil.manejar(e, "No se pudo cargar el directorio o cargos."));
             }
         }
         request.getRequestDispatcher(VISTA_FORMULARIO).forward(request, response);
@@ -233,22 +233,6 @@ public class EmpresaServlet extends HttpServlet {
     private String texto(HttpServletRequest request, String nombre) {
         String valor = request.getParameter(nombre);
         return valor == null ? "" : valor.trim();
-    }
-
-    private void guardarMensajeFlash(HttpServletRequest request, String tipo, String texto) {
-        request.getSession().setAttribute(tipo, texto);
-    }
-
-    private void moverMensajeFlash(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) return;
-        for (String tipo : new String[]{"mensaje", "error"}) {
-            Object valor = session.getAttribute(tipo);
-            if (valor != null) {
-                request.setAttribute(tipo, valor);
-                session.removeAttribute(tipo);
-            }
-        }
     }
 
     private void redirigirAlListado(HttpServletRequest request, HttpServletResponse response)

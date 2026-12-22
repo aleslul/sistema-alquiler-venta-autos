@@ -16,7 +16,7 @@ import java.math.BigDecimal;
 public final class IntegracionModulos {
 
     // Flags de activación tras integrar la rama del compañero (Catálogo / Inspecciones / Incidencias)
-    public static final boolean USAR_CATALOGO_COMO_INICIO = false;
+    public static final boolean USAR_CATALOGO_COMO_INICIO = true;
     public static final boolean EXIGIR_INSPECCION_DEVOLUCION_ALQUILER = false;
     public static final boolean EXIGIR_INSPECCION_PRE_ENTREGA_VENTA = false;
     public static final boolean MOSTRAR_ENLACES_MODULO_VEHICULOS = false;

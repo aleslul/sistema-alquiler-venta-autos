@@ -11,13 +11,20 @@
     <title>${esEdicion ? 'Editar' : 'Nuevo'} Accesorio</title>
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="accesorios" />
+    <jsp:param name="titulo" value="Accesorio" />
+</jsp:include>
+
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
             <h1>${esEdicion ? 'Editar Accesorio' : 'Nuevo Accesorio'}</h1>
-            <p class="subtitulo">Catálogo de extras opcionales para reservas de alquiler</p>
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/accesorios">Volver</a>
@@ -36,6 +43,7 @@
     </c:if>
 
     <form class="formulario" method="post" action="${ctx}/accesorios">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
         <input type="hidden" name="accesorioId" value="${esEdicion ? accesorio.accesorioId : ''}">
 
@@ -72,5 +80,7 @@
         </div>
     </form>
 </div>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

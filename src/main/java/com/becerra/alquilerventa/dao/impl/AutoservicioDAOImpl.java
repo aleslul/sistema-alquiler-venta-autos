@@ -103,7 +103,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                     WHERE v.Vehiculo_ID = :id
                       AND v.Modalidad = N'Venta'
                       AND ev.Nombre = N'Disponible'
-                    """.formatted(VehiculoIdentificador.SQL_COLUMNA);
+                    """.formatted(VehiculoIdentificador.SQL_COLUMNA_PUBLICA);
             List<Object[]> filas = em.createNativeQuery(sql).setParameter("id", vehiculoId).getResultList();
             return filas.isEmpty() ? null : mapearVehiculoVenta(filas.get(0));
         } finally {
@@ -144,7 +144,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                     WHERE v.Modalidad = N'Venta'
                       AND ev.Nombre = N'Disponible'
                     ORDER BY v.Anio DESC, vv.Precio_Venta ASC
-                    """.formatted(VehiculoIdentificador.SQL_COLUMNA);
+                    """.formatted(VehiculoIdentificador.SQL_COLUMNA_PUBLICA);
             List<Object[]> filas = em.createNativeQuery(sql).getResultList();
             List<VehiculoVentaCheckout> lista = new ArrayList<>(filas.size());
             for (Object[] r : filas) {
@@ -189,7 +189,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                     WHERE v.Vehiculo_ID = :id
                       AND v.Modalidad = N'Alquiler'
                       AND ev.Nombre = N'Disponible'
-                    """.formatted(VehiculoIdentificador.SQL_COLUMNA);
+                    """.formatted(VehiculoIdentificador.SQL_COLUMNA_PUBLICA);
             List<Object[]> filas = em.createNativeQuery(sql).setParameter("id", vehiculoId).getResultList();
             return filas.isEmpty() ? null : mapearVehiculoAlquiler(filas.get(0));
         } finally {
@@ -229,7 +229,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                     WHERE v.Modalidad = N'Alquiler'
                       AND ev.Nombre = N'Disponible'
                     ORDER BY COALESCE(va.Tarifa_Diaria_Especifica, cat.Tarifa_Diaria_Base) ASC, v.Anio DESC
-                    """.formatted(VehiculoIdentificador.SQL_COLUMNA);
+                    """.formatted(VehiculoIdentificador.SQL_COLUMNA_PUBLICA);
             List<Object[]> filas = em.createNativeQuery(sql).getResultList();
             List<VehiculoAlquilerCheckout> lista = new ArrayList<>(filas.size());
             for (Object[] r : filas) {
@@ -662,13 +662,13 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                     INNER JOIN dbo.Conductor co ON co.Conductor_ID = d.Conductor_ID
                     WHERE d.Reserva_ID = :id
                     ORDER BY d.Detalle_Alquiler_ID
-                    """.formatted(VehiculoIdentificador.SQL_COLUMNA);
+                    """.formatted(VehiculoIdentificador.SQL_COLUMNA_PUBLICA);
 
             List<Object[]> vRows = em.createNativeQuery(sqlVeh).setParameter("id", id).getResultList();
             List<ComprobanteVehiculoItem> vehiculos = new ArrayList<>(vRows.size());
             for (Object[] r : vRows) {
                 vehiculos.add(new ComprobanteVehiculoItem(
-                        VehiculoIdentificador.mostrar(str(r[0])),
+                        VehiculoIdentificador.mostrarPublico(str(r[0])),
                         str(r[1]),
                         str(r[2]),
                         str(r[3]),
@@ -758,7 +758,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                                COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(cn.Nombres, '') + ' ' + ISNULL(cn.Apellidos, ''))), ''), cj.Razon_Social) AS Nombre_Cliente,
                                td.Nombre + ' ' + p.Numero_Documento AS Doc_Cliente,
                                p.Correo,
-                               (SELECT STRING_AGG(ma.Nombre + ' ' + mo.Nombre + ' (' + %s + ')', ', ')
+                               (SELECT STRING_AGG(ma.Nombre + ' ' + mo.Nombre + ' (' + COALESCE(NULLIF(LTRIM(RTRIM(%s)), ''), N'Sin placa') + ')', ', ')
                                   FROM dbo.Detalle_Reserva_Alquiler d
                                   INNER JOIN dbo.Vehiculo v ON v.Vehiculo_ID = d.Vehiculo_ID
                                   INNER JOIN dbo.Modelo mo  ON mo.Modelo_ID = v.Modelo_ID
@@ -784,7 +784,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                         WHERE r.Reserva_ID = :id
                           AND YEAR(r.Fecha_Creacion) = :anio
                           AND UPPER(LTRIM(RTRIM(p.Numero_Documento))) = UPPER(:doc)
-                        """.formatted(VehiculoIdentificador.SQL_COLUMNA);
+                        """.formatted(VehiculoIdentificador.SQL_COLUMNA_PUBLICA);
 
                 List<Object[]> filas = em.createNativeQuery(sql)
                         .setParameter("id", reservaId)
@@ -822,7 +822,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                                COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(cn.Nombres, '') + ' ' + ISNULL(cn.Apellidos, ''))), ''), cj.Razon_Social) AS Nombre_Cliente,
                                td.Nombre + ' ' + p.Numero_Documento AS Doc_Cliente,
                                p.Correo,
-                               ma.Nombre + ' ' + mo.Nombre + ' (' + CAST(v.Anio AS VARCHAR(4)) + ') · ' + %s AS Vehiculo,
+                               ma.Nombre + ' ' + mo.Nombre + ' (' + CAST(v.Anio AS VARCHAR(4)) + ') · ' + COALESCE(NULLIF(LTRIM(RTRIM(%s)), ''), N'Sin placa') AS Vehiculo,
                                s.Nombre AS Sucursal,
                                rv.Fecha_Entrega_Pactada,
                                rv.Precio_Acordado,
@@ -841,7 +841,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
                         WHERE r.Reserva_ID = :id
                           AND YEAR(r.Fecha_Creacion) = :anio
                           AND UPPER(LTRIM(RTRIM(p.Numero_Documento))) = UPPER(:doc)
-                        """.formatted(VehiculoIdentificador.SQL_COLUMNA);
+                        """.formatted(VehiculoIdentificador.SQL_COLUMNA_PUBLICA);
 
                 List<Object[]> filas = em.createNativeQuery(sql)
                         .setParameter("id", reservaId)
@@ -897,7 +897,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
         return new VehiculoVentaCheckout(
                 id,
                 IdCodec.encode(IdCodec.ENTIDAD_VEHICULO, id),
-                VehiculoIdentificador.mostrar(str(r[1])),
+                VehiculoIdentificador.mostrarPublico(str(r[1])),
                 str(r[2]),
                 str(r[3]),
                 entero(r[4]),
@@ -919,7 +919,7 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
         return new VehiculoAlquilerCheckout(
                 id,
                 IdCodec.encode(IdCodec.ENTIDAD_VEHICULO, id),
-                VehiculoIdentificador.mostrar(str(r[1])),
+                VehiculoIdentificador.mostrarPublico(str(r[1])),
                 str(r[2]),
                 str(r[3]),
                 entero(r[4]),

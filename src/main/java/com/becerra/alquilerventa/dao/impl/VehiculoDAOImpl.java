@@ -246,12 +246,24 @@ public class VehiculoDAOImpl implements VehiculoDAO {
     }
 
     @Override
-    public String eliminarImagen(int vehiculoImagenId) {
+    public void reordenarImagen(int vehiculoId, int vehiculoImagenId, String direccion) {
+        enTransaccion(em -> {
+            StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_reordenar_imagen_vehiculo");
+            entrada(sp, 1, Integer.class, vehiculoId);
+            entrada(sp, 2, Integer.class, vehiculoImagenId);
+            entrada(sp, 3, String.class,  direccion);
+            sp.execute();
+        });
+    }
+
+    @Override
+    public String eliminarImagen(int vehiculoId, int vehiculoImagenId) {
         final String[] publicId = new String[1];
         enTransaccion(em -> {
             StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_eliminar_vehiculo_imagen");
             entrada(sp, 1, Integer.class, vehiculoImagenId);
             sp.registerStoredProcedureParameter(2, String.class, ParameterMode.OUT);
+            entrada(sp, 3, Integer.class, vehiculoId > 0 ? vehiculoId : null);
             sp.execute();
             publicId[0] = str(sp.getOutputParameterValue(2));
         });

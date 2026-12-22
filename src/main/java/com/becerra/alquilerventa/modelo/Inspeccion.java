@@ -1,5 +1,6 @@
 package com.becerra.alquilerventa.modelo;
 
+import com.becerra.alquilerventa.servicio.ReglasNegocioServicio;
 import jakarta.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -67,10 +68,7 @@ public class Inspeccion implements Serializable {
      * (devoluciones de alquiler con observaciones o rechazadas).
      */
     public boolean isSugiereIncidencia() {
-        if (detalleAlquilerId == null || detalleAlquilerId <= 0) return false;
-        String t = nombreTipo == null ? "" : nombreTipo.toLowerCase();
-        String r = nombreResultado == null ? "" : nombreResultado.toLowerCase();
-        return t.contains("devoluc") && (r.contains("observ") || r.contains("rechaz"));
+        return ReglasNegocioServicio.sugiereIncidencia(detalleAlquilerId, nombreTipo, nombreResultado);
     }
 
     public int getInspeccionId() { return inspeccionId; }

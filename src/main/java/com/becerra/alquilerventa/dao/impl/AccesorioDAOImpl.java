@@ -10,13 +10,13 @@ import com.becerra.alquilerventa.modelo.TipoCobro;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
-import java.sql.SQLException;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class AccesorioDAOImpl implements AccesorioDAO {
 
     @Override
-    public List<Accesorio> listar() throws SQLException {
+    public List<Accesorio> listar() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             List<Accesorio> lista = em.createQuery(
@@ -29,15 +29,13 @@ public class AccesorioDAOImpl implements AccesorioDAO {
                 }
             }
             return lista;
-        } catch (Exception e) {
-            throw new SQLException("Error al listar accesorios: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public Accesorio obtenerPorId(int id) throws SQLException {
+    public Accesorio obtenerPorId(int id) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             Accesorio a = em.find(Accesorio.class, id);
@@ -48,79 +46,44 @@ public class AccesorioDAOImpl implements AccesorioDAO {
                 }
             }
             return a;
-        } catch (Exception e) {
-            throw new SQLException("Error al obtener accesorio: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public void insertar(Accesorio a) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.persist(a);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al registrar accesorio: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+    public void insertar(Accesorio a) {
+        enTransaccion(em -> em.persist(a));
     }
 
     @Override
-    public void actualizar(Accesorio a) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.merge(a);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al actualizar accesorio: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+    public void actualizar(Accesorio a) {
+        enTransaccion(em -> em.merge(a));
     }
 
     @Override
-    public void eliminar(int id) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
+    public void eliminar(int id) {
+        enTransaccion(em -> {
             Accesorio a = em.find(Accesorio.class, id);
             if (a != null) {
                 em.remove(a);
             }
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("No se puede eliminar el accesorio porque tiene stock o reservas asociadas.", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     @Override
-    public List<TipoCobro> listarTiposCobro() throws SQLException {
+    public List<TipoCobro> listarTiposCobro() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.createQuery("SELECT t FROM TipoCobro t ORDER BY t.nombre ASC", TipoCobro.class)
                      .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error al listar tipos de cobro: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public List<SucursalAccesorio> listarStockPorSucursal(int sucursalId) throws SQLException {
+    public List<SucursalAccesorio> listarStockPorSucursal(int sucursalId) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             String jpql = sucursalId > 0
@@ -140,19 +103,14 @@ public class AccesorioDAOImpl implements AccesorioDAO {
                 if (a != null) sa.setNombreAccesorio(a.getNombre());
             }
             return lista;
-        } catch (Exception e) {
-            throw new SQLException("Error al listar stock por sucursal: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public void guardarStock(SucursalAccesorio sa) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
+    public void guardarStock(SucursalAccesorio sa) {
+        enTransaccion(em -> {
             SucursalAccesorioId clave = new SucursalAccesorioId(sa.getSucursalId(), sa.getAccesorioId());
             SucursalAccesorio existente = em.find(SucursalAccesorio.class, clave);
             if (existente != null) {
@@ -168,36 +126,36 @@ public class AccesorioDAOImpl implements AccesorioDAO {
                 sa.setStockDisponible(sa.getStockTotal());
                 em.persist(sa);
             }
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al guardar stock en sucursal: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     @Override
-    public void eliminarStock(int sucursalId, int accesorioId) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
+    public void eliminarStock(int sucursalId, int accesorioId) {
+        enTransaccion(em -> {
             SucursalAccesorio sa = em.find(SucursalAccesorio.class, new SucursalAccesorioId(sucursalId, accesorioId));
             if (sa != null) {
                 em.remove(sa);
             }
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("No se puede eliminar el stock porque hay reservas asociadas.", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     @Override
-    public List<Sucursal> listarSucursales() throws SQLException {
+    public List<Sucursal> listarSucursales() {
         return new SucursalDAOImpl().listar();
+    }
+
+    private void enTransaccion(Consumer<EntityManager> operacion) {
+        EntityManager em = JPAUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            operacion.accept(em);
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
     }
 }

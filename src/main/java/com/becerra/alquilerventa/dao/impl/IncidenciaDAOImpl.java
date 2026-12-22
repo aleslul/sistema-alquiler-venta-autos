@@ -181,12 +181,13 @@ public class IncidenciaDAOImpl implements IncidenciaDAO {
     }
 
     @Override
-    public String eliminarEvidencia(int evidenciaId) {
+    public String eliminarEvidencia(int incidenciaId, int evidenciaId) {
         final String[] publicId = new String[1];
         enTransaccion(em -> {
             StoredProcedureQuery sp = em.createStoredProcedureQuery("sp_eliminar_incidencia_evidencia");
             entrada(sp, 1, Integer.class, evidenciaId);
             sp.registerStoredProcedureParameter(2, String.class, ParameterMode.OUT);
+            entrada(sp, 3, Integer.class, incidenciaId > 0 ? incidenciaId : null);
             sp.execute();
             publicId[0] = str(sp.getOutputParameterValue(2));
         });

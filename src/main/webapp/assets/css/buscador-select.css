@@ -190,11 +190,10 @@
 /* Tarjeta resumen de vehículo + cálculo de saldo (Formulario de venta) */
 .resumen-vehiculo {
     margin-top: 14px;
-    padding: 16px 18px;
-    background: var(--blanco);
-    border: 1px solid var(--celeste);
-    border-left: 4px solid var(--azul);
-    border-radius: var(--radio);
+    padding: 14px 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
 }
 
 .resumen-vehiculo[hidden] {

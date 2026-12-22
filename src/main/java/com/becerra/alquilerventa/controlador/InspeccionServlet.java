@@ -3,13 +3,13 @@ package com.becerra.alquilerventa.controlador;
 import com.becerra.alquilerventa.dao.InspeccionDAO;
 import com.becerra.alquilerventa.dao.impl.InspeccionDAOImpl;
 import com.becerra.alquilerventa.modelo.Inspeccion;
-import jakarta.persistence.PersistenceException;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -20,6 +20,7 @@ public class InspeccionServlet extends HttpServlet {
 
     private static final String VISTA_LISTAR = "/WEB-INF/views/inspeccion/listar.jsp";
     private static final String VISTA_FORM   = "/WEB-INF/views/inspeccion/formulario.jsp";
+    private static final String FLASH_SUGERIR_INCIDENCIA = "sugerirIncidenciaDetalleId";
 
     private final InspeccionDAO inspeccionDAO = new InspeccionDAOImpl();
 
@@ -51,13 +52,13 @@ public class InspeccionServlet extends HttpServlet {
 
     private void listar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
-        moverFlash(req);
+        FlashUtil.mover(req, FLASH_SUGERIR_INCIDENCIA);
         try {
             req.setAttribute("inspecciones", inspeccionDAO.listar());
             req.setAttribute("tiposInspeccion", inspeccionDAO.listarTiposInspeccion());
             req.setAttribute("resultadosInspeccion", inspeccionDAO.listarResultadosInspeccion());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar las inspecciones: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las inspecciones."));
         }
         req.getRequestDispatcher(VISTA_LISTAR).forward(req, res);
     }
@@ -76,18 +77,18 @@ public class InspeccionServlet extends HttpServlet {
             inspeccionDAO.insertar(ins);
             Inspeccion creada = inspeccionDAO.obtenerPorId(ins.getInspeccionId());
             if (creada != null && creada.isSugiereIncidencia()) {
-                guardarFlash(req, "sugerirIncidenciaDetalleId", creada.getDetalleAlquilerId());
-                guardarFlash(req, "mensaje",
+                FlashUtil.guardarAtributo(req, FLASH_SUGERIR_INCIDENCIA, creada.getDetalleAlquilerId());
+                FlashUtil.guardarMensaje(req,
                         "Inspección #" + ins.getInspeccionId()
                         + " registrada. Como hubo observaciones o rechazo en la devolución, puedes registrar la incidencia correspondiente ahora.");
             } else {
-                guardarFlash(req, "mensaje",
+                FlashUtil.guardarMensaje(req,
                         "Inspección #" + ins.getInspeccionId()
                         + " registrada correctamente. Kilometraje, estado del vehículo y movimiento de flota actualizados.");
             }
             redirigir(req, res);
-        } catch (PersistenceException e) {
-            errores.add(causaRaiz(e));
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo registrar la inspección."));
             mostrarFormulario(req, res, ins, errores);
         }
     }
@@ -103,8 +104,8 @@ public class InspeccionServlet extends HttpServlet {
             req.setAttribute("tiposInspeccion", inspeccionDAO.listarTiposInspeccion());
             req.setAttribute("nivelesCombustible", inspeccionDAO.listarNivelesCombustible());
             req.setAttribute("resultadosInspeccion", inspeccionDAO.listarResultadosInspeccion());
-        } catch (PersistenceException e) {
-            req.setAttribute("error", "No se pudieron cargar los catálogos del formulario: " + causaRaiz(e));
+        } catch (RuntimeException e) {
+            req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los catálogos del formulario."));
         }
         req.getRequestDispatcher(VISTA_FORM).forward(req, res);
     }
@@ -171,28 +172,6 @@ public class InspeccionServlet extends HttpServlet {
     private String texto(HttpServletRequest req, String nombre) {
         String v = req.getParameter(nombre);
         return v == null ? "" : v.trim();
-    }
-
-    private String causaRaiz(Throwable t) {
-        Throwable c = t;
-        while (c.getCause() != null) c = c.getCause();
-        return c.getMessage();
-    }
-
-    private void guardarFlash(HttpServletRequest req, String tipo, Object valor) {
-        req.getSession().setAttribute(tipo, valor);
-    }
-
-    private void moverFlash(HttpServletRequest req) {
-        HttpSession s = req.getSession(false);
-        if (s == null) return;
-        for (String k : new String[]{"mensaje", "error", "sugerirIncidenciaDetalleId"}) {
-            Object v = s.getAttribute(k);
-            if (v != null) {
-                req.setAttribute(k, v);
-                s.removeAttribute(k);
-            }
-        }
     }
 
     private void redirigir(HttpServletRequest req, HttpServletResponse res) throws IOException {

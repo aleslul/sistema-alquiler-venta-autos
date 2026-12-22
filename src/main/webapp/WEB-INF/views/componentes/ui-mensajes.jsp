@@ -6,15 +6,13 @@
     <c:if test="${not empty mensaje}">
         <div class="ui-toast ui-toast-exito" role="status">
             <span class="ui-toast-icono" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
+                <svg class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-check"/></svg>
             </span>
             <div class="ui-toast-cuerpo">
                 <strong class="ui-toast-titulo">Operación exitosa</strong>
                 <p class="ui-toast-texto"><c:out value="${mensaje}" /></p>
             </div>
-            <button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación">&times;</button>
+            <button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-x"/></svg></button>
         </div>
     </c:if>
     <c:if test="${not empty error}">
@@ -30,7 +28,7 @@
                 <strong class="ui-toast-titulo">Atención</strong>
                 <p class="ui-toast-texto"><c:out value="${error}" /></p>
             </div>
-            <button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación">&times;</button>
+            <button type="button" class="ui-toast-cerrar" aria-label="Cerrar notificación"><svg class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-x"/></svg></button>
         </div>
     </c:if>
 </div>

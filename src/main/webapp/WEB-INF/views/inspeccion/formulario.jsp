@@ -11,14 +11,14 @@
     <title>Nueva Inspección</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <style>
         .resumen-regla {
             margin: 12px 0 16px;
             padding: 12px 14px;
-            border-radius: 10px;
+            border-radius: 6px;
             background: #eff6ff;
             border: 1px solid #bfdbfe;
             color: #1e3a8a;
@@ -29,9 +29,9 @@
             display: none;
             margin: 10px 0 16px;
             padding: 12px 14px;
-            border-radius: 10px;
+            border-radius: 6px;
             background: #f8fafc;
-            border: 1px solid #cbd5e1;
+            border: 1px solid #e2e8f0;
             font-size: 0.85rem;
             color: #1e293b;
             line-height: 1.5;
@@ -40,7 +40,7 @@
             display: none;
             margin: 10px 0 16px;
             padding: 12px 14px;
-            border-radius: 10px;
+            border-radius: 6px;
             background: #fef2f2;
             border: 1px solid #fecaca;
             color: #991b1b;
@@ -58,17 +58,19 @@
             resize: vertical;
         }
     </style>
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="inspecciones" />
+    <jsp:param name="titulo" value="Registrar Inspección" />
 </jsp:include>
 
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
             <h1>Registrar Inspección</h1>
-            <p class="subtitulo">Actualiza automáticamente el kilometraje y el estado operativo del vehículo</p>
         </div>
     </div>
 
@@ -93,6 +95,7 @@
     </c:if>
 
     <form class="formulario" method="post" action="${ctx}/inspecciones">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
 
         <div class="campo">
@@ -237,7 +240,7 @@
         panelComp.style.display = 'block';
 
         if (opt.dataset.enRetraso === 'true') {
-            alertaRet.innerHTML = '⚠️ Devolución fuera de plazo (RN-09): la fecha prevista (' + fechaPrev + ') ya venció. Recuerda registrar la incidencia correspondiente tras guardar.';
+            alertaRet.innerHTML = 'Devolución fuera de plazo: la fecha prevista (' + fechaPrev + ') ya venció. Registra la incidencia correspondiente tras guardar.';
             alertaRet.style.display = 'block';
         } else {
             alertaRet.style.display = 'none';
@@ -319,7 +322,7 @@
             destino = 'Se registrará <strong>Salida por Alquiler</strong> en flota, el vehículo pasará a <strong>Alquilado</strong> y la reserva a <strong>En curso</strong>.';
         } else {
             destino = nomRes.includes('observ')
-                ? 'El vehículo pasará a <strong>En revisión</strong> hasta subsanar las observaciones y aprobar una nueva Pre-Entrega (RF-20).'
+                ? 'El vehículo pasará a <strong>En revisión</strong> hasta subsanar las observaciones y aprobar una nueva Pre-Entrega.'
                 : 'Pre-entrega aprobada: el vehículo permanece <strong>Reservado</strong> y habilitado para liquidación final de venta.';
         }
         boxEfecto.innerHTML = '<strong>Efecto automático:</strong> ' + destino;
@@ -332,5 +335,7 @@
     sincronizarPorReserva(true);
 })();
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

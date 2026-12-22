@@ -7,247 +7,105 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>${esEdicion ? 'Actualizar' : 'Registrar'} Sucursal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${esEdicion ? 'Actualizar' : 'Registrar'} Sucursal | Becerra Autos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
     <style>
-    :root {
-        --suc-primario: #d35400;
-        --suc-secundario: #e67e22;
-        --suc-fondo: #fcf6f2;
-        --suc-texto: #2c3e50;
-        --suc-input-bg: #fdfdfd;
-        --suc-border: #f0b27a;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
-        color: var(--suc-texto);
-        margin: 0;
-        padding: 50px 20px;
-        min-height: 100vh;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .contenedor-flotante {
-        width: 100%;
-        max-width: 880px;
-        background: #ffffff;
-        border-radius: 20px;
-        box-shadow: 0 20px 50px rgba(0,0,0,0.3);
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .header-form {
-        background-color: #2c3e50;
-        color: white;
-        padding: 30px 40px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .header-form h1 { margin: 0; font-size: 26px; font-weight: 300; }
-    .header-form h1 strong { font-weight: 800; color: var(--suc-secundario); }
-
-    .btn-cerrar {
-        color: white;
-        text-decoration: none;
-        font-size: 14px;
-        border: 1px solid rgba(255,255,255,0.3);
-        padding: 8px 15px;
-        border-radius: 20px;
-        transition: 0.3s;
-    }
-    .btn-cerrar:hover { background: rgba(255,255,255,0.1); }
-
-    .cuerpo-form { padding: 40px; }
-
-    .alerta-exito {
-        background: #d5f5e3;
-        color: #27ae60;
-        padding: 15px;
-        border-radius: 10px;
-        margin-bottom: 20px;
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-    .alerta-error {
-        background: #fadbd8;
-        color: #c0392b;
-        padding: 15px;
-        border-radius: 10px;
-        margin-bottom: 25px;
-        font-size: 14px;
-    }
-    .lista-errores { margin: 10px 0 0 20px; padding: 0; }
-
-    .formulario-layout {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 25px 35px;
-    }
-
-    .campo-full { grid-column: 1 / -1; }
-
-    .formulario label {
-        display: block;
-        margin-bottom: 8px;
-        font-size: 12px;
-        font-weight: 800;
-        text-transform: uppercase;
-        color: #7f8c8d;
-        letter-spacing: 1px;
-    }
-
-    .formulario input[type=text],
-    .formulario input[type=email],
-    .formulario input[type=time],
-    .formulario select {
-        width: 100%;
-        padding: 12px 15px;
-        font-size: 14px;
-        color: var(--suc-texto);
-        border: 2px solid #ebedef;
-        border-radius: 12px;
-        background: var(--suc-input-bg);
-        transition: all 0.3s ease;
-    }
-    .formulario input:focus, .formulario select:focus {
-        outline: none;
-        border-color: var(--suc-secundario);
-        background: #fff;
-        box-shadow: 0 5px 15px rgba(230, 126, 34, 0.1);
-    }
-
-    /* Secciones de contactos dentro del mismo formulario */
-    .bloque-contactos {
-        grid-column: 1 / -1;
-        background: #fdf8f4;
-        border: 2px solid #f5d6be;
-        border-radius: 14px;
-        padding: 20px;
-    }
-    .bloque-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 14px;
-    }
-    .bloque-header h3 {
-        margin: 0;
-        font-size: 16px;
-        color: var(--suc-texto);
-        text-transform: uppercase;
-        letter-spacing: .5px;
-    }
-    .btn-add {
-        background: var(--suc-primario);
-        color: #fff;
-        border: none;
-        padding: 7px 14px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: 0.2s;
-    }
-    .btn-add:hover { background: var(--suc-secundario); }
-
-    .fila-contacto {
-        display: grid;
-        grid-template-columns: 1fr 1.4fr auto;
-        gap: 10px;
-        align-items: center;
-        margin-bottom: 10px;
-    }
-    .btn-quitar {
-        background: #fdedec;
-        color: #c0392b;
-        border: none;
-        padding: 11px 14px;
-        border-radius: 10px;
-        font-weight: 700;
-        cursor: pointer;
-    }
-    .btn-quitar:hover { background: #f5b7b1; }
-    .hint-vacio { color: #7f8c8d; font-size: 13px; font-style: italic; margin: 4px 0 0; }
-
-    .footer-form {
-        grid-column: 1 / -1;
-        margin-top: 10px;
-        padding-top: 25px;
-        border-top: 2px dashed #ebedef;
-    }
-
-    .btn-submit {
-        width: 100%;
-        padding: 16px;
-        background: var(--suc-texto);
-        color: white;
-        border: none;
-        border-radius: 12px;
-        font-size: 16px;
-        font-weight: bold;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        cursor: pointer;
-        transition: 0.3s;
-    }
-    .btn-submit:hover {
-        background: var(--suc-primario);
-        transform: translateY(-2px);
-        box-shadow: 0 10px 20px rgba(211, 84, 0, 0.4);
-    }
-
-    @media (max-width: 650px) {
-        .formulario-layout { grid-template-columns: 1fr; gap: 20px; }
-        .fila-contacto { grid-template-columns: 1fr; }
-        .cuerpo-form { padding: 25px; }
-        .header-form { padding: 25px; flex-direction: column; gap: 15px; text-align: center; }
-    }
+        .horario-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .bloque-contactos {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        .bloque-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .bloque-header h3 {
+            margin: 0;
+            font-size: 15px;
+        }
+        .fila-contacto {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr auto;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .hint-vacio {
+            color: var(--adm-muted);
+            font-size: 13px;
+            margin: 4px 0 0;
+        }
+        @media (max-width: 650px) {
+            .fila-contacto { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
-<body>
+<body class="admin-body">
 
-<div class="contenedor-flotante">
-    <div class="header-form">
-        <h1>${esEdicion ? 'Actualizar' : 'Registro de'} <strong>Sucursal</strong></h1>
-        <a class="btn-cerrar" href="${ctx}/sucursales">✕ Cancelar</a>
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="sucursales" />
+    <jsp:param name="titulo" value="${esEdicion ? 'Editar Sucursal' : 'Nueva Sucursal'}" />
+</jsp:include>
+
+<div class="contenedor contenedor-angosto">
+    <div class="encabezado">
+        <div>
+            <h1>${esEdicion ? 'Actualizar Sucursal' : 'Registrar Sucursal'}</h1>
+        </div>
+        <div class="acciones">
+            <a class="btn btn-secundario" href="${ctx}/sucursales">Volver</a>
+        </div>
     </div>
 
-    <div class="cuerpo-form">
-        <c:if test="${not empty mensaje}">
-            <div class="alerta-exito"><c:out value="${mensaje}" /></div>
-        </c:if>
-        <c:if test="${not empty error}">
-            <div class="alerta-error"><c:out value="${error}" /></div>
-        </c:if>
-        <c:if test="${not empty errores}">
-            <div class="alerta-error">
-                <strong>Revise los siguientes datos:</strong>
-                <ul class="lista-errores">
-                    <c:forEach var="e" items="${errores}">
-                        <li><c:out value="${e}" /></li>
-                    </c:forEach>
-                </ul>
-            </div>
-        </c:if>
+    <c:if test="${not empty mensaje}">
+        <div class="alerta alerta-exito"><c:out value="${mensaje}" /></div>
+    </c:if>
+    <c:if test="${not empty error}">
+        <div class="alerta alerta-error"><c:out value="${error}" /></div>
+    </c:if>
+    <c:if test="${not empty errores}">
+        <div class="alerta alerta-error">
+            <strong>Revise los siguientes datos:</strong>
+            <ul class="lista-errores">
+                <c:forEach var="e" items="${errores}">
+                    <li><c:out value="${e}" /></li>
+                </c:forEach>
+            </ul>
+        </div>
+    </c:if>
 
-        <form class="formulario formulario-layout" method="post" action="${ctx}/sucursales">
-            <input type="hidden" name="accion" value="guardar">
-            <input type="hidden" name="sucursalId" value="${esEdicion ? sucursal.sucursalId : ''}">
+    <form class="formulario" method="post" action="${ctx}/sucursales">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
+        <input type="hidden" name="accion" value="guardar">
+        <input type="hidden" name="sucursalId" value="${esEdicion ? sucursal.sucursalId : ''}">
 
+        <div class="grid-2">
             <div class="campo">
-                <label for="empresaId">Empresa / Holding</label>
+                <label for="empresaId">Empresa</label>
                 <select id="empresaId" name="empresaId" required>
-                    <option value="">-- Seleccionar Organización --</option>
+                    <option value="">-- Seleccionar --</option>
                     <c:forEach var="emp" items="${empresas}">
                         <option value="${emp.empresaId}" ${emp.empresaId == sucursal.empresaId ? 'selected' : ''}>
                             <c:out value="${emp.razonSocial}" />
@@ -257,46 +115,21 @@
             </div>
 
             <div class="campo">
-                <label for="nombre">Identificador de Sede</label>
+                <label for="nombre">Nombre de Sede</label>
                 <input type="text" id="nombre" name="nombre" maxlength="100" placeholder="Ej. Agencia Norte (Aeropuerto)" required value="${fn:escapeXml(sucursal.nombre)}">
             </div>
+        </div>
 
-            <div class="campo campo-full">
-                <label for="direccion">Dirección Oficial</label>
-                <input type="text" id="direccion" name="direccion" maxlength="200" placeholder="Ingresa la ubicación física exacta" required value="${fn:escapeXml(sucursal.direccion)}">
+        <div class="grid-2">
+            <div class="campo">
+                <label for="direccion">Dirección</label>
+                <input type="text" id="direccion" name="direccion" maxlength="200" placeholder="Ubicación física exacta" required value="${fn:escapeXml(sucursal.direccion)}">
             </div>
 
-            <div class="campo campo-full">
-                <label>Horario de Atención</label>
-                <div style="background: #f8f9fa; border: 2px solid #ebedef; border-radius: 12px; padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: center;">
-                    <div>
-                        <label for="selectDias" style="font-size: 11px; color: #7f8c8d; margin-bottom: 5px;">Días Operativos:</label>
-                        <select id="selectDias" onchange="actualizarHorarioFinal()">
-                            <option value="L-V">Lunes a Viernes</option>
-                            <option value="L-S">Lunes a Sábado</option>
-                            <option value="L-D">Lunes a Domingo (24h)</option>
-                            <option value="Fines de semana">Fines de Semana</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="horaApertura" style="font-size: 11px; color: #7f8c8d; margin-bottom: 5px;">Apertura:</label>
-                        <input type="time" id="horaApertura" value="08:00" onchange="actualizarHorarioFinal()">
-                    </div>
-                    <div>
-                        <label for="horaCierre" style="font-size: 11px; color: #7f8c8d; margin-bottom: 5px;">Cierre:</label>
-                        <input type="time" id="horaCierre" value="18:00" onchange="actualizarHorarioFinal()">
-                    </div>
-                </div>
-                <input type="text" id="horarioAtencion" name="horarioAtencion" required
-                       value="${fn:escapeXml(sucursal.horarioAtencion)}"
-                       placeholder="Ej. L-V: 08:00 a 18:00"
-                       style="margin-top: 10px; font-weight: 600; color: #d35400;">
-            </div>
-
-            <div class="campo campo-full">
-                <label for="estadoSucursalId">Estatus Operativo</label>
+            <div class="campo">
+                <label for="estadoSucursalId">Estado Operativo</label>
                 <select id="estadoSucursalId" name="estadoSucursalId" required>
-                    <option value="">-- Seleccionar Estado --</option>
+                    <option value="">-- Seleccionar --</option>
                     <c:forEach var="es" items="${estadosSucursal}">
                         <option value="${es.estadoSucursalId}" ${es.estadoSucursalId == sucursal.estadoSucursalId ? 'selected' : ''}>
                             <c:out value="${es.nombre}" />
@@ -304,72 +137,96 @@
                     </c:forEach>
                 </select>
             </div>
+        </div>
 
-            <!-- ==================== TELÉFONOS (ANTES DEL BOTÓN GUARDAR) ==================== -->
-            <div class="bloque-contactos">
-                <div class="bloque-header">
-                    <h3>Teléfonos de Contacto</h3>
-                    <button type="button" class="btn-add" onclick="agregarFilaTelefono()">+ Añadir Teléfono</button>
+        <div class="campo">
+            <label>Horario de Atención</label>
+            <div class="horario-box">
+                <div class="campo" style="margin:0;">
+                    <label for="selectDias">Días</label>
+                    <select id="selectDias" onchange="actualizarHorarioFinal()">
+                        <option value="L-V">Lunes a Viernes</option>
+                        <option value="L-S">Lunes a Sábado</option>
+                        <option value="L-D">Lunes a Domingo (24h)</option>
+                        <option value="Fines de semana">Fines de Semana</option>
+                    </select>
                 </div>
+                <div class="campo" style="margin:0;">
+                    <label for="horaApertura">Apertura</label>
+                    <input type="time" id="horaApertura" value="08:00" onchange="actualizarHorarioFinal()">
+                </div>
+                <div class="campo" style="margin:0;">
+                    <label for="horaCierre">Cierre</label>
+                    <input type="time" id="horaCierre" value="18:00" onchange="actualizarHorarioFinal()">
+                </div>
+            </div>
+            <input type="text" id="horarioAtencion" name="horarioAtencion" required
+                   value="${fn:escapeXml(sucursal.horarioAtencion)}"
+                   placeholder="Ej. L-V: 08:00 a 18:00"
+                   style="font-weight: 600; color: var(--adm-blue-700);">
+        </div>
 
-                <div id="listaTelefonos">
-                    <c:forEach var="t" items="${telefonos}">
-                        <div class="fila-contacto">
-                            <select name="tipoTelefonoId" required>
-                                <option value="">-- Tipo --</option>
-                                <c:forEach var="tt" items="${tiposTelefono}">
-                                    <option value="${tt.tipoTelefonoId}" ${tt.tipoTelefonoId == t.tipoTelefonoId ? 'selected' : ''}>
-                                        <c:out value="${tt.nombre}" />
-                                    </option>
-                                </c:forEach>
-                            </select>
-                            <input type="text" name="telefono" maxlength="20" placeholder="Ej. 074-234567 / 987654321" value="${fn:escapeXml(t.telefono)}" required>
-                            <button type="button" class="btn-quitar" onclick="quitarFila(this, 'listaTelefonos', 'vacioTelefonos')">✕</button>
-                        </div>
-                    </c:forEach>
-                </div>
-                <p id="vacioTelefonos" class="hint-vacio" style="${not empty telefonos ? 'display:none;' : ''}">
-                    Sin teléfonos agregados. Pulsa "+ Añadir Teléfono" para registrar uno.
-                </p>
+        <div class="bloque-contactos">
+            <div class="bloque-header">
+                <h3>Teléfonos de Contacto</h3>
+                <button type="button" class="btn btn-sm" onclick="agregarFilaTelefono()"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Añadir Teléfono</button>
             </div>
 
-            <!-- ==================== CORREOS (ANTES DEL BOTÓN GUARDAR) ==================== -->
-            <div class="bloque-contactos">
-                <div class="bloque-header">
-                    <h3>Correos por Área</h3>
-                    <button type="button" class="btn-add" onclick="agregarFilaCorreo()">+ Añadir Correo</button>
-                </div>
+            <div id="listaTelefonos">
+                <c:forEach var="t" items="${telefonos}">
+                    <div class="fila-contacto">
+                        <select name="tipoTelefonoId" required>
+                            <option value="">-- Tipo --</option>
+                            <c:forEach var="tt" items="${tiposTelefono}">
+                                <option value="${tt.tipoTelefonoId}" ${tt.tipoTelefonoId == t.tipoTelefonoId ? 'selected' : ''}>
+                                    <c:out value="${tt.nombre}" />
+                                </option>
+                            </c:forEach>
+                        </select>
+                        <input type="text" name="telefono" maxlength="20" placeholder="Ej. 074-234567 / 987654321" value="${fn:escapeXml(t.telefono)}" required>
+                        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaTelefonos', 'vacioTelefonos')" aria-label="Quitar teléfono"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
+                    </div>
+                </c:forEach>
+            </div>
+            <p id="vacioTelefonos" class="hint-vacio" style="${not empty telefonos ? 'display:none;' : ''}">
+                Sin teléfonos registrados.
+            </p>
+        </div>
 
-                <div id="listaCorreos">
-                    <c:forEach var="c" items="${correos}">
-                        <div class="fila-contacto">
-                            <select name="tipoAreaId" required>
-                                <option value="">-- Área --</option>
-                                <c:forEach var="ta" items="${tiposArea}">
-                                    <option value="${ta.tipoAreaId}" ${ta.tipoAreaId == c.tipoAreaId ? 'selected' : ''}>
-                                        <c:out value="${ta.nombre}" />
-                                    </option>
-                                </c:forEach>
-                            </select>
-                            <input type="email" name="correo" maxlength="100" placeholder="Ej. ventas.chiclayo@empresa.pe" value="${fn:escapeXml(c.correo)}" required>
-                            <button type="button" class="btn-quitar" onclick="quitarFila(this, 'listaCorreos', 'vacioCorreos')">✕</button>
-                        </div>
-                    </c:forEach>
-                </div>
-                <p id="vacioCorreos" class="hint-vacio" style="${not empty correos ? 'display:none;' : ''}">
-                    Sin correos agregados. Pulsa "+ Añadir Correo" para registrar uno.
-                </p>
+        <div class="bloque-contactos">
+            <div class="bloque-header">
+                <h3>Correos por Área</h3>
+                <button type="button" class="btn btn-sm" onclick="agregarFilaCorreo()"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Añadir Correo</button>
             </div>
 
-            <!-- ==================== BOTÓN PRINCIPAL AL FINAL ==================== -->
-            <div class="footer-form">
-                <button type="submit" class="btn-submit">${esEdicion ? 'Guardar Cambios' : 'Procesar Alta de Sucursal'}</button>
+            <div id="listaCorreos">
+                <c:forEach var="c" items="${correos}">
+                    <div class="fila-contacto">
+                        <select name="tipoAreaId" required>
+                            <option value="">-- Área --</option>
+                            <c:forEach var="ta" items="${tiposArea}">
+                                <option value="${ta.tipoAreaId}" ${ta.tipoAreaId == c.tipoAreaId ? 'selected' : ''}>
+                                    <c:out value="${ta.nombre}" />
+                                </option>
+                            </c:forEach>
+                        </select>
+                        <input type="email" name="correo" maxlength="100" placeholder="Ej. ventas@empresa.pe" value="${fn:escapeXml(c.correo)}" required>
+                        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaCorreos', 'vacioCorreos')" aria-label="Quitar correo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
+                    </div>
+                </c:forEach>
             </div>
-        </form>
-    </div>
+            <p id="vacioCorreos" class="hint-vacio" style="${not empty correos ? 'display:none;' : ''}">
+                Sin correos registrados.
+            </p>
+        </div>
+
+        <div class="acciones acciones-formulario">
+            <a class="btn btn-secundario" href="${ctx}/sucursales">Cancelar</a>
+            <button type="submit" class="btn">${esEdicion ? 'Guardar Cambios' : 'Registrar Sucursal'}</button>
+        </div>
+    </form>
 </div>
 
-<!-- Plantillas ocultas para clonar filas nuevas -->
 <template id="tplTelefono">
     <div class="fila-contacto">
         <select name="tipoTelefonoId" required>
@@ -379,7 +236,7 @@
             </c:forEach>
         </select>
         <input type="text" name="telefono" maxlength="20" placeholder="Ej. 074-234567 / 987654321" required>
-        <button type="button" class="btn-quitar" onclick="quitarFila(this, 'listaTelefonos', 'vacioTelefonos')">✕</button>
+        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaTelefonos', 'vacioTelefonos')" aria-label="Quitar teléfono"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
     </div>
 </template>
 
@@ -391,8 +248,8 @@
                 <option value="${ta.tipoAreaId}"><c:out value="${ta.nombre}" /></option>
             </c:forEach>
         </select>
-        <input type="email" name="correo" maxlength="100" placeholder="Ej. ventas.chiclayo@empresa.pe" required>
-        <button type="button" class="btn-quitar" onclick="quitarFila(this, 'listaCorreos', 'vacioCorreos')">✕</button>
+        <input type="email" name="correo" maxlength="100" placeholder="Ej. ventas@empresa.pe" required>
+        <button type="button" class="btn btn-sm btn-peligro" onclick="quitarFila(this, 'listaCorreos', 'vacioCorreos')" aria-label="Quitar correo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg></button>
     </div>
 </template>
 
@@ -448,5 +305,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 });
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

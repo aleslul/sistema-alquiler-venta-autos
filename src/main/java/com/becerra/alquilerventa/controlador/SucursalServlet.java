@@ -6,15 +6,15 @@ import com.becerra.alquilerventa.modelo.Empresa;
 import com.becerra.alquilerventa.modelo.Sucursal;
 import com.becerra.alquilerventa.modelo.SucursalCorreo;
 import com.becerra.alquilerventa.modelo.SucursalTelefono;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -58,23 +58,23 @@ public class SucursalServlet extends HttpServlet {
 
     private void listar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
         try {
             request.setAttribute("sucursales", sucursalDAO.listar());
-        } catch (SQLException e) {
-            request.setAttribute("error", "No se pudo cargar las sucursales: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las sucursales."));
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
     }
 
     private void editar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
         try {
             int id = Integer.parseInt(request.getParameter("id"));
             Sucursal s = sucursalDAO.obtenerPorId(id);
             if (s == null) {
-                guardarMensajeFlash(request, "error", "La sucursal no existe.");
+                FlashUtil.guardarError(request, "La sucursal no existe.");
                 redirigirAlListado(request, response);
                 return;
             }
@@ -82,10 +82,10 @@ public class SucursalServlet extends HttpServlet {
             List<SucursalCorreo> correos = sucursalDAO.listarCorreos(id);
             mostrarFormulario(request, response, s, telefonos, correos, null);
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID de sucursal no válido.");
+            FlashUtil.guardarError(request, "ID de sucursal no válido.");
             redirigirAlListado(request, response);
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", "Error al obtener la sucursal: " + e.getMessage());
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "Error al obtener la sucursal."));
             redirigirAlListado(request, response);
         }
     }
@@ -105,14 +105,14 @@ public class SucursalServlet extends HttpServlet {
         try {
             if (s.getSucursalId() > 0) {
                 sucursalDAO.actualizar(s, telefonos, correos);
-                guardarMensajeFlash(request, "mensaje", "Sucursal y contactos actualizados correctamente.");
+                FlashUtil.guardarMensaje(request, "Sucursal y contactos actualizados correctamente.");
             } else {
                 sucursalDAO.insertar(s, telefonos, correos);
-                guardarMensajeFlash(request, "mensaje", "Sucursal y contactos registrados correctamente.");
+                FlashUtil.guardarMensaje(request, "Sucursal y contactos registrados correctamente.");
             }
             redirigirAlListado(request, response);
-        } catch (SQLException e) {
-            errores.add(e.getMessage());
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo guardar la sucursal (verifique que ningún correo esté duplicado)."));
             mostrarFormulario(request, response, s, telefonos, correos, errores);
         }
     }
@@ -122,11 +122,11 @@ public class SucursalServlet extends HttpServlet {
         try {
             int id = Integer.parseInt(request.getParameter("id"));
             sucursalDAO.eliminar(id);
-            guardarMensajeFlash(request, "mensaje", "Sucursal eliminada correctamente.");
+            FlashUtil.guardarMensaje(request, "Sucursal eliminada correctamente.");
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID no válido.");
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", e.getMessage());
+            FlashUtil.guardarError(request, "ID no válido.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se puede eliminar la sucursal porque tiene registros asociados."));
         }
         redirigirAlListado(request, response);
     }
@@ -148,8 +148,8 @@ public class SucursalServlet extends HttpServlet {
             request.setAttribute("estadosSucursal", sucursalDAO.listarEstadosSucursal());
             request.setAttribute("tiposTelefono", sucursalDAO.listarTiposTelefono());
             request.setAttribute("tiposArea", sucursalDAO.listarTiposArea());
-        } catch (SQLException e) {
-            request.setAttribute("error", "Error al cargar catálogos de sucursal: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "Error al cargar catálogos de sucursal."));
         }
         request.getRequestDispatcher(VISTA_FORMULARIO).forward(request, response);
     }
@@ -249,22 +249,6 @@ public class SucursalServlet extends HttpServlet {
     private String texto(HttpServletRequest request, String nombre) {
         String valor = request.getParameter(nombre);
         return valor == null ? "" : valor.trim();
-    }
-
-    private void guardarMensajeFlash(HttpServletRequest request, String tipo, String texto) {
-        request.getSession().setAttribute(tipo, texto);
-    }
-
-    private void moverMensajeFlash(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) return;
-        for (String tipo : new String[]{"mensaje", "error"}) {
-            Object valor = session.getAttribute(tipo);
-            if (valor != null) {
-                request.setAttribute(tipo, valor);
-                session.removeAttribute(tipo);
-            }
-        }
     }
 
     private void redirigirAlListado(HttpServletRequest request, HttpServletResponse response)

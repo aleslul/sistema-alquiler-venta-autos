@@ -1,14 +1,26 @@
 package com.becerra.alquilerventa.controlador;
 
+import com.becerra.alquilerventa.dao.AutoservicioDAO;
 import com.becerra.alquilerventa.dao.CatalogoDAO;
 import com.becerra.alquilerventa.dao.CategoriaDAO;
 import com.becerra.alquilerventa.dao.MarcaDAO;
+import com.becerra.alquilerventa.dao.ReservaAlquilerDAO;
+import com.becerra.alquilerventa.dao.SeguroDAO;
 import com.becerra.alquilerventa.dao.VehiculoDAO;
+import com.becerra.alquilerventa.dao.impl.AutoservicioDAOImpl;
 import com.becerra.alquilerventa.dao.impl.CatalogoDAOImpl;
 import com.becerra.alquilerventa.dao.impl.CategoriaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.MarcaDAOImpl;
+import com.becerra.alquilerventa.dao.impl.ReservaAlquilerDAOImpl;
+import com.becerra.alquilerventa.dao.impl.SeguroDAOImpl;
 import com.becerra.alquilerventa.dao.impl.VehiculoDAOImpl;
+import com.becerra.alquilerventa.modelo.AccesorioDisponible;
+import com.becerra.alquilerventa.modelo.Vehiculo;
 import com.becerra.alquilerventa.modelo.VehiculoImagen;
+import com.becerra.alquilerventa.servicio.CheckoutCalculoServicio;
+import com.becerra.alquilerventa.servicio.CheckoutValidacionServicio;
+import com.becerra.alquilerventa.util.IntegracionModulos;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -18,38 +30,56 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Collections;
 import java.util.List;
 
-@WebServlet({"/catalogo", "/catalogo/alquiler", "/catalogo/venta"})
+@WebServlet({"/catalogo", "/catalogo/alquiler", "/catalogo/venta", "/catalogo/vehiculo/*"})
 public class CatalogoServlet extends HttpServlet {
 
     private static final String VISTA_ALQUILER = "/WEB-INF/views/catalogo/alquiler.jsp";
     private static final String VISTA_VENTA    = "/WEB-INF/views/catalogo/venta.jsp";
+    private static final String VISTA_DETALLE  = "/WEB-INF/views/catalogo/detalle.jsp";
+    private static final ObjectMapper JSON     = new ObjectMapper();
 
-    private final CatalogoDAO catalogoDAO   = new CatalogoDAOImpl();
-    private final VehiculoDAO vehiculoDAO   = new VehiculoDAOImpl();
-    private final CategoriaDAO categoriaDAO = new CategoriaDAOImpl();
-    private final MarcaDAO marcaDAO         = new MarcaDAOImpl();
+    private final CatalogoDAO catalogoDAO         = new CatalogoDAOImpl();
+    private final VehiculoDAO vehiculoDAO         = new VehiculoDAOImpl();
+    private final CategoriaDAO categoriaDAO       = new CategoriaDAOImpl();
+    private final MarcaDAO marcaDAO               = new MarcaDAOImpl();
+    private final SeguroDAO seguroDAO             = new SeguroDAOImpl();
+    private final ReservaAlquilerDAO alquilerDAO  = new ReservaAlquilerDAOImpl();
+    private final AutoservicioDAO autoservicioDAO = new AutoservicioDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
 
-        // Endpoint JSON para el carrusel del modal de detalle del vehículo
-        if ("imagenes".equalsIgnoreCase(req.getParameter("accion"))) {
+        String accion = req.getParameter("accion");
+        if ("imagenes".equalsIgnoreCase(accion)) {
             responderImagenesJson(req, res);
+            return;
+        }
+        if ("accesorios".equalsIgnoreCase(accion)) {
+            responderAccesoriosJson(req, res);
             return;
         }
 
         String path = req.getServletPath();
+        if ("/catalogo/vehiculo".equals(path)) {
+            mostrarDetalleVehiculo(req, res);
+            return;
+        }
         String modoParam = req.getParameter("modo");
         boolean esVenta = "/catalogo/venta".equals(path) || "venta".equalsIgnoreCase(modoParam);
         String modo = esVenta ? "venta" : "alquiler";
         req.setAttribute("modo", modo);
+        if ("salida".equalsIgnoreCase(req.getParameter("motivo"))) {
+            req.setAttribute("aviso", "Cerraste sesión correctamente.");
+        }
 
         // 1. Cargar combos de filtros (solo registros activos)
         try {
@@ -113,6 +143,125 @@ public class CatalogoServlet extends HttpServlet {
 
         try (PrintWriter out = res.getWriter()) {
             out.write(json.toString());
+        }
+    }
+
+    private void responderAccesoriosJson(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        res.setContentType("application/json;charset=UTF-8");
+        res.setHeader("Cache-Control", "no-store");
+
+        Integer sucId = enteroOpcional(req, "sucursalId");
+        LocalDateTime rec = parseFechaHoraOpcional(req, "fechaRecogida");
+        LocalDateTime dev = parseFechaHoraOpcional(req, "fechaDevolucion");
+        if (rec == null || dev == null || !dev.isAfter(rec)) {
+            rec = LocalDate.now().plusDays(1).atTime(10, 0);
+            dev = rec.plusDays(2);
+        }
+
+        List<AccesorioDisponible> lista = Collections.emptyList();
+        if (sucId != null && sucId > 0) {
+            try {
+                lista = alquilerDAO.accesoriosDisponibles(sucId, rec, dev);
+            } catch (RuntimeException ignored) {
+                lista = Collections.emptyList();
+            }
+        }
+        try (PrintWriter out = res.getWriter()) {
+            out.write(JSON.writeValueAsString(lista));
+        }
+    }
+
+    private void mostrarDetalleVehiculo(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+        String pathInfo = req.getPathInfo();
+        String token = (pathInfo != null && pathInfo.length() > 1) ? pathInfo.substring(1).trim() : texto(req, "v");
+        Integer vehiculoId = CheckoutValidacionServicio.resolverVehiculoId(token);
+        if (vehiculoId == null || vehiculoId <= 0) {
+            res.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        Vehiculo v;
+        List<VehiculoImagen> imagenes = Collections.emptyList();
+        try {
+            v = vehiculoDAO.obtenerPorId(vehiculoId);
+            if (v == null) {
+                res.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+            // Nunca exponer VIN/Identificador privado en la vista pública
+            v.setIdentificador(null);
+            imagenes = vehiculoDAO.listarImagenes(vehiculoId);
+        } catch (RuntimeException e) {
+            req.setAttribute("error", "No se pudo cargar el detalle del vehículo: " + causaRaiz(e));
+            res.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        req.setAttribute("vehiculo", v);
+        req.setAttribute("vehiculoToken", v.getToken());
+        req.setAttribute("imagenes", imagenes);
+        req.setAttribute("esDisponible", "Disponible".equalsIgnoreCase(v.getNombreEstado()));
+
+        if (v.isAlquiler()) {
+            LocalDateTime defaultRec = LocalDate.now().plusDays(1).atTime(10, 0);
+            LocalDateTime defaultDev = defaultRec.plusDays(2);
+            LocalDateTime rec = parseFechaHoraOpcional(req, "fechaRecogida");
+            LocalDateTime dev = parseFechaHoraOpcional(req, "fechaDevolucion");
+            if (rec == null || dev == null || !dev.isAfter(rec)) {
+                rec = defaultRec;
+                dev = defaultDev;
+            }
+
+            Integer sucParam = enteroOpcional(req, "sucursalRecogidaId");
+            int sucursalRecogidaId = (sucParam != null && sucParam > 0) ? sucParam : v.getSucursalActualId();
+            long dias = CheckoutCalculoServicio.calcularDiasAlquiler(rec, dev);
+
+            BigDecimal tarifaEfectiva = v.getTarifaDiariaEspecifica();
+            BigDecimal deposito = v.getDepositoGarantiaBase();
+            try {
+                AutoservicioDAO.VehiculoAlquilerCheckout chk = autoservicioDAO.obtenerVehiculoAlquilerDisponible(vehiculoId);
+                if (chk != null) {
+                    if (chk.tarifaDiaria() != null) tarifaEfectiva = chk.tarifaDiaria();
+                    if (chk.depositoGarantia() != null) deposito = chk.depositoGarantia();
+                }
+                req.setAttribute("sucursales", alquilerDAO.listarSucursales());
+                req.setAttribute("seguros", seguroDAO.listar());
+                req.setAttribute("accesorios", alquilerDAO.accesoriosDisponibles(sucursalRecogidaId, rec, dev));
+            } catch (RuntimeException e) {
+                req.setAttribute("error", "Algunos complementos no pudieron cargarse: " + causaRaiz(e));
+                req.setAttribute("sucursales", Collections.emptyList());
+                req.setAttribute("seguros", Collections.emptyList());
+                req.setAttribute("accesorios", Collections.emptyList());
+            }
+
+            req.setAttribute("tarifaDiariaEfectiva", tarifaEfectiva != null ? tarifaEfectiva : BigDecimal.ZERO);
+            req.setAttribute("depositoGarantia", deposito != null ? deposito : BigDecimal.ZERO);
+            req.setAttribute("fFechaRecogida", rec.toString());
+            req.setAttribute("fFechaDevolucion", dev.toString());
+            req.setAttribute("fSucursalRecogidaId", sucursalRecogidaId);
+            req.setAttribute("diasEstimados", dias);
+        } else if (v.isVenta()) {
+            BigDecimal precio = v.getPrecioVenta() != null ? v.getPrecioVenta() : BigDecimal.ZERO;
+            BigDecimal separacion = CheckoutCalculoServicio.calcularCuotaSeparacionVenta(precio);
+            BigDecimal saldo = CheckoutCalculoServicio.calcularSaldoVenta(precio, separacion);
+            req.setAttribute("porcentajeSeparacion",
+                    IntegracionModulos.PORCENTAJE_SEPARACION_VENTA_WEB.multiply(new BigDecimal("100")).intValue());
+            req.setAttribute("minimoSeparacion", IntegracionModulos.MONTO_MINIMO_SEPARACION_VENTA_WEB);
+            req.setAttribute("cuotaSeparacion", separacion);
+            req.setAttribute("saldoPendiente", saldo);
+        }
+
+        req.getRequestDispatcher(VISTA_DETALLE).forward(req, res);
+    }
+
+    private LocalDateTime parseFechaHoraOpcional(HttpServletRequest req, String nombre) {
+        String txt = texto(req, nombre);
+        if (txt.isEmpty()) return null;
+        try {
+            return LocalDateTime.parse(txt);
+        } catch (DateTimeParseException e) {
+            return null;
         }
     }
 
@@ -183,6 +332,9 @@ public class CatalogoServlet extends HttpServlet {
 
         req.setAttribute("fMarcaId", marcaId);
         req.setAttribute("fCondicionVehiculoId", condicionVehiculoId);
+        req.setAttribute("porcentajeSeparacion",
+                IntegracionModulos.PORCENTAJE_SEPARACION_VENTA_WEB.multiply(new java.math.BigDecimal("100")).intValue());
+        req.setAttribute("minimoSeparacion", IntegracionModulos.MONTO_MINIMO_SEPARACION_VENTA_WEB);
 
         try {
             req.setAttribute("vehiculosVenta", catalogoDAO.buscarVenta(

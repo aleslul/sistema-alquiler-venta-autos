@@ -6,9 +6,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reportes Gerenciales - Sucursales y Flota</title>
+    <title>Reportes | Becerra Autos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
     <style>
         .kpis {
             display: grid;
@@ -17,36 +22,40 @@
             margin-bottom: 26px;
         }
         .kpi-card {
-            background: var(--celeste-suave);
-            border: 1px solid var(--borde);
-            border-radius: var(--radio);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
             padding: 16px;
         }
         .kpi-label {
             font-size: 12px;
             font-weight: 700;
             text-transform: uppercase;
-            color: var(--texto-suave);
+            color: var(--adm-muted);
         }
         .kpi-valor {
             font-size: 24px;
             font-weight: 700;
-            color: var(--marino);
+            color: var(--adm-navy-900);
             margin-top: 4px;
         }
         .seccion-reporte { margin-bottom: 28px; }
-        .seccion-reporte h2 { margin-bottom: 10px; font-size: 20px; }
+        .seccion-reporte h2 { margin-bottom: 10px; font-size: 18px; }
     </style>
 </head>
-<body>
+<body class="admin-body">
+
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="reportes" />
+    <jsp:param name="titulo" value="Reportes" />
+</jsp:include>
+
 <div class="contenedor">
     <div class="encabezado">
         <div>
-            <h1>Dashboard de Consultas y Reportes</h1>
-            <p class="subtitulo">Indicadores de sucursales, flota, extras y operaciones</p>
+            <h1>Reportes</h1>
         </div>
         <div class="acciones">
-            <a class="btn btn-secundario" href="${ctx}/index.jsp">Inicio</a>
             <a class="btn btn-secundario" href="${ctx}/sucursales">Sucursales</a>
             <a class="btn btn-secundario" href="${ctx}/movimientos-flota">Movimientos</a>
         </div>
@@ -266,5 +275,6 @@
         </div>
     </div>
 </div>
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

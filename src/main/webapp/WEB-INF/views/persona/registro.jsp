@@ -10,7 +10,7 @@
     <title>Crear Cuenta | Becerra Autos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
@@ -19,7 +19,7 @@
 <body class="registro-body">
 <main class="registro-shell">
     <div class="registro-topbar">
-        <a class="ui-brand" href="${ctx}/login">
+        <a class="ui-brand" href="${ctx}/catalogo">
             <span class="ui-brand-marca" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M5 17h14v-5l-2-5H7l-2 5v5z"></path>
@@ -29,15 +29,17 @@
             </span>
             <span>Becerra Autos</span>
         </a>
-        <a class="btn btn-sm btn-secundario"
-           href="${ctx}/login<c:if test='${not empty siguienteCodificado}'>?siguiente=${siguienteCodificado}</c:if>">&larr; Volver a iniciar sesión</a>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a class="btn btn-sm btn-secundario" href="${ctx}/catalogo">Catálogo</a>
+            <a class="btn btn-sm btn-secundario"
+               href="${ctx}/login<c:if test='${not empty siguienteCodificado}'>?siguiente=${siguienteCodificado}</c:if>">Iniciar sesión</a>
+        </div>
     </div>
 
     <section class="contenedor registro-card">
         <div class="encabezado">
             <div>
-                <h1>Crear cuenta de cliente</h1>
-                <p class="subtitulo">Regístrate como persona natural o empresa para acceder a nuestro portal</p>
+                <h1>Crear cuenta</h1>
             </div>
         </div>
 
@@ -62,9 +64,8 @@
                 <input type="hidden" name="siguiente" value="<c:out value='${siguiente}'/>">
             </c:if>
 
-            <!-- 1. Selector visual de tipo de cliente -->
             <div class="campo">
-                <label>1. ¿Cómo deseas registrarte?</label>
+                <label>Tipo de cuenta</label>
                 <div class="tipo-cuenta-grid" role="radiogroup" aria-label="Tipo de cliente">
                     <button type="button"
                             class="tipo-cuenta-opcion ${tipoRegistro == 'CLIENTE_NATURAL' ? 'activo' : ''}"
@@ -78,7 +79,7 @@
                         </span>
                         <div>
                             <strong>Persona Natural</strong>
-                            <span>Para clientes particulares con DNI o documento personal</span>
+                            <span>DNI o documento personal</span>
                         </div>
                     </button>
 
@@ -96,16 +97,15 @@
                             </svg>
                         </span>
                         <div>
-                            <strong>Empresa (Cliente Jurídico)</strong>
-                            <span>Para compras o alquileres corporativos con RUC</span>
+                            <strong>Empresa</strong>
+                            <span>RUC y razón social</span>
                         </div>
                     </button>
                 </div>
             </div>
 
-            <!-- 2. Datos específicos según tipo -->
-            <div class="seccion-tipo" data-tipo="CLIENTE_NATURAL" style="display:none; border-left: 4px solid var(--azul);">
-                <h3>2. Datos personales</h3>
+            <div class="seccion-tipo" data-tipo="CLIENTE_NATURAL" style="display:none;">
+                <h3>Datos personales</h3>
                 <div class="grid-2">
                     <div class="campo">
                         <label for="cn_nombres">Nombres</label>
@@ -141,8 +141,8 @@
                 </div>
             </div>
 
-            <div class="seccion-tipo" data-tipo="CLIENTE_JURIDICO" style="display:none; border-left: 4px solid var(--marino);">
-                <h3>2. Datos de la empresa</h3>
+            <div class="seccion-tipo" data-tipo="CLIENTE_JURIDICO" style="display:none;">
+                <h3>Datos de la empresa</h3>
                 <div class="campo">
                     <label for="cj_razonSocial">Razón Social</label>
                     <input type="text" id="cj_razonSocial" name="cj_razonSocial" maxlength="150"
@@ -164,9 +164,8 @@
                 </div>
             </div>
 
-            <!-- 3. Documento y contacto -->
-            <div class="seccion-tipo" style="display:block; border-left: 4px solid var(--crema);">
-                <h3>3. Identificación y contacto</h3>
+            <div class="seccion-tipo" style="display:block;">
+                <h3>Identificación y contacto</h3>
                 <div class="grid-2">
                     <div class="campo">
                         <label for="tipoDocumentoId">Tipo de Documento</label>
@@ -209,9 +208,8 @@
                 </div>
             </div>
 
-            <!-- 4. Seguridad de acceso -->
-            <div class="seccion-tipo" style="display:block; border-left: 4px solid #1e8e5a; background: #eff9f3;">
-                <h3 style="color: #18794b;">4. Seguridad de acceso</h3>
+            <div class="seccion-tipo" style="display:block;">
+                <h3>Seguridad de acceso</h3>
                 <div class="grid-2">
                     <div class="campo">
                         <label for="contrasena">Contraseña</label>
@@ -240,7 +238,7 @@
             <div class="acciones acciones-formulario">
                 <a class="btn btn-secundario"
                    href="${ctx}/login<c:if test='${not empty siguienteCodificado}'>?siguiente=${siguienteCodificado}</c:if>">Cancelar</a>
-                <button type="submit" class="btn" data-texto-carga="Creando cuenta...">Crear mi cuenta</button>
+                <button type="submit" class="btn" data-texto-carga="Creando cuenta...">Crear cuenta</button>
             </div>
 
             <div class="login-registro-box" style="margin-top: 20px;">

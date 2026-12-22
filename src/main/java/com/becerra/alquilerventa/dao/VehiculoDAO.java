@@ -23,5 +23,6 @@ public interface VehiculoDAO {
     List<VehiculoImagen> listarImagenes(int vehiculoId);
     VehiculoImagen insertarImagen(VehiculoImagen imagen);
     void marcarImagenPrincipal(int vehiculoId, int vehiculoImagenId);
-    String eliminarImagen(int vehiculoImagenId);
+    void reordenarImagen(int vehiculoId, int vehiculoImagenId, String direccion);
+    String eliminarImagen(int vehiculoId, int vehiculoImagenId);
 }

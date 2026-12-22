@@ -11,7 +11,7 @@
     <title>Inspecciones de Vehículos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <style>
@@ -49,6 +49,7 @@
             display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 16px;
         }
         .paginacion button {
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
             min-width: 34px; height: 34px; padding: 0 10px;
             border: 1px solid #cbd5e1; border-radius: 8px;
             background: #ffffff; color: #1e293b; font-weight: 600; font-size: 0.84rem; cursor: pointer;
@@ -56,20 +57,22 @@
         .paginacion button.activa { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
         .paginacion button:disabled { opacity: 0.45; cursor: not-allowed; }
     </style>
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="inspecciones" />
+    <jsp:param name="titulo" value="Inspecciones" />
 </jsp:include>
 
 <div class="contenedor contenedor-amplio">
     <div class="encabezado">
         <div>
             <h1>Inspecciones de Vehículos</h1>
-            <p class="subtitulo">Control unificado de entregas, devoluciones de alquiler y pre-entregas de venta</p>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/inspecciones?accion=nuevo">+ Nueva Inspección</a>
+            <a class="btn" href="${ctx}/inspecciones?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nueva Inspección</a>
         </div>
     </div>
 
@@ -78,7 +81,7 @@
             <span><c:out value="${mensaje}" /></span>
             <c:if test="${not empty sugerirIncidenciaDetalleId}">
                 <a class="btn btn-sm" href="${ctx}/incidencias?accion=nuevo&detalleAlquilerId=${sugerirIncidenciaDetalleId}">
-                    + Reportar Incidencia ahora
+                    <svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Reportar Incidencia ahora
                 </a>
             </c:if>
         </div>
@@ -224,16 +227,16 @@
         navPag.innerHTML = '';
         if (totalPag <= 1) return;
 
-        const btn = (txt, p, dis, act) => {
+        const btn = (html, p, dis, act) => {
             const b = document.createElement('button');
-            b.type = 'button'; b.textContent = txt; b.disabled = dis;
+            b.type = 'button'; b.innerHTML = html; b.disabled = dis;
             if (act) b.className = 'activa';
             b.addEventListener('click', () => { pagina = p; render(); });
             return b;
         };
-        navPag.appendChild(btn('« Anterior', pagina - 1, pagina === 1, false));
+        navPag.appendChild(btn('<svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg> Anterior', pagina - 1, pagina === 1, false));
         for (let p = 1; p <= totalPag; p++) navPag.appendChild(btn(String(p), p, false, p === pagina));
-        navPag.appendChild(btn('Siguiente »', pagina + 1, pagina === totalPag, false));
+        navPag.appendChild(btn('Siguiente <svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg>', pagina + 1, pagina === totalPag, false));
     }
 
     function filtrar() {
@@ -261,5 +264,7 @@
     filtrar();
 })();
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

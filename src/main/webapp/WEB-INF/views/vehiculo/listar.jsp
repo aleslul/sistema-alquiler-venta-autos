@@ -20,7 +20,7 @@
     <title>Flota de Vehículos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <style>
@@ -127,6 +127,10 @@
             margin-top: 16px;
         }
         .paginacion button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
             min-width: 34px;
             height: 34px;
             padding: 0 10px;
@@ -154,19 +158,22 @@
             cursor: not-allowed;
         }
     </style>
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
-<jsp:include page="/WEB-INF/views/layout/navbar.jsp">
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
     <jsp:param name="activo" value="vehiculos" />
+    <jsp:param name="titulo" value="Vehículos" />
 </jsp:include>
+
 <div class="contenedor contenedor-flota">
     <div class="encabezado">
         <div>
             <h1>Flota de Vehículos</h1>
-            <p class="subtitulo">Gestión interna de unidades en modalidad de alquiler y venta</p>
         </div>
         <div class="acciones">
-            <a class="btn" href="${ctx}/vehiculos?accion=nuevo">+ Nuevo Vehículo</a>
+            <a class="btn" href="${ctx}/vehiculos?accion=nuevo"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Nuevo Vehículo</a>
         </div>
     </div>
 
@@ -307,6 +314,7 @@
                                            href="${ctx}/vehiculos?accion=editar&id=${v.vehiculoId}">Editar</a>
                                         <form method="post" action="${ctx}/vehiculos" style="margin:0;"
                                               onsubmit="return confirm('¿Desactivar el vehículo con VIN ${fn:escapeXml(v.identificador)}?');">
+                                            <input type="hidden" name="csrfToken" value="${csrfToken}">
                                             <input type="hidden" name="accion" value="estado">
                                             <input type="hidden" name="id" value="${v.vehiculoId}">
                                             <input type="hidden" name="estadoVehiculoId" value="${idInactivo}">
@@ -316,6 +324,7 @@
                                     <c:when test="${v.inactivo}">
                                         <form method="post" action="${ctx}/vehiculos" style="margin:0;"
                                               onsubmit="return confirm('¿Reactivar el vehículo con VIN ${fn:escapeXml(v.identificador)} a estado Disponible?');">
+                                            <input type="hidden" name="csrfToken" value="${csrfToken}">
                                             <input type="hidden" name="accion" value="estado">
                                             <input type="hidden" name="id" value="${v.vehiculoId}">
                                             <input type="hidden" name="estadoVehiculoId" value="${idDisponible}">
@@ -387,10 +396,10 @@
         navPaginacion.innerHTML = '';
         if (totalPaginas <= 1) return;
 
-        const crearBtn = (texto, pagina, deshabilitado, activa) => {
+        const crearBtn = (html, pagina, deshabilitado, activa) => {
             const b = document.createElement('button');
             b.type = 'button';
-            b.textContent = texto;
+            b.innerHTML = html;
             b.disabled = deshabilitado;
             if (activa) b.className = 'activa';
             b.addEventListener('click', () => {
@@ -400,11 +409,11 @@
             return b;
         };
 
-        navPaginacion.appendChild(crearBtn('« Anterior', paginaActual - 1, paginaActual === 1, false));
+        navPaginacion.appendChild(crearBtn('<svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg> Anterior', paginaActual - 1, paginaActual === 1, false));
         for (let p = 1; p <= totalPaginas; p++) {
             navPaginacion.appendChild(crearBtn(String(p), p, false, p === paginaActual));
         }
-        navPaginacion.appendChild(crearBtn('Siguiente »', paginaActual + 1, paginaActual === totalPaginas, false));
+        navPaginacion.appendChild(crearBtn('Siguiente <svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg>', paginaActual + 1, paginaActual === totalPaginas, false));
     }
 
     function aplicarFiltros() {
@@ -453,5 +462,7 @@
     aplicarFiltros();
 })();
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

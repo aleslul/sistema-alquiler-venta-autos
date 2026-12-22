@@ -1,194 +1,117 @@
-/* Estilos modernos y limpios para el flujo de autoservicio web (alquiler, venta y check-in) */
+/* Estilos sobrios para autoservicio web (alquiler, venta y consulta de reserva) */
 
 .checkout-body {
-    background: linear-gradient(180deg, #f5f9fe 0%, #eef5fc 100%);
+    background: #f8fafc;
     min-height: 100vh;
 }
 
 .checkout-shell {
     max-width: 1120px;
     margin: 0 auto;
-    padding: 28px 20px 56px;
+    padding: 12px 20px 48px;
 }
 
 .checkout-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 14px;
     flex-wrap: wrap;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
 }
 
 .checkout-header h1 {
-    font-family: 'Fraunces', Georgia, serif;
-    color: var(--marino);
-    font-size: clamp(1.55rem, 2.4vw, 2.05rem);
-    margin: 0 0 6px;
-}
-
-.checkout-header p {
+    color: #0f172a;
+    font-size: 24px;
     margin: 0;
-    color: var(--texto-suave);
-    font-size: 0.95rem;
 }
 
 .checkout-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
-    gap: 24px;
+    gap: 20px;
     align-items: start;
 }
 
 @media (max-width: 900px) {
-    .checkout-grid {
-        grid-template-columns: 1fr;
-    }
+    .checkout-grid { grid-template-columns: 1fr; }
 }
 
 .checkout-card {
     background: #ffffff;
-    border: 1px solid #d9e6f4;
-    border-radius: 18px;
-    padding: 24px;
-    box-shadow: 0 10px 28px rgba(45, 62, 122, 0.06);
-    margin-bottom: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
 }
 
 .checkout-card h2 {
-    font-family: 'Fraunces', Georgia, serif;
-    color: var(--marino);
-    font-size: 1.18rem;
+    color: #0f172a;
+    font-size: 16px;
     margin: 0 0 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
 }
 
-.checkout-paso {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 999px;
-    background: var(--celeste);
-    color: var(--marino);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.82rem;
-    font-weight: 700;
-}
-
-/* Pantalla de 2 opciones para Alquiler */
+/* Pantalla de 2 opciones */
 .opciones-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px;
-    margin-top: 18px;
+    gap: 18px;
+    margin-top: 16px;
 }
 
 @media (max-width: 760px) {
-    .opciones-grid {
-        grid-template-columns: 1fr;
-    }
+    .opciones-grid { grid-template-columns: 1fr; }
 }
 
 .opcion-card {
     background: #ffffff;
-    border: 1.5px solid #d9e6f4;
-    border-radius: 20px;
-    padding: 28px 24px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 22px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 18px;
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-    box-shadow: 0 8px 24px rgba(45, 62, 122, 0.05);
-}
-
-.opcion-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--azul);
-    box-shadow: 0 16px 34px rgba(68, 91, 219, 0.12);
-}
-
-.opcion-card.destacada {
-    border-color: var(--azul);
-    background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
-}
-
-.opcion-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 11px;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    background: var(--celeste);
-    color: var(--marino);
-    width: fit-content;
-}
-
-.opcion-badge.primaria {
-    background: #e9edff;
-    color: var(--azul);
+    gap: 16px;
 }
 
 .opcion-card h2 {
-    font-family: 'Fraunces', Georgia, serif;
-    color: var(--marino);
-    font-size: 1.32rem;
-    margin: 8px 0 6px;
+    color: #0f172a;
+    font-size: 17px;
+    margin: 0 0 6px;
 }
 
-.opcion-lista {
-    list-style: none;
-    padding: 0;
+.opcion-card p {
     margin: 0;
-    display: grid;
-    gap: 8px;
-    font-size: 0.9rem;
-    color: var(--texto);
-}
-
-.opcion-lista li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-}
-
-.opcion-lista li span {
-    color: #18794b;
-    font-weight: 700;
+    color: #475569;
+    font-size: 13.5px;
 }
 
 /* Resumen lateral pegajoso */
 .resumen-sticky {
     position: sticky;
-    top: 20px;
+    top: 18px;
 }
 
 .vehiculo-resumen-box {
-    background: linear-gradient(135deg, #2d3e7a 0%, #3d52a8 100%);
-    color: #ffffff;
-    border-radius: 16px;
-    padding: 18px 20px;
-    margin-bottom: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
 }
 
 .vehiculo-resumen-box .etiqueta {
-    font-size: 0.76rem;
+    font-size: 11.5px;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    opacity: 0.85;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    font-weight: 600;
 }
 
 .vehiculo-resumen-box h3 {
-    font-family: 'Fraunces', Georgia, serif;
     margin: 4px 0 8px;
-    font-size: 1.25rem;
-    color: #ffffff;
+    font-size: 16.5px;
+    color: #0f172a;
 }
 
 .vehiculo-specs-chips {
@@ -198,18 +121,19 @@
 }
 
 .vehiculo-spec-chip {
-    font-size: 0.78rem;
-    padding: 4px 9px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    color: #ffffff;
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #334155;
 }
 
 .desglose-lista {
     display: grid;
-    gap: 10px;
-    margin: 14px 0;
-    font-size: 0.92rem;
+    gap: 9px;
+    margin: 12px 0;
+    font-size: 13.5px;
 }
 
 .desglose-fila {
@@ -217,68 +141,66 @@
     justify-content: space-between;
     align-items: baseline;
     gap: 12px;
-    color: var(--texto);
+    color: #334155;
 }
 
 .desglose-fila.suave {
-    color: var(--texto-suave);
-    font-size: 0.86rem;
+    color: #64748b;
+    font-size: 13px;
 }
 
 .desglose-fila.total {
-    padding-top: 12px;
+    padding-top: 10px;
     margin-top: 4px;
-    border-top: 1.5px solid #d9e6f4;
+    border-top: 1px solid #e2e8f0;
     font-weight: 700;
-    font-size: 1.06rem;
-    color: var(--marino);
+    font-size: 15.5px;
+    color: #0f172a;
 }
 
 .desglose-fila.destacado {
-    background: #eff9f3;
-    border: 1px solid #bfe6cf;
-    border-radius: 12px;
-    padding: 12px 14px;
-    color: #16653e;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: #1d4ed8;
     font-weight: 700;
 }
 
-/* Selector integrado de vehículos (cuando se entra sin ?vehiculo=) */
+/* Selector integrado de vehículos */
 .vehiculos-picker-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
+    gap: 14px;
 }
 
 .vehiculo-mini-card {
     background: #ffffff;
-    border: 1.5px solid #d9e6f4;
-    border-radius: 16px;
-    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 12px;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .vehiculo-mini-card:hover {
-    border-color: var(--azul);
-    box-shadow: 0 10px 24px rgba(68, 91, 219, 0.1);
+    border-color: #94a3b8;
 }
 
 .vehiculo-mini-precio {
-    font-size: 1.18rem;
+    font-size: 17px;
     font-weight: 700;
-    color: var(--marino);
+    color: #0f172a;
 }
 
-/* Campos modernos dentro de las tarjetas de checkout y check-in */
+/* Campos dentro de tarjetas de checkout */
 .checkout-card .campo {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-bottom: 16px;
+    gap: 5px;
+    margin-bottom: 14px;
 }
 
 .checkout-card .campo:last-child {
@@ -288,10 +210,9 @@
 .checkout-card .campo label {
     display: block;
     margin: 0;
-    font-size: 0.82rem;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--marino);
-    letter-spacing: 0.01em;
+    color: #334155;
 }
 
 .checkout-card input[type="text"],
@@ -304,132 +225,51 @@
 .checkout-card select,
 .checkout-card textarea {
     width: 100%;
-    height: 44px;
-    padding: 0 14px;
+    height: 40px;
+    padding: 0 12px;
     font-family: var(--fuente-texto);
-    font-size: 0.92rem;
-    color: var(--texto);
+    font-size: 14px;
+    color: #0f172a;
     background: #ffffff;
-    border: 1.5px solid #d5e2f2;
-    border-radius: 11px;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
-}
-
-.checkout-card select {
-    appearance: none;
-    -webkit-appearance: none;
-    padding-right: 38px;
-    cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23445bdb' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 13px center;
-    background-size: 16px;
-}
-
-.checkout-card input:hover:not(:disabled),
-.checkout-card select:hover:not(:disabled) {
-    border-color: #a9c2e4;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
 }
 
 .checkout-card input:focus,
 .checkout-card select:focus,
 .checkout-card textarea:focus {
     outline: none;
-    border-color: var(--azul);
-    background: #ffffff;
-    box-shadow: 0 0 0 4px rgba(68, 91, 219, 0.13);
-}
-
-.checkout-card input::placeholder {
-    color: #93a3be;
+    border-color: #1d4ed8;
 }
 
 .checkout-card .grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
 }
 
 .comprador-banner {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
-    padding: 11px 14px;
-    margin: -2px 0 18px;
-    border-radius: 12px;
-    background: #f3f7fd;
-    border: 1px solid #dde8f6;
-    font-size: 0.86rem;
-    color: var(--texto-suave);
+    padding: 10px 12px;
+    margin: 0 0 16px;
+    border-radius: 6px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 13px;
+    color: #475569;
 }
 
 .comprador-banner strong {
-    color: var(--marino);
-}
-
-/* Panel moderno de pago con tarjeta */
-.pago-panel {
-    background: linear-gradient(180deg, #f8fbff 0%, #f2f7fe 100%);
-    border: 1px solid #d7e4f5;
-    border-radius: 15px;
-    padding: 20px;
-}
-
-.pago-panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding-bottom: 14px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid #dde8f6;
-}
-
-.pago-panel-titulo {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-    font-size: 0.92rem;
-    color: var(--marino);
-}
-
-.pago-marcas {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.pago-marca-chip {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: #ffffff;
-    border: 1px solid #d5e2f2;
-    color: var(--marino);
-}
-
-.pago-marca-chip.prueba {
-    background: #e9edff;
-    border-color: #cbd5ff;
-    color: var(--azul);
-}
-
-.pago-panel-nota {
-    margin: 0 0 16px;
-    font-size: 0.83rem;
-    line-height: 1.48;
-    color: var(--texto-suave);
+    color: #0f172a;
 }
 
 .pago-fila-tarjeta {
     display: grid;
     grid-template-columns: minmax(0, 1.85fr) minmax(115px, 1fr) minmax(95px, 0.85fr);
-    gap: 14px;
+    gap: 12px;
 }
 
 @media (max-width: 640px) {
@@ -441,95 +281,96 @@
 }
 
 .clausula-box {
-    background: #fff9ee;
-    border: 1px solid #f2d5a0;
-    border-radius: 13px;
-    padding: 14px 16px;
-    margin-top: 16px;
-    font-size: 0.87rem;
-    color: #6b470c;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: #334155;
 }
 
 .clausula-check {
     display: flex;
     align-items: flex-start;
-    gap: 11px;
+    gap: 10px;
     cursor: pointer;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.45;
 }
 
 .clausula-check input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    min-width: 18px;
+    width: 17px;
+    height: 17px;
+    min-width: 17px;
     margin-top: 2px;
-    accent-color: var(--azul);
+    accent-color: #1d4ed8;
     cursor: pointer;
 }
 
 /* Pantalla de confirmación */
 .confirmacion-hero {
-    background: linear-gradient(135deg, #1b7f4c 0%, #249b5f 100%);
-    color: #ffffff;
-    border-radius: 20px;
-    padding: 28px 26px;
-    margin-bottom: 22px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
+    gap: 16px;
     flex-wrap: wrap;
 }
 
 .confirmacion-hero h1 {
-    font-family: 'Fraunces', Georgia, serif;
-    margin: 0 0 6px;
-    color: #ffffff;
-    font-size: 1.7rem;
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 22px;
 }
 
 .confirmacion-codigo {
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.34);
-    border-radius: 14px;
-    padding: 12px 18px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 10px 14px;
     text-align: right;
 }
 
 .confirmacion-codigo span {
     display: block;
-    font-size: 0.76rem;
-    opacity: 0.88;
+    font-size: 11.5px;
+    color: #64748b;
 }
 
 .confirmacion-codigo strong {
-    font-size: 1.35rem;
-    letter-spacing: 0.04em;
+    font-size: 18px;
+    color: #0f172a;
+    letter-spacing: 0.03em;
 }
 
 .alerta-aviso-correo {
-    background: #fff8eb;
-    border: 1px solid #f2d29b;
-    color: #704908;
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 18px;
-    font-size: 0.9rem;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
 }
 
 .alerta-ok-correo {
-    background: #eff9f3;
-    border: 1px solid #bfe6cf;
-    color: #16653e;
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 18px;
-    font-size: 0.9rem;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
 }
 
 .checkin-shell {
     max-width: 760px;
     margin: 0 auto;
-    padding: 32px 20px 56px;
+    padding: 16px 20px 48px;
 }

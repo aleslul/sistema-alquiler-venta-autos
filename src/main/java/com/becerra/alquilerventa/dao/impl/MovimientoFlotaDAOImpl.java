@@ -5,10 +5,10 @@ import com.becerra.alquilerventa.dao.MovimientoFlotaDAO;
 import com.becerra.alquilerventa.modelo.MovimientoFlota;
 import com.becerra.alquilerventa.modelo.Sucursal;
 import com.becerra.alquilerventa.modelo.TipoMovimiento;
+import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,7 +18,7 @@ import java.util.Map;
 public class MovimientoFlotaDAOImpl implements MovimientoFlotaDAO {
 
     @Override
-    public List<MovimientoFlota> listar(int sucursalId, int vehiculoId) throws SQLException {
+    public List<MovimientoFlota> listar(int sucursalId, int vehiculoId) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             StringBuilder jpql = new StringBuilder("SELECT m FROM MovimientoFlota m WHERE 1=1");
@@ -48,10 +48,13 @@ public class MovimientoFlotaDAOImpl implements MovimientoFlotaDAO {
 
             Map<Integer, String> mapaPlacas = new HashMap<>();
             @SuppressWarnings("unchecked")
-            List<Object[]> filasVeh = em.createNativeQuery("SELECT Vehiculo_ID, Placa FROM dbo.Vehiculo").getResultList();
+            List<Object[]> filasVeh = em.createNativeQuery(
+                    "SELECT Vehiculo_ID, Placa, Identificador FROM dbo.Vehiculo").getResultList();
             for (Object[] r : filasVeh) {
                 if (r[0] != null) {
-                    mapaPlacas.put(((Number) r[0]).intValue(), r[1] != null ? r[1].toString() : "");
+                    String placa = r[1] != null ? r[1].toString() : null;
+                    String ident = r[2] != null ? r[2].toString() : null;
+                    mapaPlacas.put(((Number) r[0]).intValue(), VehiculoIdentificador.mostrar(placa, ident));
                 }
             }
 
@@ -61,15 +64,13 @@ public class MovimientoFlotaDAOImpl implements MovimientoFlotaDAO {
                 m.setPlacaVehiculo(mapaPlacas.getOrDefault(m.getVehiculoId(), "ID #" + m.getVehiculoId()));
             }
             return lista;
-        } catch (Exception e) {
-            throw new SQLException("Error al listar movimientos de flota: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public void registrar(MovimientoFlota movimiento, boolean actualizarSucursalVehiculo) throws SQLException {
+    public void registrar(MovimientoFlota movimiento, boolean actualizarSucursalVehiculo) {
         EntityManager em = JPAUtil.getEntityManager();
         EntityTransaction tx = em.getTransaction();
         try {
@@ -86,52 +87,61 @@ public class MovimientoFlotaDAOImpl implements MovimientoFlotaDAO {
                   .executeUpdate();
             }
             tx.commit();
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al registrar movimiento de flota: " + e.getMessage(), e);
+            throw e;
         } finally {
             em.close();
         }
     }
 
     @Override
-    public List<TipoMovimiento> listarTiposMovimiento() throws SQLException {
+    public List<TipoMovimiento> listarTiposMovimiento() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.createQuery("SELECT t FROM TipoMovimiento t ORDER BY t.nombre ASC", TipoMovimiento.class)
                      .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error al listar tipos de movimiento: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public List<Sucursal> listarSucursales() throws SQLException {
+    public List<Sucursal> listarSucursales() {
         return new SucursalDAOImpl().listar();
     }
 
     @Override
     @SuppressWarnings("unchecked")
-    public List<OpcionCombo> listarVehiculosCombo() throws SQLException {
+    public List<OpcionCombo> listarVehiculosCombo() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            List<Object[]> filas = em.createNativeQuery(
-                    "SELECT v.Vehiculo_ID, v.Placa, s.Nombre " +
-                    "FROM dbo.Vehiculo v " +
-                    "INNER JOIN dbo.Sucursal s ON s.Sucursal_ID = v.Sucursal_Actual_ID " +
-                    "ORDER BY v.Placa ASC").getResultList();
+            String sql = """
+                    SELECT v.Vehiculo_ID,
+                           v.Placa,
+                           v.Identificador,
+                           ma.Nombre AS Marca,
+                           mo.Nombre AS Modelo,
+                           s.Nombre  AS Sucursal
+                    FROM dbo.Vehiculo v
+                    INNER JOIN dbo.Modelo mo  ON mo.Modelo_ID = v.Modelo_ID
+                    INNER JOIN dbo.Marca ma   ON ma.Marca_ID = mo.Marca_ID
+                    INNER JOIN dbo.Sucursal s ON s.Sucursal_ID = v.Sucursal_Actual_ID
+                    ORDER BY %s ASC
+                    """.formatted(VehiculoIdentificador.SQL_COLUMNA_INTERNA);
+            List<Object[]> filas = em.createNativeQuery(sql).getResultList();
             List<OpcionCombo> combos = new ArrayList<>();
             for (Object[] r : filas) {
                 int id = ((Number) r[0]).intValue();
-                String placa = r[1] != null ? r[1].toString() : "";
-                String suc = r[2] != null ? r[2].toString() : "";
-                combos.add(new OpcionCombo(id, placa + " — Sede actual: " + suc));
+                String placa = r[1] != null ? r[1].toString() : null;
+                String ident = r[2] != null ? r[2].toString() : null;
+                String marca = r[3] != null ? r[3].toString() : "";
+                String modelo = r[4] != null ? r[4].toString() : "";
+                String suc = r[5] != null ? r[5].toString() : "";
+                String codigo = VehiculoIdentificador.mostrar(placa, ident);
+                combos.add(new OpcionCombo(id, codigo + " (" + marca + " " + modelo + ") — Sede actual: " + suc));
             }
             return combos;
-        } catch (Exception e) {
-            throw new SQLException("Error al cargar vehículos: " + e.getMessage(), e);
         } finally {
             em.close();
         }
@@ -139,7 +149,7 @@ public class MovimientoFlotaDAOImpl implements MovimientoFlotaDAO {
 
     @Override
     @SuppressWarnings("unchecked")
-    public List<OpcionCombo> listarTrabajadoresCombo() throws SQLException {
+    public List<OpcionCombo> listarTrabajadoresCombo() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             List<Object[]> filas = em.createNativeQuery(
@@ -154,8 +164,6 @@ public class MovimientoFlotaDAOImpl implements MovimientoFlotaDAO {
                 combos.add(new OpcionCombo(id, cod + " - " + ape + ", " + nom));
             }
             return combos;
-        } catch (Exception e) {
-            throw new SQLException("Error al cargar trabajadores: " + e.getMessage(), e);
         } finally {
             em.close();
         }

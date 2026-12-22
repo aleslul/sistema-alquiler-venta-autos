@@ -1,73 +1,70 @@
-
 /* ---------- Barra de filtros ---------- */
 .filtros {
     display: flex;
     flex-direction: column;
     gap: 12px;
     margin-bottom: 18px;
-    padding: 16px 18px;
-    background: var(--celeste-suave);
-    border: 1px solid var(--borde);
-    border-radius: var(--radio);
+    padding: 14px 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
 }
 .filtros-fila {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 18px;
+    gap: 10px 14px;
 }
 .filtros-etiqueta {
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: .6px;
+    letter-spacing: .04em;
     color: var(--texto-suave);
 }
 
 /* Botones tipo "segmento" */
 .segmento {
     display: inline-flex;
-    padding: 3px;
-    background: var(--blanco);
-    border: 1px solid var(--borde);
-    border-radius: 999px;
+    padding: 2px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
 }
 .segmento button {
     border: 0;
     background: transparent;
-    padding: 6px 16px;
-    border-radius: 999px;
+    padding: 6px 14px;
+    border-radius: 5px;
     font-family: inherit;
     font-size: 13px;
     font-weight: 600;
     color: var(--texto-suave);
     cursor: pointer;
-    transition: background .18s, color .18s;
+    transition: background-color .15s, color .15s;
 }
 .segmento button:hover { color: var(--marino); }
 .segmento button.activo { background: var(--azul); color: var(--blanco); }
-.segmento button:focus-visible { outline: 3px solid var(--celeste); outline-offset: 1px; }
+.segmento button:focus-visible { outline: 2px solid var(--celeste); outline-offset: 1px; }
 
-/* El sub-filtro de clientes solo aparece cuando corresponde */
 .subfiltro { display: none; align-items: center; gap: 10px; }
 .subfiltro.visible { display: flex; }
 
 .buscador { flex: 1 1 220px; min-width: 200px; }
 .buscador input {
     width: 100%;
-    padding: 9px 14px;
+    padding: 8px 12px;
     font-family: inherit;
     font-size: 14px;
     color: var(--texto);
     background: var(--blanco);
-    border: 1.5px solid var(--borde);
-    border-radius: 999px;
-    transition: border-color .2s, box-shadow .2s;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    transition: border-color .15s;
 }
 .buscador input:focus {
     outline: none;
     border-color: var(--azul);
-    box-shadow: 0 0 0 4px rgba(68, 91, 219, .15);
 }
 
 .contador { font-size: 13px; color: var(--texto-suave); margin: 0 0 10px; }
@@ -76,59 +73,60 @@
 /* ---------- Tabla ---------- */
 .tabla-contenedor {
     overflow-x: auto;
-    border: 1px solid var(--borde);
-    border-radius: var(--radio);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
 }
-.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #ffffff; }
 
 .tabla thead th {
-    background: var(--marino);
-    color: var(--blanco);
+    background: #f8fafc;
+    color: #334155;
     text-align: left;
-    padding: 13px 16px;
+    padding: 11px 14px;
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: .6px;
+    letter-spacing: .04em;
+    border-bottom: 1px solid #e2e8f0;
     white-space: nowrap;
 }
 .tabla td {
-    padding: 13px 16px;
-    border-bottom: 1px solid var(--borde);
+    padding: 11px 14px;
+    border-bottom: 1px solid #e2e8f0;
     vertical-align: middle;
 }
 .tabla tbody tr:last-child td { border-bottom: 0; }
-.tabla tbody tr:nth-child(even) { background: #f9fbfe; }
-.tabla tbody tr:hover { background: var(--celeste-suave); }
+.tabla tbody tr:hover { background: #f8fafc; }
 
 .celda-principal { font-weight: 600; color: var(--marino); }
 .celda-secundaria { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--texto-suave); }
 .celda-id { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
 
-.vacio { text-align: center; color: var(--texto-suave); padding: 32px !important; font-style: italic; }
+.vacio { text-align: center; color: var(--texto-suave); padding: 28px !important; }
 
 /* Etiquetas por tipo de persona */
 .tipo {
     display: inline-block;
-    padding: 3px 11px;
+    padding: 2px 9px;
     border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
 }
-.tipo-natural   { background: var(--celeste-suave); color: var(--marino); border: 1px solid var(--celeste); }
-.tipo-juridico  { background: var(--marino); color: var(--blanco); border: 1px solid var(--marino); }
-.tipo-trabajador{ background: var(--crema-suave); color: #7a5a1c; border: 1px solid var(--crema); }
-.tipo-ninguno   { background: #eef1f6; color: var(--texto-suave); border: 1px solid var(--borde); }
+.tipo-natural   { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.tipo-juridico  { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+.tipo-trabajador{ background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; }
+.tipo-ninguno   { background: #f1f5f9; color: var(--texto-suave); border: 1px solid #e2e8f0; }
 
 /* ---------- Formulario ---------- */
-.formulario .campo { margin-bottom: 16px; }
+.formulario .campo { margin-bottom: 14px; }
 .formulario label {
     display: block;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
     font-size: 13px;
     font-weight: 600;
-    color: var(--marino);
+    color: #334155;
 }
 .formulario input[type=text],
 .formulario input[type=email],
@@ -141,14 +139,14 @@
 .formulario textarea,
 .formulario select {
     width: 100%;
-    padding: 10px 13px;
+    padding: 9px 12px;
     font-family: inherit;
     font-size: 14px;
     color: var(--texto);
-    background: #fbfdff;
-    border: 1.5px solid var(--borde);
-    border-radius: 10px;
-    transition: border-color .2s, box-shadow .2s, background .2s;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    transition: border-color .15s;
 }
 .formulario textarea {
     min-height: 84px;
@@ -158,28 +156,25 @@
 .formulario textarea:focus,
 .formulario select:focus {
     outline: none;
-    background: var(--blanco);
     border-color: var(--azul);
-    box-shadow: 0 0 0 4px rgba(68, 91, 219, .15);
 }
 .formulario input[readonly] {
-    background: #eef3f9;
+    background: #f1f5f9;
     color: var(--texto-suave);
     cursor: not-allowed;
 }
 
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
 .seccion-tipo {
-    margin: 8px 0 18px;
-    padding: 8px 20px 14px;
-    background: var(--celeste-suave);
-    border: 1px solid var(--borde);
-    border-left: 4px solid var(--crema);
-    border-radius: var(--radio);
+    margin: 0 0 18px;
+    padding: 16px 18px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
 }
 
 @media (max-width: 640px) {
     .grid-2 { grid-template-columns: 1fr; gap: 0; }
-    .filtros { padding: 14px; }
+    .filtros { padding: 12px; }
 }

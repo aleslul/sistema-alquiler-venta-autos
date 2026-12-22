@@ -11,7 +11,7 @@
     <title>${esEdicion ? 'Editar' : 'Nuevo'} Vehículo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <style>
@@ -19,8 +19,8 @@
             margin-top: 16px;
             padding: 16px;
             border: 1px solid var(--color-borde, #e2e8f0);
-            border-radius: 12px;
-            background: #f8fafc;
+            border-radius: 8px;
+            background: #ffffff;
         }
         .galeria-seccion h3 {
             margin: 0 0 6px;
@@ -41,7 +41,7 @@
             position: relative;
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
+            border-radius: 6px;
             overflow: hidden;
             display: flex;
             flex-direction: column;
@@ -89,13 +89,19 @@
             text-overflow: ellipsis;
         }
     </style>
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="vehiculos" />
+    <jsp:param name="titulo" value="Vehículo" />
+</jsp:include>
+
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
             <h1>${esEdicion ? 'Editar Vehículo' : 'Nuevo Vehículo'}</h1>
-            <p class="subtitulo">Complete los datos técnicos y la modalidad comercial (Alquiler o Venta)</p>
         </div>
     </div>
 
@@ -117,6 +123,7 @@
     </c:if>
 
     <form class="formulario" method="post" action="${ctx}/vehiculos" enctype="multipart/form-data">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
         <input type="hidden" name="vehiculoId" value="${esEdicion ? vehiculo.vehiculoId : ''}">
 
@@ -124,13 +131,13 @@
         <div class="grid-2">
             <div class="campo">
                 <label for="identificador">
-                    Identificador (Código VIN · 17 caracteres)
+                    Identificador (Código VIN ISO 3779 · 17 caracteres, sin I, O, Q)
                     <span id="contadorVin" style="font-weight:600; color:#64748b; margin-left:6px;">0/17</span>
                 </label>
                 <input type="text" id="identificador" name="identificador"
                        minlength="17" maxlength="17" required
-                       pattern="[A-Za-z0-9]{17}"
-                       title="Ingrese exactamente 17 caracteres alfanuméricos (A-Z, 0-9)"
+                       pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}"
+                       title="Ingrese exactamente 17 caracteres alfanuméricos según ISO 3779 (A-Z, 0-9 sin las letras I, O ni Q)"
                        placeholder="Ej. 1HGCM82633A004352"
                        style="text-transform:uppercase; font-family:monospace; letter-spacing:0.04em;"
                        value="${fn:escapeXml(vehiculo.identificador)}">
@@ -239,7 +246,7 @@
             </div>
         </div>
 
-        <!-- ===== Capacidad y Kilometraje centralizado (RN-23) ===== -->
+        <!-- ===== Capacidad y Kilometraje ===== -->
         <div class="grid-2">
             <div class="campo">
                 <label for="numPasajeros">N° de Pasajeros</label>
@@ -365,13 +372,27 @@
                     <strong>Imágenes guardadas (${fn:length(vehiculo.imagenes)}):</strong>
                 </p>
                 <div class="galeria-grid">
-                    <c:forEach var="img" items="${vehiculo.imagenes}">
+                    <c:forEach var="img" items="${vehiculo.imagenes}" varStatus="st">
                         <div class="galeria-item ${img.esPrincipal ? 'es-principal' : ''}">
                             <c:if test="${img.esPrincipal}">
                                 <span class="galeria-badge">Principal</span>
                             </c:if>
                             <img src="${fn:escapeXml(img.url)}" alt="Foto del vehículo">
                             <div class="galeria-acciones">
+                                <c:if test="${fn:length(vehiculo.imagenes) > 1}">
+                                    <button type="button" class="btn btn-sm btn-secundario"
+                                            title="Mover antes"
+                                            ${st.first ? 'disabled' : ''}
+                                            onclick="ejecutarReordenImagen(${img.vehiculoImagenId}, 'SUBIR')">
+                                        Subir
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-secundario"
+                                            title="Mover después"
+                                            ${st.last ? 'disabled' : ''}
+                                            onclick="ejecutarReordenImagen(${img.vehiculoImagenId}, 'BAJAR')">
+                                        Bajar
+                                    </button>
+                                </c:if>
                                 <c:if test="${!img.esPrincipal}">
                                     <button type="button" class="btn btn-sm btn-secundario"
                                             onclick="ejecutarAccionImagen('imagenPrincipal', ${img.vehiculoImagenId})">
@@ -397,9 +418,11 @@
 
     <c:if test="${esEdicion}">
         <form id="formAccionImagen" method="post" action="${ctx}/vehiculos" style="display:none;">
+            <input type="hidden" name="csrfToken" value="${csrfToken}">
             <input type="hidden" name="accion" id="imgAccion" value="">
             <input type="hidden" name="vehiculoId" value="${vehiculo.vehiculoId}">
             <input type="hidden" name="imagenId" id="imgId" value="">
+            <input type="hidden" name="direccion" id="imgDireccion" value="">
         </form>
     </c:if>
 </div>
@@ -476,11 +499,11 @@
     selCondicion.addEventListener('change', actualizarReglaPlaca);
     cambiarModalidad();
 
-    // 2b. Contador en vivo de caracteres para el VIN (17)
+    // 2b. Contador en vivo de caracteres para el VIN ISO 3779 (17, sin I, O, Q)
     const inputVin = document.getElementById('identificador');
     const contadorVin = document.getElementById('contadorVin');
     function actualizarContadorVin() {
-        const limpio = inputVin.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17);
+        const limpio = inputVin.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17);
         if (inputVin.value !== limpio) inputVin.value = limpio;
         contadorVin.textContent = limpio.length + '/17';
         contadorVin.style.color = limpio.length === 17 ? '#15803d' : '#64748b';
@@ -524,8 +547,20 @@ function ejecutarAccionImagen(accion, imagenId) {
     if (!form) return;
     document.getElementById('imgAccion').value = accion;
     document.getElementById('imgId').value = imagenId;
+    document.getElementById('imgDireccion').value = '';
+    form.submit();
+}
+
+function ejecutarReordenImagen(imagenId, direccion) {
+    const form = document.getElementById('formAccionImagen');
+    if (!form) return;
+    document.getElementById('imgAccion').value = 'reordenarImagen';
+    document.getElementById('imgId').value = imagenId;
+    document.getElementById('imgDireccion').value = direccion;
     form.submit();
 }
 </script>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

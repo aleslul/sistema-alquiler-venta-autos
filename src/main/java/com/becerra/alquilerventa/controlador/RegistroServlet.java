@@ -9,6 +9,7 @@ import com.becerra.alquilerventa.modelo.ClienteNatural;
 import com.becerra.alquilerventa.modelo.Persona;
 import com.becerra.alquilerventa.seguridad.CookieUtil;
 import com.becerra.alquilerventa.seguridad.JwtUtil;
+import com.becerra.alquilerventa.seguridad.UsuarioSesion;
 import com.becerra.alquilerventa.util.CsrfUtil;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.UrlSeguraUtil;
@@ -48,15 +49,22 @@ public class RegistroServlet extends HttpServlet {
         String token = CookieUtil.leerToken(req);
         if (token != null) {
             try {
-                JwtUtil.validar(token);
-                res.sendRedirect(req.getContextPath() + (siguiente != null ? siguiente : "/index.jsp"));
+                UsuarioSesion usuario = JwtUtil.validar(token);
+                res.sendRedirect(req.getContextPath() + LoginServlet.resolverDestinoPostLogin(usuario, siguiente));
                 return;
             } catch (JwtException | IllegalArgumentException e) {
                 CookieUtil.eliminar(req, res);
             }
         }
 
-        mostrarFormulario(req, res, new ClienteNatural(), Persona.CLIENTE_NATURAL, null, siguiente);
+        String tipoParam = texto(req, "tipo");
+        boolean preseleccionEmpresa = "empresa".equalsIgnoreCase(tipoParam)
+                || Persona.CLIENTE_JURIDICO.equalsIgnoreCase(tipoParam);
+        if (preseleccionEmpresa) {
+            mostrarFormulario(req, res, new ClienteJuridico(), Persona.CLIENTE_JURIDICO, null, siguiente);
+        } else {
+            mostrarFormulario(req, res, new ClienteNatural(), Persona.CLIENTE_NATURAL, null, siguiente);
+        }
     }
 
     @Override

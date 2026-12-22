@@ -11,7 +11,7 @@
     <title>${esEdicion ? 'Editar' : 'Nueva'} Empresa</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <style>
@@ -38,13 +38,19 @@
             border-top: 1px solid var(--borde);
         }
     </style>
+    <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
 </head>
-<body>
+<body class="admin-body">
+<jsp:include page="/WEB-INF/views/layout/admin-inicio.jsp">
+    <jsp:param name="activo" value="empresas" />
+    <jsp:param name="titulo" value="Empresa" />
+</jsp:include>
+
 <div class="contenedor contenedor-angosto">
     <div class="encabezado">
         <div>
             <h1>${esEdicion ? 'Editar Empresa' : 'Nueva Empresa'}</h1>
-            <p class="subtitulo">Datos generales de la organización</p>
         </div>
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/empresas">Volver</a>
@@ -69,6 +75,7 @@
     </c:if>
 
     <form class="formulario" method="post" action="${ctx}/empresas">
+        <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
         <input type="hidden" name="empresaId" value="${esEdicion ? empresa.empresaId : ''}">
 
@@ -105,8 +112,7 @@
     <!-- ===== Sección de Directorio (solo en edición) ===== -->
     <c:if test="${esEdicion}">
         <hr class="separador">
-        <h2>Directorio de la Empresa</h2>
-        <p class="subtitulo" style="margin-bottom: 16px;">Miembros registrados en orden jerárquico</p>
+        <h2 style="margin-bottom: 14px;">Directorio</h2>
 
         <div class="tabla-contenedor" style="margin-bottom: 22px;">
             <table class="tabla">
@@ -133,6 +139,7 @@
                             <td><c:out value="${m.correoCorporativo}" /></td>
                             <td>
                                 <form method="post" action="${ctx}/empresas" onsubmit="return confirm('¿Quitar a ${m.nombres} ${m.apellidos} del directorio?');">
+                                    <input type="hidden" name="csrfToken" value="${csrfToken}">
                                     <input type="hidden" name="accion" value="eliminarMiembro">
                                     <input type="hidden" name="empresaId" value="${empresa.empresaId}">
                                     <input type="hidden" name="miembroId" value="${m.miembroId}">
@@ -151,6 +158,7 @@
         <div class="seccion-tipo">
             <h3>Agregar miembro al directorio</h3>
             <form class="formulario" method="post" action="${ctx}/empresas">
+                <input type="hidden" name="csrfToken" value="${csrfToken}">
                 <input type="hidden" name="accion" value="agregarMiembro">
                 <input type="hidden" name="empresaId" value="${empresa.empresaId}">
 
@@ -193,11 +201,13 @@
                 </div>
 
                 <div class="acciones acciones-formulario" style="margin-top: 12px;">
-                    <button type="submit" class="btn">+ Agregar Miembro</button>
+                    <button type="submit" class="btn"><svg class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-plus"/></svg>Agregar Miembro</button>
                 </div>
             </form>
         </div>
     </c:if>
 </div>
+
+<jsp:include page="/WEB-INF/views/layout/admin-fin.jsp" />
 </body>
 </html>

@@ -1,5 +1,6 @@
 package com.becerra.alquilerventa.controlador;
 
+import com.becerra.alquilerventa.dao.AccesorioDAO;
 import com.becerra.alquilerventa.dao.AutoservicioDAO;
 import com.becerra.alquilerventa.dao.AutoservicioDAO.ClientePerfilCheckout;
 import com.becerra.alquilerventa.dao.AutoservicioDAO.ComprobanteAlquilerDatos;
@@ -7,19 +8,21 @@ import com.becerra.alquilerventa.dao.AutoservicioDAO.DatosInvitado;
 import com.becerra.alquilerventa.dao.AutoservicioDAO.VehiculoAlquilerCheckout;
 import com.becerra.alquilerventa.dao.PersonaDAO;
 import com.becerra.alquilerventa.dao.ReservaAlquilerDAO;
+import com.becerra.alquilerventa.dao.impl.AccesorioDAOImpl;
 import com.becerra.alquilerventa.dao.impl.AutoservicioDAOImpl;
 import com.becerra.alquilerventa.dao.impl.PersonaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaAlquilerDAOImpl;
+import com.becerra.alquilerventa.modelo.Accesorio;
 import com.becerra.alquilerventa.modelo.ReservaAlquiler;
 import com.becerra.alquilerventa.seguridad.UsuarioSesion;
 import com.becerra.alquilerventa.servicio.CheckoutCalculoServicio;
+import com.becerra.alquilerventa.servicio.CheckoutValidacionServicio;
 import com.becerra.alquilerventa.servicio.CorreoServicio;
 import com.becerra.alquilerventa.servicio.CorreoServicio.ResultadoCorreo;
 import com.becerra.alquilerventa.util.CodigoFormato;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
-import com.becerra.alquilerventa.util.IntegracionModulos;
 import com.becerra.alquilerventa.util.UrlSeguraUtil;
 import com.becerra.alquilerventa.util.VehiculoIdentificador;
 import jakarta.servlet.ServletException;
@@ -35,15 +38,15 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.regex.Pattern;
+import java.util.Map;
 
 /**
  * Autoservicio público de alquiler:
- * - Si el usuario no tiene sesión y no ha elegido modo, muestra la pantalla de 2 opciones:
- *   "Continuar como invitado (sin cuenta)" o "Iniciar sesión / Crear cuenta".
- * - Si ya tiene sesión como CLIENTE, o eligió modo=invitado, muestra el formulario de reserva.
- * - Soporta llegar desde el catálogo (?vehiculo=tokenOId) o elegir vehículo directamente.
+ * delega validaciones de conductor/invitado/pago simulado y construcción de JSON
+ * a CheckoutValidacionServicio.
  */
 @WebServlet("/checkout/alquiler/*")
 public class CheckoutAlquilerServlet extends HttpServlet {
@@ -51,17 +54,19 @@ public class CheckoutAlquilerServlet extends HttpServlet {
     private static final String VISTA_OPCIONES = "/WEB-INF/views/checkout/alquiler-opciones.jsp";
     private static final String VISTA_FORM = "/WEB-INF/views/checkout/alquiler-formulario.jsp";
     private static final String VISTA_CONFIRMACION = "/WEB-INF/views/checkout/confirmacion.jsp";
-
-    private static final Pattern SOLO_LETRAS = Pattern.compile("[\\p{L} ]+");
-    private static final Pattern LICENCIA = Pattern.compile("[A-Za-z0-9]{8,9}");
-    private static final Pattern CORREO = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
-    private static final Pattern TELEFONO = Pattern.compile("[+]?[0-9\\s]{9,15}");
     private static final DateTimeFormatter FMT_FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final AutoservicioDAO autoservicioDAO = new AutoservicioDAOImpl();
     private final ReservaAlquilerDAO alquilerDAO = new ReservaAlquilerDAOImpl();
     private final PersonaDAO personaDAO = new PersonaDAOImpl();
+    private final AccesorioDAO accesorioDAO = new AccesorioDAOImpl();
     private final CorreoServicio correoServicio = new CorreoServicio();
+
+    public record AccesorioSeleccionado(int accesorioId, String nombre, int cantidad, BigDecimal costo, String tipoCobro) {
+        public boolean esPorDia() {
+            return tipoCobro != null && tipoCobro.toLowerCase().contains("d");
+        }
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
@@ -79,14 +84,33 @@ public class CheckoutAlquilerServlet extends HttpServlet {
         boolean esClienteLogueado = usuario != null && "CLIENTE".equalsIgnoreCase(usuario.getRol());
         boolean modoInvitado = "invitado".equalsIgnoreCase(texto(req, "modo"));
 
-        String vehParam = texto(req, "vehiculo");
-        VehiculoAlquilerCheckout vehiculoSel = resolverVehiculoAlquiler(vehParam);
+        VehiculoAlquilerCheckout vehiculoSel = resolverVehiculoAlquiler(texto(req, "vehiculo"));
 
-        // Si no hay sesión de cliente y no eligió continuar como invitado -> mostrar pantalla de 2 opciones
         if (!esClienteLogueado && !modoInvitado) {
-            String urlActual = "/checkout/alquiler" + (vehiculoSel != null ? "?vehiculo=" + vehiculoSel.token() : "");
+            StringBuilder queryBase = new StringBuilder();
+            if (vehiculoSel != null) {
+                agregarParamQuery(queryBase, "vehiculo", vehiculoSel.token());
+            }
+            agregarParamQuery(queryBase, "fechaRecogida", texto(req, "fechaRecogida"));
+            agregarParamQuery(queryBase, "fechaDevolucion", texto(req, "fechaDevolucion"));
+            agregarParamQuery(queryBase, "sucursalRecogidaId", texto(req, "sucursalRecogidaId"));
+            agregarParamQuery(queryBase, "sucursalDevolucionId", texto(req, "sucursalDevolucionId"));
+            agregarParamQuery(queryBase, "seguroId", texto(req, "seguroId"));
+            for (Map.Entry<Integer, Integer> acc : extraerAccesorios(req).entrySet()) {
+                agregarParamQuery(queryBase, "acc_" + acc.getKey(), String.valueOf(acc.getValue()));
+            }
+
+            String sufijoBase = queryBase.length() > 0 ? "?" + queryBase : "";
+            String urlActual = "/checkout/alquiler" + sufijoBase;
+
+            StringBuilder queryInvitado = new StringBuilder("modo=invitado");
+            if (queryBase.length() > 0) {
+                queryInvitado.append('&').append(queryBase);
+            }
+
             req.setAttribute("vehiculo", vehiculoSel);
             req.setAttribute("vehiculoParam", vehiculoSel != null ? vehiculoSel.token() : "");
+            req.setAttribute("urlInvitado", req.getContextPath() + "/checkout/alquiler?" + queryInvitado);
             req.setAttribute("siguienteCodificado", UrlSeguraUtil.codificarParametro(urlActual));
             req.setAttribute("esTrabajador", usuario != null && !esClienteLogueado);
             req.getRequestDispatcher(VISTA_OPCIONES).forward(req, res);
@@ -104,8 +128,7 @@ public class CheckoutAlquilerServlet extends HttpServlet {
 
         List<String> errores = new ArrayList<>();
 
-        String vehToken = texto(req, "vehiculoToken");
-        VehiculoAlquilerCheckout vehiculo = resolverVehiculoAlquiler(vehToken);
+        VehiculoAlquilerCheckout vehiculo = resolverVehiculoAlquiler(texto(req, "vehiculoToken"));
         if (vehiculo == null) {
             errores.add("El vehículo seleccionado ya no está disponible para alquiler. Por favor, elige otra unidad.");
         }
@@ -120,104 +143,67 @@ public class CheckoutAlquilerServlet extends HttpServlet {
 
         LocalDateTime recogida = parseFechaHora(req, "fechaRecogida");
         LocalDateTime devolucion = parseFechaHora(req, "fechaDevolucion");
-        if (recogida == null || devolucion == null) {
-            errores.add("Indique las fechas y horas de recogida y devolución.");
-        } else {
-            if (recogida.isBefore(LocalDateTime.now().minusMinutes(5))) {
-                errores.add("La fecha y hora de recogida no pueden estar en el pasado.");
-            }
-            if (!devolucion.isAfter(recogida)) {
-                errores.add("La devolución debe ser posterior a la recogida.");
-            }
-        }
+        CheckoutValidacionServicio.validarPeriodoAlquiler(recogida, devolucion, errores);
 
         int seguroId = entero(req, "seguroId");
         if (seguroId <= 0) {
             errores.add("Seleccione un plan de seguro para el alquiler.");
         }
 
-        // Validación básica de pago simulado (NO se guardan datos de tarjeta en BD)
-        validarPagoSimulado(req, errores);
+        CheckoutValidacionServicio.validarPagoSimulado(
+                texto(req, "pago_titular"),
+                texto(req, "pago_numero"),
+                texto(req, "pago_exp"),
+                texto(req, "pago_cvv"),
+                errores
+        );
 
-        // Datos de invitado (si no es cliente logueado) y datos del conductor
         DatosInvitado datosInvitado = null;
         String condNombres;
         String condApellidos;
         String condLicencia;
-        LocalDate condVencLic = null;
+        LocalDate condVencLic;
         String correoConfirmacion = null;
-        String nombreConfirmacion = null;
+        String nombreConfirmacion;
 
         if (!esClienteLogueado) {
-            int tipoDocId = entero(req, "inv_tipoDocumentoId");
-            String numDoc = texto(req, "inv_numeroDocumento");
-            String nombres = texto(req, "inv_nombres");
-            String apellidos = texto(req, "inv_apellidos");
-            LocalDate nacimiento = parseFecha(req, "inv_fechaNacimiento");
-            String correo = texto(req, "inv_correo");
-            String correoConf = texto(req, "inv_confirmarCorreo");
-            String telefono = texto(req, "inv_telefono");
-            String direccion = texto(req, "inv_direccion");
-            String licencia = texto(req, "inv_licencia").toUpperCase();
-            LocalDate vencLic = parseFecha(req, "inv_fechaVencLicencia");
-
-            if (tipoDocId <= 0) errores.add("Seleccione su tipo de documento.");
-            if (numDoc.length() < 8 || numDoc.length() > 15) errores.add("El número de documento debe tener entre 8 y 15 caracteres.");
-            if (nombres.isEmpty() || !SOLO_LETRAS.matcher(nombres).matches()) errores.add("Ingrese sus nombres (solo letras).");
-            if (apellidos.isEmpty() || !SOLO_LETRAS.matcher(apellidos).matches()) errores.add("Ingrese sus apellidos (solo letras).");
-            if (nacimiento == null) {
-                errores.add("Ingrese su fecha de nacimiento.");
-            } else {
-                LocalDate refEdad = recogida != null ? recogida.toLocalDate() : LocalDate.now();
-                if (nacimiento.isAfter(refEdad.minusYears(21))) {
-                    errores.add("Debe tener al menos 21 años a la fecha de recogida para alquilar un vehículo (RN-21).");
-                }
-            }
-            if (correo.isEmpty() || !CORREO.matcher(correo).matches()) {
-                errores.add("Ingrese un correo electrónico válido.");
-            } else if (!correo.equalsIgnoreCase(correoConf)) {
-                errores.add("Los correos electrónicos ingresados no coinciden.");
-            }
-            if (!telefono.isEmpty() && !TELEFONO.matcher(telefono).matches()) {
-                errores.add("El teléfono debe tener entre 9 y 15 dígitos.");
-            }
-            if (!LICENCIA.matcher(licencia).matches()) {
-                errores.add("La licencia de conducir debe tener 8 o 9 caracteres alfanuméricos.");
-            }
-            if (vencLic == null) {
-                errores.add("Ingrese la fecha de vencimiento de su licencia de conducir.");
-            } else if (devolucion != null && vencLic.isBefore(devolucion.toLocalDate())) {
-                errores.add("La licencia de conducir debe estar vigente hasta la fecha de devolución.");
-            }
-
-            datosInvitado = new DatosInvitado(
-                    tipoDocId, numDoc, nombres, apellidos, nacimiento, correo,
-                    telefono.isEmpty() ? null : telefono,
-                    direccion.isEmpty() ? null : direccion,
-                    licencia, vencLic
+            datosInvitado = CheckoutValidacionServicio.validarYConstruirInvitado(
+                    entero(req, "inv_tipoDocumentoId"),
+                    texto(req, "inv_numeroDocumento"),
+                    texto(req, "inv_nombres"),
+                    texto(req, "inv_apellidos"),
+                    parseFecha(req, "inv_fechaNacimiento"),
+                    texto(req, "inv_correo"),
+                    texto(req, "inv_confirmarCorreo"),
+                    texto(req, "inv_telefono"),
+                    texto(req, "inv_direccion"),
+                    texto(req, "inv_licencia"),
+                    parseFecha(req, "inv_fechaVencLicencia"),
+                    recogida,
+                    devolucion,
+                    errores
             );
 
-            // En modo invitado, el titular es el conductor salvo que marque conductor distinto
             if ("1".equals(texto(req, "conductorDistinto"))) {
                 condNombres = texto(req, "cond_nombres");
                 condApellidos = texto(req, "cond_apellidos");
                 condLicencia = texto(req, "cond_licencia").toUpperCase();
                 condVencLic = parseFecha(req, "cond_vencimiento");
-                validarConductor(condNombres, condApellidos, condLicencia, condVencLic, devolucion, errores);
+                CheckoutValidacionServicio.validarConductor(condNombres, condApellidos, condLicencia, condVencLic, devolucion, errores);
             } else {
-                condNombres = nombres;
-                condApellidos = apellidos;
-                condLicencia = licencia;
-                condVencLic = vencLic;
+                condNombres = datosInvitado.nombres();
+                condApellidos = datosInvitado.apellidos();
+                condLicencia = datosInvitado.licenciaConducir();
+                condVencLic = datosInvitado.fechaVencimientoLicencia();
             }
-            correoConfirmacion = correo;
-            nombreConfirmacion = (nombres + " " + apellidos).trim();
+            correoConfirmacion = datosInvitado.correo();
+            nombreConfirmacion = (datosInvitado.nombres() + " " + datosInvitado.apellidos()).trim();
         } else {
             condNombres = texto(req, "cond_nombres");
             condApellidos = texto(req, "cond_apellidos");
             condLicencia = texto(req, "cond_licencia").toUpperCase();
             condVencLic = parseFecha(req, "cond_vencimiento");
-            validarConductor(condNombres, condApellidos, condLicencia, condVencLic, devolucion, errores);
+            CheckoutValidacionServicio.validarConductor(condNombres, condApellidos, condLicencia, condVencLic, devolucion, errores);
             nombreConfirmacion = usuario.getNombre();
         }
 
@@ -240,12 +226,10 @@ public class CheckoutAlquilerServlet extends HttpServlet {
             }
 
             int trabajadorWebId = autoservicioDAO.resolverTrabajadorCanalWeb();
-
-            String vehiculosJson = "[{\"vehiculoId\":" + vehiculo.vehiculoId()
-                    + ",\"nombres\":\"" + escJson(condNombres)
-                    + "\",\"apellidos\":\"" + escJson(condApellidos)
-                    + "\",\"licencia\":\"" + escJson(condLicencia)
-                    + "\",\"vencimiento\":\"" + condVencLic.toString() + "\"}]";
+            String vehiculosJson = CheckoutValidacionServicio.construirVehiculosAlquilerJson(
+                    vehiculo.vehiculoId(), condNombres, condApellidos, condLicencia, condVencLic
+            );
+            String accesoriosJson = CheckoutValidacionServicio.construirAccesoriosAlquilerJson(extraerAccesorios(req));
 
             ReservaAlquiler ra = new ReservaAlquiler();
             ra.setClienteId(clienteId);
@@ -254,7 +238,7 @@ public class CheckoutAlquilerServlet extends HttpServlet {
             ra.setFechaHoraRecogida(recogida);
             ra.setFechaHoraDevPrevista(devolucion);
 
-            int reservaId = alquilerDAO.registrar(ra, vehiculosJson, "[]", seguroId, trabajadorWebId);
+            int reservaId = alquilerDAO.registrar(ra, vehiculosJson, accesoriosJson, seguroId, trabajadorWebId);
 
             ComprobanteAlquilerDatos comp = autoservicioDAO.obtenerComprobanteAlquiler(reservaId);
             String codigo = comp != null ? comp.codigo() : CodigoFormato.reservaAlquiler(reservaId, LocalDateTime.now());
@@ -263,7 +247,6 @@ public class CheckoutAlquilerServlet extends HttpServlet {
             BigDecimal totalAlq = comp != null ? comp.montoAlquiler() : BigDecimal.ZERO;
             BigDecimal depGar = comp != null ? comp.depositoGarantia() : vehiculo.depositoGarantia();
 
-            // Envío de correo en modo best-effort: nunca falla la reserva
             ResultadoCorreo resCorreo = correoServicio.enviarConfirmacionAlquiler(
                     correoConfirmacion, nombreConfirmacion, codigo,
                     vehiculo.titulo() + " (" + vehiculo.identificador() + ")",
@@ -276,9 +259,6 @@ public class CheckoutAlquilerServlet extends HttpServlet {
 
             String tokenComp = IdCodec.encode(IdCodec.ENTIDAD_COMPROBANTE_ALQUILER, reservaId);
             res.sendRedirect(req.getContextPath() + "/checkout/alquiler/confirmacion?token=" + tokenComp);
-        } catch (IllegalStateException e) {
-            errores.add(e.getMessage());
-            mostrarFormulario(req, res, vehiculo, esClienteLogueado ? usuario : null, errores);
         } catch (RuntimeException e) {
             errores.add(ErroresUtil.manejar(e, "No se pudo completar tu reserva de alquiler. Verifica fechas, disponibilidad y datos ingresados."));
             mostrarFormulario(req, res, vehiculo, esClienteLogueado ? usuario : null, errores);
@@ -291,7 +271,7 @@ public class CheckoutAlquilerServlet extends HttpServlet {
                                    List<String> errores) throws ServletException, IOException {
         req.setAttribute("errores", errores);
         req.setAttribute("vehiculo", vehiculoSel);
-        req.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI);
+        req.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI_PUBLICA);
         req.setAttribute("esInvitado", clienteLogueado == null);
 
         try {
@@ -300,6 +280,7 @@ public class CheckoutAlquilerServlet extends HttpServlet {
             }
             req.setAttribute("sucursales", alquilerDAO.listarSucursales());
             req.setAttribute("seguros", alquilerDAO.listarSeguros());
+            req.setAttribute("accesoriosSeleccionados", resolverAccesoriosSeleccionados(extraerAccesorios(req)));
             if (clienteLogueado == null) {
                 req.setAttribute("tiposDocumento", personaDAO.listarTiposDocumento());
             } else {
@@ -309,7 +290,6 @@ public class CheckoutAlquilerServlet extends HttpServlet {
             req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los datos para el alquiler."));
         }
 
-        // Fechas sugeridas por defecto (mañana 10:00 por 2 días) si aún no hay valores enviados
         LocalDateTime manana = LocalDate.now().plusDays(1).atTime(10, 0);
         req.setAttribute("fechaRecogidaSugerida", manana.toString());
         req.setAttribute("fechaDevolucionSugerida", manana.plusDays(2).toString());
@@ -350,58 +330,8 @@ public class CheckoutAlquilerServlet extends HttpServlet {
     }
 
     private VehiculoAlquilerCheckout resolverVehiculoAlquiler(String param) {
-        if (param == null || param.isBlank()) return null;
-        try {
-            int id = IdCodec.decode(IdCodec.ENTIDAD_VEHICULO, param);
-            return autoservicioDAO.obtenerVehiculoAlquilerDisponible(id);
-        } catch (IdInvalidoException e) {
-            if (IntegracionModulos.ACEPTAR_ID_VEHICULO_NUMERICO_EN_CHECKOUT && param.matches("\\d+")) {
-                try {
-                    return autoservicioDAO.obtenerVehiculoAlquilerDisponible(Integer.parseInt(param));
-                } catch (NumberFormatException ignored) {
-                    return null;
-                }
-            }
-            return null;
-        }
-    }
-
-    private void validarConductor(String nombres, String apellidos, String licencia,
-                                  LocalDate venc, LocalDateTime devolucion, List<String> errores) {
-        if (nombres.isEmpty() || !SOLO_LETRAS.matcher(nombres).matches()) {
-            errores.add("Ingrese los nombres del conductor (solo letras).");
-        }
-        if (apellidos.isEmpty() || !SOLO_LETRAS.matcher(apellidos).matches()) {
-            errores.add("Ingrese los apellidos del conductor (solo letras).");
-        }
-        if (!LICENCIA.matcher(licencia).matches()) {
-            errores.add("La licencia del conductor debe tener 8 o 9 caracteres alfanuméricos.");
-        }
-        if (venc == null) {
-            errores.add("Indique la fecha de vencimiento de la licencia del conductor.");
-        } else if (devolucion != null && venc.isBefore(devolucion.toLocalDate())) {
-            errores.add("La licencia del conductor vence antes de la devolución prevista.");
-        }
-    }
-
-    private void validarPagoSimulado(HttpServletRequest req, List<String> errores) {
-        String titular = texto(req, "pago_titular");
-        String num = texto(req, "pago_numero").replaceAll("[\\s-]", "");
-        String exp = texto(req, "pago_exp");
-        String cvv = texto(req, "pago_cvv");
-
-        if (titular.length() < 3) {
-            errores.add("Ingrese el nombre del titular de la tarjeta.");
-        }
-        if (!num.matches("\\d{13,19}")) {
-            errores.add("Ingrese un número de tarjeta válido (13 a 19 dígitos, pasarela de prueba).");
-        }
-        if (!exp.matches("(0[1-9]|1[0-2])/\\d{2}")) {
-            errores.add("Ingrese el vencimiento de la tarjeta en formato MM/AA.");
-        }
-        if (!cvv.matches("\\d{3,4}")) {
-            errores.add("Ingrese un código CVV válido (3 o 4 dígitos).");
-        }
+        Integer id = CheckoutValidacionServicio.resolverVehiculoId(param);
+        return id == null ? null : autoservicioDAO.obtenerVehiculoAlquilerDisponible(id);
     }
 
     private LocalDate parseFecha(HttpServletRequest req, String nombre) {
@@ -425,7 +355,50 @@ public class CheckoutAlquilerServlet extends HttpServlet {
         return v == null ? "" : v.trim();
     }
 
-    private static String escJson(String s) {
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    private Map<Integer, Integer> extraerAccesorios(HttpServletRequest req) {
+        Map<Integer, Integer> mapa = new LinkedHashMap<>();
+        for (String nombre : Collections.list(req.getParameterNames())) {
+            if (!nombre.startsWith("acc_")) continue;
+            try {
+                int accId = Integer.parseInt(nombre.substring(4));
+                int qty = Integer.parseInt(texto(req, nombre));
+                if (accId > 0 && qty > 0) {
+                    mapa.put(accId, Math.min(qty, 20));
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return mapa;
+    }
+
+    private List<AccesorioSeleccionado> resolverAccesoriosSeleccionados(Map<Integer, Integer> mapa) {
+        if (mapa.isEmpty()) return Collections.emptyList();
+        List<AccesorioSeleccionado> lista = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> e : mapa.entrySet()) {
+            try {
+                Accesorio a = accesorioDAO.obtenerPorId(e.getKey());
+                if (a != null) {
+                    lista.add(new AccesorioSeleccionado(
+                            a.getAccesorioId(),
+                            a.getNombre(),
+                            e.getValue(),
+                            a.getCosto() != null ? a.getCosto() : BigDecimal.ZERO,
+                            a.getNombreTipoCobro() != null ? a.getNombreTipoCobro() : "Por Día"
+                    ));
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return lista;
+    }
+
+    private void agregarParamQuery(StringBuilder sb, String nombre, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return;
+        }
+        if (sb.length() > 0) {
+            sb.append('&');
+        }
+        sb.append(nombre).append('=').append(UrlSeguraUtil.codificarParametro(valor));
     }
 }

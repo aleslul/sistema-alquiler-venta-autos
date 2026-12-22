@@ -8,89 +8,54 @@ import com.becerra.alquilerventa.modelo.Empresa;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
-import java.sql.SQLException;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class EmpresaDAOImpl implements EmpresaDAO {
 
     @Override
-    public List<Empresa> listar() throws SQLException {
+    public List<Empresa> listar() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.createQuery("SELECT e FROM Empresa e ORDER BY e.razonSocial ASC", Empresa.class)
                      .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error al listar empresas: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public Empresa obtenerPorId(int id) throws SQLException {
+    public Empresa obtenerPorId(int id) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.find(Empresa.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error al obtener empresa: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public void insertar(Empresa empresa) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.persist(empresa);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al insertar empresa (verifique que el RUC no esté duplicado): " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+    public void insertar(Empresa empresa) {
+        enTransaccion(em -> em.persist(empresa));
     }
 
     @Override
-    public void actualizar(Empresa empresa) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.merge(empresa);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al actualizar empresa: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+    public void actualizar(Empresa empresa) {
+        enTransaccion(em -> em.merge(empresa));
     }
 
     @Override
-    public void eliminar(int id) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
+    public void eliminar(int id) {
+        enTransaccion(em -> {
             Empresa empresa = em.find(Empresa.class, id);
             if (empresa != null) {
                 em.remove(empresa);
             }
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("No se puede eliminar la empresa porque tiene sucursales o miembros asociados.", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     @Override
-    public List<DirectorioEmpresa> listarDirectorio(int empresaId) throws SQLException {
+    public List<DirectorioEmpresa> listarDirectorio(int empresaId) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             List<DirectorioEmpresa> lista = em.createQuery(
@@ -99,7 +64,6 @@ public class EmpresaDAOImpl implements EmpresaDAO {
                     .setParameter("empresaId", empresaId)
                     .getResultList();
 
-            // Llenar el nombre del cargo para mostrarlo en el JSP
             for (DirectorioEmpresa d : lista) {
                 Cargo c = em.find(Cargo.class, d.getCargoId());
                 if (c != null) {
@@ -107,58 +71,51 @@ public class EmpresaDAOImpl implements EmpresaDAO {
                 }
             }
             return lista;
-        } catch (Exception e) {
-            throw new SQLException("Error al listar directorio de empresa: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public void insertarMiembro(DirectorioEmpresa miembro) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
+    public void insertarMiembro(DirectorioEmpresa miembro) {
+        enTransaccion(em -> {
             Empresa refEmpresa = em.getReference(Empresa.class, miembro.getEmpresaId());
             miembro.setEmpresa(refEmpresa);
             em.persist(miembro);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al registrar miembro del directorio: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     @Override
-    public void eliminarMiembro(int miembroId) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
+    public void eliminarMiembro(int miembroId) {
+        enTransaccion(em -> {
             DirectorioEmpresa m = em.find(DirectorioEmpresa.class, miembroId);
             if (m != null) {
                 em.remove(m);
             }
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al eliminar miembro del directorio: " + e.getMessage(), e);
+        });
+    }
+
+    @Override
+    public List<Cargo> listarCargos() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createQuery("SELECT c FROM Cargo c ORDER BY c.nombre ASC", Cargo.class)
+                     .getResultList();
         } finally {
             em.close();
         }
     }
 
-    @Override
-    public List<Cargo> listarCargos() throws SQLException {
+    private void enTransaccion(Consumer<EntityManager> operacion) {
         EntityManager em = JPAUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
         try {
-            return em.createQuery("SELECT c FROM Cargo c ORDER BY c.nombre ASC", Cargo.class)
-                     .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error al listar cargos: " + e.getMessage(), e);
+            tx.begin();
+            operacion.accept(em);
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
         } finally {
             em.close();
         }

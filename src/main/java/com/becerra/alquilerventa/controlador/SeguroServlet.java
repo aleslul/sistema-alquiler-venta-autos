@@ -3,16 +3,16 @@ package com.becerra.alquilerventa.controlador;
 import com.becerra.alquilerventa.dao.SeguroDAO;
 import com.becerra.alquilerventa.dao.impl.SeguroDAOImpl;
 import com.becerra.alquilerventa.modelo.Seguro;
+import com.becerra.alquilerventa.util.ErroresUtil;
+import com.becerra.alquilerventa.util.FlashUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,7 +54,7 @@ public class SeguroServlet extends HttpServlet {
 
     private void listar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        moverMensajeFlash(request);
+        FlashUtil.mover(request);
         try {
             request.setAttribute("seguros", seguroDAO.listar());
 
@@ -66,8 +66,8 @@ public class SeguroServlet extends HttpServlet {
             }
         } catch (NumberFormatException e) {
             request.setAttribute("error", "El ID de reserva consultado no es válido.");
-        } catch (SQLException e) {
-            request.setAttribute("error", "Error al cargar los seguros: " + e.getMessage());
+        } catch (RuntimeException e) {
+            request.setAttribute("error", ErroresUtil.manejar(e, "Error al cargar los seguros."));
         }
         request.getRequestDispatcher(VISTA_LISTAR).forward(request, response);
     }
@@ -78,16 +78,16 @@ public class SeguroServlet extends HttpServlet {
             int id = Integer.parseInt(request.getParameter("id"));
             Seguro s = seguroDAO.obtenerPorId(id);
             if (s == null) {
-                guardarMensajeFlash(request, "error", "El plan de seguro no existe.");
+                FlashUtil.guardarError(request, "El plan de seguro no existe.");
                 redirigirAlListado(request, response);
                 return;
             }
             mostrarFormulario(request, response, s, null);
         } catch (NumberFormatException e) {
-            guardarMensajeFlash(request, "error", "ID de seguro no válido.");
+            FlashUtil.guardarError(request, "ID de seguro no válido.");
             redirigirAlListado(request, response);
-        } catch (SQLException e) {
-            guardarMensajeFlash(request, "error", "Error al obtener el seguro: " + e.getMessage());
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "Error al obtener el seguro."));
             redirigirAlListado(request, response);
         }
     }
@@ -105,14 +105,14 @@ public class SeguroServlet extends HttpServlet {
         try {
             if (s.getSeguroId() > 0) {
                 seguroDAO.actualizar(s);
-                guardarMensajeFlash(request, "mensaje", "Plan de seguro actualizado correctamente.");
+                FlashUtil.guardarMensaje(request, "Plan de seguro actualizado correctamente.");
             } else {
                 seguroDAO.insertar(s);
-                guardarMensajeFlash(request, "mensaje", "Plan de seguro registrado correctamente.");
+                FlashUtil.guardarMensaje(request, "Plan de seguro registrado correctamente.");
             }
             redirigirAlListado(request, response);
-        } catch (SQLException e) {
-            errores.add(e.getMessage());
+        } catch (RuntimeException e) {
+            errores.add(ErroresUtil.manejar(e, "No se pudo guardar el plan de seguro (verifique que el nombre no esté duplicado)."));
             mostrarFormulario(request, response, s, errores);
         }
     }
@@ -122,9 +122,11 @@ public class SeguroServlet extends HttpServlet {
         try {
             int id = Integer.parseInt(request.getParameter("id"));
             seguroDAO.eliminar(id);
-            guardarMensajeFlash(request, "mensaje", "Plan de seguro eliminado correctamente.");
-        } catch (Exception e) {
-            guardarMensajeFlash(request, "error", e.getMessage());
+            FlashUtil.guardarMensaje(request, "Plan de seguro eliminado correctamente.");
+        } catch (NumberFormatException e) {
+            FlashUtil.guardarError(request, "ID de seguro no válido.");
+        } catch (RuntimeException e) {
+            FlashUtil.guardarError(request, ErroresUtil.manejar(e, "No se puede eliminar el seguro porque está asignado a reservas de alquiler."));
         }
         redirigirAlListado(request, response);
     }
@@ -184,22 +186,6 @@ public class SeguroServlet extends HttpServlet {
     private String texto(HttpServletRequest request, String nombre) {
         String valor = request.getParameter(nombre);
         return valor == null ? "" : valor.trim();
-    }
-
-    private void guardarMensajeFlash(HttpServletRequest request, String tipo, String texto) {
-        request.getSession().setAttribute(tipo, texto);
-    }
-
-    private void moverMensajeFlash(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) return;
-        for (String tipo : new String[]{"mensaje", "error"}) {
-            Object valor = session.getAttribute(tipo);
-            if (valor != null) {
-                request.setAttribute(tipo, valor);
-                session.removeAttribute(tipo);
-            }
-        }
     }
 
     private void redirigirAlListado(HttpServletRequest request, HttpServletResponse response)

@@ -46,10 +46,7 @@
                    autocomplete="off"
                    placeholder="${fn:escapeXml(param.placeholder)}">
             <span class="buscador-select-icono" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="7"></circle>
-                    <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
-                </svg>
+                <svg class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-search"/></svg>
             </span>
         </div>
 
@@ -61,7 +58,7 @@
             <button type="button"
                     class="buscador-select-limpiar"
                     aria-label="Quitar selección"
-                    title="Quitar selección">&times;</button>
+                    title="Quitar selección"><svg class="ico" aria-hidden="true"><use href="${pageContext.request.contextPath}/assets/icons/icons.svg#ico-x"/></svg></button>
         </div>
 
         <ul id="${_bsListaId}"

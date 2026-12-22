@@ -7,89 +7,54 @@ import com.becerra.alquilerventa.modelo.Seguro;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
-import java.sql.SQLException;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class SeguroDAOImpl implements SeguroDAO {
 
     @Override
-    public List<Seguro> listar() throws SQLException {
+    public List<Seguro> listar() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.createQuery("SELECT s FROM Seguro s ORDER BY s.seguroId DESC", Seguro.class)
                      .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error al listar planes de seguro: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public Seguro obtenerPorId(int id) throws SQLException {
+    public Seguro obtenerPorId(int id) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.find(Seguro.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error al obtener seguro: " + e.getMessage(), e);
         } finally {
             em.close();
         }
     }
 
     @Override
-    public void insertar(Seguro s) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.persist(s);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al registrar seguro (verifique que el nombre no esté duplicado): " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+    public void insertar(Seguro s) {
+        enTransaccion(em -> em.persist(s));
     }
 
     @Override
-    public void actualizar(Seguro s) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.merge(s);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("Error al actualizar seguro: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+    public void actualizar(Seguro s) {
+        enTransaccion(em -> em.merge(s));
     }
 
     @Override
-    public void eliminar(int id) throws SQLException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
+    public void eliminar(int id) {
+        enTransaccion(em -> {
             Seguro s = em.find(Seguro.class, id);
             if (s != null) {
                 em.remove(s);
             }
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw new SQLException("No se puede eliminar el seguro porque está asignado a reservas de alquiler.", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     @Override
-    public List<ReservaSeguro> listarAsignacionesPorReserva(int reservaId) throws SQLException {
+    public List<ReservaSeguro> listarAsignacionesPorReserva(int reservaId) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             List<ReservaSeguro> lista = em.createQuery(
@@ -104,8 +69,21 @@ public class SeguroDAOImpl implements SeguroDAO {
                 }
             }
             return lista;
-        } catch (Exception e) {
-            throw new SQLException("Error al consultar seguros de la reserva: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    private void enTransaccion(Consumer<EntityManager> operacion) {
+        EntityManager em = JPAUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            operacion.accept(em);
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
         } finally {
             em.close();
         }
