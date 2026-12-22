@@ -1,10 +1,16 @@
 package com.becerra.alquilerventa.controlador;
 
 import com.becerra.alquilerventa.dao.InspeccionDAO;
+import com.becerra.alquilerventa.dao.InspeccionDAO.InspeccionPendienteOpcion;
+import com.becerra.alquilerventa.dao.InspeccionDAO.TrabajadorContexto;
+import com.becerra.alquilerventa.dao.SucursalDAO;
 import com.becerra.alquilerventa.dao.impl.InspeccionDAOImpl;
+import com.becerra.alquilerventa.dao.impl.SucursalDAOImpl;
 import com.becerra.alquilerventa.modelo.Inspeccion;
+import com.becerra.alquilerventa.seguridad.UsuarioSesion;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
+import com.becerra.alquilerventa.util.Pagina;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -12,6 +18,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,8 +29,10 @@ public class InspeccionServlet extends HttpServlet {
     private static final String VISTA_LISTAR = "/WEB-INF/views/inspeccion/listar.jsp";
     private static final String VISTA_FORM   = "/WEB-INF/views/inspeccion/formulario.jsp";
     private static final String FLASH_SUGERIR_INCIDENCIA = "sugerirIncidenciaDetalleId";
+    private static final int TAMANO_PAGINA = 15;
 
     private final InspeccionDAO inspeccionDAO = new InspeccionDAOImpl();
+    private final SucursalDAO sucursalDAO     = new SucursalDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse res)
@@ -53,20 +63,86 @@ public class InspeccionServlet extends HttpServlet {
     private void listar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
         FlashUtil.mover(req, FLASH_SUGERIR_INCIDENCIA);
+
+        UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
+        boolean esAdmin = usuario != null && usuario.isAdmin();
+
+        String q = texto(req, "q");
+        Integer tipoId = enteroOpcional(req, "tipoId");
+        Integer resultadoId = enteroOpcional(req, "resultadoId");
+        LocalDate desde = fechaOpcional(req, "desde");
+        LocalDate hasta = fechaOpcional(req, "hasta");
+        int paginaNum = Math.max(1, entero(req, "pagina"));
+
+        Integer sucursalFiltro = null;
+        String sucursalUsuarioNombre = null;
+
         try {
-            req.setAttribute("inspecciones", inspeccionDAO.listar());
+            if (esAdmin) {
+                sucursalFiltro = enteroOpcional(req, "sucursalId");
+                req.setAttribute("sucursales", sucursalDAO.listar());
+            } else {
+                TrabajadorContexto ctx = (usuario != null && usuario.getId() != null)
+                        ? inspeccionDAO.obtenerContextoTrabajador(usuario.getId())
+                        : null;
+                if (ctx == null || ctx.sucursalId() <= 0) {
+                    req.setAttribute("error", "No se pudo verificar la sucursal asignada a tu cuenta de trabajador.");
+                    req.setAttribute("pagina", Pagina.of(List.of(), 1, TAMANO_PAGINA, 0));
+                    req.setAttribute("inspecciones", List.of());
+                    req.setAttribute("esAdmin", false);
+                    req.getRequestDispatcher(VISTA_LISTAR).forward(req, res);
+                    return;
+                }
+                sucursalFiltro = ctx.sucursalId();
+                sucursalUsuarioNombre = ctx.nombreSucursal();
+            }
+
+            Pagina<Inspeccion> pagina = inspeccionDAO.listarPaginado(
+                    q, tipoId, resultadoId, desde, hasta, sucursalFiltro, paginaNum, TAMANO_PAGINA
+            );
+
+            req.setAttribute("pagina", pagina);
+            req.setAttribute("inspecciones", pagina.elementos());
             req.setAttribute("tiposInspeccion", inspeccionDAO.listarTiposInspeccion());
             req.setAttribute("resultadosInspeccion", inspeccionDAO.listarResultadosInspeccion());
         } catch (RuntimeException e) {
             req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las inspecciones."));
+            req.setAttribute("pagina", Pagina.of(List.of(), 1, TAMANO_PAGINA, 0));
+            req.setAttribute("inspecciones", List.of());
         }
+
+        req.setAttribute("esAdmin", esAdmin);
+        req.setAttribute("sucursalUsuarioNombre", sucursalUsuarioNombre);
+        req.setAttribute("filtroQ", q);
+        req.setAttribute("filtroTipoId", tipoId);
+        req.setAttribute("filtroResultadoId", resultadoId);
+        req.setAttribute("filtroDesde", desde != null ? desde.toString() : "");
+        req.setAttribute("filtroHasta", hasta != null ? hasta.toString() : "");
+        req.setAttribute("filtroSucursalId", esAdmin ? sucursalFiltro : null);
+
         req.getRequestDispatcher(VISTA_LISTAR).forward(req, res);
     }
 
     private void guardar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
+        UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
+        boolean esAdmin = usuario != null && usuario.isAdmin();
+
         List<String> errores = new ArrayList<>();
-        Inspeccion ins = leerFormulario(req, errores);
+        Inspeccion ins = leerFormulario(req, esAdmin, usuario, errores);
+
+        if (!esAdmin) {
+            if (usuario == null || usuario.getId() == null) {
+                errores.add("No se pudo identificar al inspector autenticado.");
+            } else {
+                TrabajadorContexto ctx = inspeccionDAO.obtenerContextoTrabajador(usuario.getId());
+                if (ctx == null || ctx.sucursalId() <= 0) {
+                    errores.add("No se pudo verificar la sucursal asignada a tu cuenta.");
+                } else {
+                    ins.setTrabajadorId(usuario.getId());
+                }
+            }
+        }
 
         if (!errores.isEmpty()) {
             mostrarFormulario(req, res, ins, errores);
@@ -96,11 +172,35 @@ public class InspeccionServlet extends HttpServlet {
     private void mostrarFormulario(HttpServletRequest req, HttpServletResponse res,
                                    Inspeccion inspeccion, List<String> errores)
             throws ServletException, IOException {
+        UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
+        boolean esAdmin = usuario != null && usuario.isAdmin();
+
         req.setAttribute("inspeccion", inspeccion);
         req.setAttribute("errores", errores);
+        req.setAttribute("esAdmin", esAdmin);
+
         try {
-            req.setAttribute("reservasVehiculos", inspeccionDAO.listarReservasVehiculosElegibles());
-            req.setAttribute("trabajadores", inspeccionDAO.listarTrabajadoresActivos());
+            Integer sucursalRestringida = null;
+            if (esAdmin) {
+                req.setAttribute("trabajadores", inspeccionDAO.listarTrabajadoresActivos());
+            } else if (usuario != null && usuario.getId() != null) {
+                TrabajadorContexto ctx = inspeccionDAO.obtenerContextoTrabajador(usuario.getId());
+                if (ctx == null || ctx.sucursalId() <= 0) {
+                    req.setAttribute("error", "No se pudo verificar la sucursal asignada a tu cuenta de trabajador.");
+                } else {
+                    sucursalRestringida = ctx.sucursalId();
+                    inspeccion.setTrabajadorId(ctx.trabajadorId());
+                    req.setAttribute("trabajadorFijo", ctx);
+                }
+            }
+
+            if (inspeccion.getReservaId() > 0 && inspeccion.getVehiculoId() > 0) {
+                InspeccionPendienteOpcion inicial = inspeccionDAO.obtenerPendientePorClave(
+                        inspeccion.getReservaId(), inspeccion.getVehiculoId(), sucursalRestringida
+                );
+                req.setAttribute("pendienteInicial", inicial);
+            }
+
             req.setAttribute("tiposInspeccion", inspeccionDAO.listarTiposInspeccion());
             req.setAttribute("nivelesCombustible", inspeccionDAO.listarNivelesCombustible());
             req.setAttribute("resultadosInspeccion", inspeccionDAO.listarResultadosInspeccion());
@@ -110,15 +210,21 @@ public class InspeccionServlet extends HttpServlet {
         req.getRequestDispatcher(VISTA_FORM).forward(req, res);
     }
 
-    private Inspeccion leerFormulario(HttpServletRequest req, List<String> errores) {
+    private Inspeccion leerFormulario(HttpServletRequest req, boolean esAdmin, UsuarioSesion usuario, List<String> errores) {
         Inspeccion ins = new Inspeccion();
 
         String par = texto(req, "reservaVehiculo");
         if (par.contains(":")) {
             String[] partes = par.split(":", 2);
             try {
-                ins.setReservaId(Integer.parseInt(partes[0]));
-                ins.setVehiculoId(Integer.parseInt(partes[1]));
+                int rid = Integer.parseInt(partes[0]);
+                int vid = Integer.parseInt(partes[1]);
+                if (rid <= 0 || vid <= 0) {
+                    errores.add("Seleccione una reserva y vehículo válidos.");
+                } else {
+                    ins.setReservaId(rid);
+                    ins.setVehiculoId(vid);
+                }
             } catch (NumberFormatException e) {
                 errores.add("Seleccione una reserva y vehículo válidos.");
             }
@@ -126,11 +232,15 @@ public class InspeccionServlet extends HttpServlet {
             errores.add("Seleccione la reserva y el vehículo a inspeccionar.");
         }
 
-        try {
-            ins.setTrabajadorId(Integer.parseInt(texto(req, "trabajadorId")));
-            if (ins.getTrabajadorId() <= 0) errores.add("Seleccione el trabajador responsable.");
-        } catch (NumberFormatException e) {
-            errores.add("Seleccione un trabajador válido.");
+        if (esAdmin) {
+            try {
+                ins.setTrabajadorId(Integer.parseInt(texto(req, "trabajadorId")));
+                if (ins.getTrabajadorId() <= 0) errores.add("Seleccione el trabajador responsable.");
+            } catch (NumberFormatException e) {
+                errores.add("Seleccione un trabajador válido.");
+            }
+        } else if (usuario != null && usuario.getId() != null) {
+            ins.setTrabajadorId(usuario.getId());
         }
 
         try {
@@ -167,6 +277,27 @@ public class InspeccionServlet extends HttpServlet {
 
         ins.setObservaciones(texto(req, "observaciones"));
         return ins;
+    }
+
+    private Integer enteroOpcional(HttpServletRequest req, String nombre) {
+        String v = texto(req, nombre);
+        if (v.isEmpty()) return null;
+        try {
+            int n = Integer.parseInt(v);
+            return n > 0 ? n : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private int entero(HttpServletRequest req, String nombre) {
+        try { return Integer.parseInt(texto(req, nombre)); } catch (NumberFormatException e) { return 0; }
+    }
+
+    private LocalDate fechaOpcional(HttpServletRequest req, String nombre) {
+        String v = texto(req, nombre);
+        if (v.isEmpty()) return null;
+        try { return LocalDate.parse(v); } catch (DateTimeParseException e) { return null; }
     }
 
     private String texto(HttpServletRequest req, String nombre) {

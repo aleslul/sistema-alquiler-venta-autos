@@ -152,11 +152,8 @@ public class SeguridadFiltro implements Filter {
             return true;
         }
         if (ruta.equals("/checkout/alquiler") || ruta.startsWith("/checkout/alquiler/")
+                || ruta.equals("/checkout/venta") || ruta.startsWith("/checkout/venta/")
                 || ruta.equals("/mi-reserva") || ruta.startsWith("/mi-reserva/")) {
-            return true;
-        }
-        if ("GET".equalsIgnoreCase(metodo)
-                && (ruta.equals("/checkout/venta") || ruta.equals("/checkout/venta/"))) {
             return true;
         }
         String rutaCatalogo = IntegracionModulos.RUTA_CATALOGO_PUBLICO;

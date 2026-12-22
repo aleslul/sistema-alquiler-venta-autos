@@ -44,8 +44,18 @@
 
         visorPlaceholder.style.display = 'none';
         visorImg.style.display = 'block';
+        visorImg.style.width = 'auto';
+        visorImg.style.height = 'auto';
+        visorImg.style.maxWidth = '90vw';
+        visorImg.style.maxHeight = '82vh';
+        visorImg.style.objectFit = 'contain';
         visorImg.src = actual.url;
         visorImg.alt = elTitulo.textContent || 'Imagen del vehículo';
+        if (visorImg.parentElement) {
+            visorImg.parentElement.style.width = 'fit-content';
+            visorImg.parentElement.style.maxWidth = '92vw';
+            visorImg.parentElement.style.maxHeight = '90vh';
+        }
 
         const varias = listaImagenes.length > 1;
         btnPrev.style.display = varias ? 'flex' : 'none';

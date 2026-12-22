@@ -9,6 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${esEdicion ? 'Editar' : 'Nuevo'} Vehículo</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -377,7 +378,11 @@
                             <c:if test="${img.esPrincipal}">
                                 <span class="galeria-badge">Principal</span>
                             </c:if>
-                            <img src="${fn:escapeXml(img.url)}" alt="Foto del vehículo">
+                            <img src="${fn:escapeXml(img.url)}" alt="Foto del vehículo"
+                                 class="ui-img-ampliable"
+                                 data-lightbox-grupo="vehiculo-guardadas"
+                                 data-lightbox-src="${fn:escapeXml(img.url)}"
+                                 title="Clic para ampliar">
                             <div class="galeria-acciones">
                                 <c:if test="${fn:length(vehiculo.imagenes) > 1}">
                                     <button type="button" class="btn btn-sm btn-secundario"
@@ -528,9 +533,13 @@
                 const card = document.createElement('div');
                 card.className = 'galeria-item';
                 const img = document.createElement('img');
-                img.src = URL.createObjectURL(file);
+                const blobUrl = URL.createObjectURL(file);
+                img.src = blobUrl;
                 img.alt = file.name;
-                img.onload = () => URL.revokeObjectURL(img.src);
+                img.className = 'ui-img-ampliable';
+                img.setAttribute('data-lightbox-grupo', 'vehiculo-nuevas');
+                img.setAttribute('data-lightbox-src', blobUrl);
+                img.title = 'Clic para ampliar';
                 const lbl = document.createElement('div');
                 lbl.className = 'preview-nombre';
                 lbl.textContent = file.name;

@@ -8,6 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Separar Vehículo | Becerra Autos</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -51,30 +52,34 @@
     <section class="opciones-grid" aria-label="Opciones para separar vehículo">
         <article class="opcion-card">
             <div>
-                <h2>Ya tengo cuenta</h2>
-                <p>Inicia sesión para emitir la proforma y completar la separación de esta unidad.</p>
+                <h2>Continuar sin cuenta</h2>
+                <p>Separa esta unidad directamente como persona natural o empresa sin crear contraseña.</p>
             </div>
             <div>
                 <a class="btn" style="width: 100%;"
-                   href="${ctx}/login?siguiente=${siguienteCodificado}">
-                    Iniciar sesión
+                   href="${ctx}/checkout/venta${not empty vehiculo ? '?vehiculo='.concat(vehiculo.token()) : ''}">
+                    Continuar como invitado
                 </a>
             </div>
         </article>
 
         <article class="opcion-card">
             <div>
-                <h2>Crear cuenta</h2>
-                <p>Regístrate como persona natural o empresa para realizar la separación.</p>
+                <h2>Iniciar sesión o crear cuenta</h2>
+                <p>Usa tus datos guardados y conserva tus proformas en tu historial personal.</p>
             </div>
             <div style="display: grid; gap: 8px;">
                 <a class="btn btn-secundario" style="width: 100%;"
+                   href="${ctx}/login?siguiente=${siguienteCodificado}">
+                    Iniciar sesión
+                </a>
+                <a class="btn btn-secundario" style="width: 100%;"
                    href="${ctx}/registro?tipo=natural&amp;siguiente=${siguienteCodificado}">
-                    Persona natural
+                    Crear cuenta (Persona natural)
                 </a>
                 <a class="btn btn-secundario" style="width: 100%;"
                    href="${ctx}/registro?tipo=empresa&amp;siguiente=${siguienteCodificado}">
-                    Empresa
+                    Crear cuenta (Empresa)
                 </a>
             </div>
         </article>

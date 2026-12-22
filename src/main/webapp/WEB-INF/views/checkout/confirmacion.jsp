@@ -8,6 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Operación Confirmada | Becerra Autos</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -71,7 +72,7 @@
 
                 <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px;">
                     <a class="btn" href="${urlPdf}" target="_blank" rel="noopener">
-                        Descargar Comprobante PDF
+                        <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-download"/></svg>Descargar Comprobante PDF
                     </a>
                     <c:choose>
                         <c:when test="${not empty usuarioActual}">
@@ -139,9 +140,17 @@
 
                 <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px;">
                     <a class="btn" href="${urlPdf}" target="_blank" rel="noopener">
-                        Descargar Proforma PDF
+                        <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-download"/></svg>Descargar Proforma PDF
                     </a>
-                    <a class="btn btn-secundario" href="${ctx}/mis-reservas">Mis reservas</a>
+                    <c:choose>
+                        <c:when test="${not empty usuarioActual and usuarioActual.rol == 'CLIENTE'}">
+                            <a class="btn btn-secundario" href="${ctx}/mis-reservas">Mis reservas</a>
+                        </c:when>
+                        <c:otherwise>
+                            <a class="btn btn-secundario" href="${ctx}/mi-reserva">Consultar reserva</a>
+                            <a class="btn btn-secundario" href="${ctx}/registro">Crear cuenta</a>
+                        </c:otherwise>
+                    </c:choose>
                     <a class="btn btn-secundario" href="${ctx}/catalogo/venta">Catálogo de venta</a>
                 </div>
             </section>

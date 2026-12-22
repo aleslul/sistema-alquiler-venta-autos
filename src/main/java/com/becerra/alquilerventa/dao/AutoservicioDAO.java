@@ -157,6 +157,28 @@ public interface AutoservicioDAO {
             LocalDate fechaVencimientoLicencia
     ) {}
 
+    record DatosInvitadoVenta(
+            boolean esJuridico,
+            Integer tipoDocumentoId,
+            String numeroDocumento,
+            String nombres,
+            String apellidos,
+            LocalDate fechaNacimiento,
+            String razonSocial,
+            String representanteLegal,
+            String giroNegocio,
+            String correo,
+            String telefono,
+            String direccion
+    ) {
+        public String nombreMostrar() {
+            if (esJuridico) {
+                return razonSocial == null ? "" : razonSocial.trim();
+            }
+            return ((nombres == null ? "" : nombres.trim()) + " " + (apellidos == null ? "" : apellidos.trim())).trim();
+        }
+    }
+
     int resolverTrabajadorCanalWeb();
 
     VehiculoVentaCheckout obtenerVehiculoVentaDisponible(int vehiculoId);
@@ -175,6 +197,13 @@ public interface AutoservicioDAO {
      * pertenece a una cuenta registrada con contraseña o a un trabajador.
      */
     int registrarOObtenerClienteInvitado(DatosInvitado datos);
+
+    /**
+     * Crea un cliente invitado (Natural o Jurídico, Password_Hash = NULL) para separación/venta
+     * sin requerir licencia de conducir, o reutiliza un invitado previo coincidente en documento y correo.
+     * Nunca sobrescribe cuentas con contraseña ni trabajadores.
+     */
+    int registrarOObtenerClienteInvitadoVenta(DatosInvitadoVenta datos);
 
     /**
      * Si existe una Persona invitada (Password_Hash IS NULL) que coincide con el documento

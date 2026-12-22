@@ -92,7 +92,7 @@ public class MiReservaPublicaServlet extends HttpServlet {
                 return;
             }
             ComprobanteAlquilerDatos datos = autoservicioDAO.obtenerComprobanteAlquiler(reservaId);
-            if (datos == null) {
+            if (datos == null || "Cancelada".equalsIgnoreCase(datos.estado())) {
                 res.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }

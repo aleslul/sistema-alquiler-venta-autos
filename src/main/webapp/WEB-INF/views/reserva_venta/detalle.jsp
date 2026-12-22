@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Detalle de Venta <c:out value="${reserva.codigoFormateado}" /> | Becerra Autos</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -38,7 +39,11 @@
         <div class="acciones">
             <a class="btn btn-secundario" href="${ctx}/reservas-venta">Volver al listado</a>
             <c:if test="${reserva.nombreEstado != 'Cancelada'}">
-                <a class="btn btn-proforma" href="${ctx}/reservas-venta/${reserva.token}/proforma.pdf" target="_blank" rel="noopener">Proforma PDF</a>
+                <a class="btn btn-proforma"
+                   href="${ctx}/mi-reserva/comprobante.pdf?tipo=venta&amp;token=${reserva.tokenComprobante}"
+                   target="_blank" rel="noopener">
+                    <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-download"/></svg>Proforma
+                </a>
             </c:if>
         </div>
     </div>

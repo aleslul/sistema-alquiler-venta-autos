@@ -57,4 +57,38 @@ public class CheckoutValidacionServicioTest {
         assertEquals("Q12345678", item.get("licencia").asText());
         assertEquals("2028-06-30", item.get("vencimiento").asText());
     }
+
+    @Test
+    public void validarInvitadoVentaSoportaNaturalYJuridicoSinLicencia() {
+        List<String> okNat = new ArrayList<>();
+        var nat = CheckoutValidacionServicio.validarYConstruirInvitadoVenta(
+                false, 1, "74581234", "Lucía", "Gómez", LocalDate.of(1998, 4, 15),
+                null, null, null,
+                "lucia@correo.com", "lucia@correo.com", "987654321", "Av. Grau 120",
+                okNat
+        );
+        assertTrue(okNat.isEmpty());
+        assertFalse(nat.esJuridico());
+        assertEquals("Lucía Gómez", nat.nombreMostrar());
+
+        List<String> okJur = new ArrayList<>();
+        var jur = CheckoutValidacionServicio.validarYConstruirInvitadoVenta(
+                true, null, "20601234567", null, null, null,
+                "Andes Logística S.A.C.", "Carlos Pérez", "Transporte",
+                "compras@andes.pe", "compras@andes.pe", "999111222", "Jr. Lima 450",
+                okJur
+        );
+        assertTrue(okJur.isEmpty());
+        assertTrue(jur.esJuridico());
+        assertEquals("Andes Logística S.A.C.", jur.nombreMostrar());
+
+        List<String> errJur = new ArrayList<>();
+        CheckoutValidacionServicio.validarYConstruirInvitadoVenta(
+                true, null, "12345", null, null, null,
+                "", "123", null,
+                "invalido", "otro@correo.com", "abc", null,
+                errJur
+        );
+        assertTrue(errJur.size() >= 4);
+    }
 }

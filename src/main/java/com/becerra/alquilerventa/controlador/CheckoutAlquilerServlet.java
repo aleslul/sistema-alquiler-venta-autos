@@ -82,11 +82,10 @@ public class CheckoutAlquilerServlet extends HttpServlet {
 
         UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
         boolean esClienteLogueado = usuario != null && "CLIENTE".equalsIgnoreCase(usuario.getRol());
-        boolean modoInvitado = "invitado".equalsIgnoreCase(texto(req, "modo"));
 
         VehiculoAlquilerCheckout vehiculoSel = resolverVehiculoAlquiler(texto(req, "vehiculo"));
 
-        if (!esClienteLogueado && !modoInvitado) {
+        if (!esClienteLogueado) {
             StringBuilder queryBase = new StringBuilder();
             if (vehiculoSel != null) {
                 agregarParamQuery(queryBase, "vehiculo", vehiculoSel.token());
@@ -99,22 +98,10 @@ public class CheckoutAlquilerServlet extends HttpServlet {
             for (Map.Entry<Integer, Integer> acc : extraerAccesorios(req).entrySet()) {
                 agregarParamQuery(queryBase, "acc_" + acc.getKey(), String.valueOf(acc.getValue()));
             }
-
             String sufijoBase = queryBase.length() > 0 ? "?" + queryBase : "";
             String urlActual = "/checkout/alquiler" + sufijoBase;
-
-            StringBuilder queryInvitado = new StringBuilder("modo=invitado");
-            if (queryBase.length() > 0) {
-                queryInvitado.append('&').append(queryBase);
-            }
-
-            req.setAttribute("vehiculo", vehiculoSel);
-            req.setAttribute("vehiculoParam", vehiculoSel != null ? vehiculoSel.token() : "");
-            req.setAttribute("urlInvitado", req.getContextPath() + "/checkout/alquiler?" + queryInvitado);
             req.setAttribute("siguienteCodificado", UrlSeguraUtil.codificarParametro(urlActual));
             req.setAttribute("esTrabajador", usuario != null && !esClienteLogueado);
-            req.getRequestDispatcher(VISTA_OPCIONES).forward(req, res);
-            return;
         }
 
         mostrarFormulario(req, res, vehiculoSel, esClienteLogueado ? usuario : null, null);
@@ -273,6 +260,10 @@ public class CheckoutAlquilerServlet extends HttpServlet {
         req.setAttribute("vehiculo", vehiculoSel);
         req.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI_PUBLICA);
         req.setAttribute("esInvitado", clienteLogueado == null);
+        if (clienteLogueado == null && req.getAttribute("siguienteCodificado") == null) {
+            String suf = vehiculoSel != null ? "?vehiculo=" + UrlSeguraUtil.codificarParametro(vehiculoSel.token()) : "";
+            req.setAttribute("siguienteCodificado", UrlSeguraUtil.codificarParametro("/checkout/alquiler" + suf));
+        }
 
         try {
             if (vehiculoSel == null) {

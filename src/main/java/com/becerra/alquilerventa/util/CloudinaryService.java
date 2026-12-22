@@ -76,8 +76,11 @@ public class CloudinaryService {
         }
         String prefijo = url.substring(0, idx + CLOUDINARY_UPLOAD_SEGMENT.length());
         String resto = url.substring(idx + CLOUDINARY_UPLOAD_SEGMENT.length());
+        int barra = resto.indexOf('/');
+        String primerSegmento = (barra >= 0 ? resto.substring(0, barra) : resto).toLowerCase();
         if (resto.startsWith(TRANSFORMACION_TARJETA)
-                || resto.startsWith("f_auto,")
+                || primerSegmento.contains("f_auto")
+                || primerSegmento.contains("f_webp")
                 || resto.startsWith("q_auto,")
                 || resto.startsWith("w_")) {
             return url;

@@ -1,6 +1,7 @@
 package com.becerra.alquilerventa.servicio;
 
 import com.becerra.alquilerventa.dao.AutoservicioDAO.DatosInvitado;
+import com.becerra.alquilerventa.dao.AutoservicioDAO.DatosInvitadoVenta;
 import com.becerra.alquilerventa.util.IdCodec;
 import com.becerra.alquilerventa.util.IdInvalidoException;
 import com.becerra.alquilerventa.util.IntegracionModulos;
@@ -134,6 +135,93 @@ public final class CheckoutValidacionServicio {
                 dir.isEmpty() ? null : dir,
                 lic, vencimientoLicencia
         );
+    }
+
+    public static DatosInvitadoVenta validarYConstruirInvitadoVenta(
+            boolean esJuridico,
+            Integer tipoDocId,
+            String numDoc,
+            String nombres,
+            String apellidos,
+            LocalDate nacimiento,
+            String razonSocial,
+            String representanteLegal,
+            String giroNegocio,
+            String correo,
+            String confirmarCorreo,
+            String telefono,
+            String direccion,
+            List<String> errores) {
+
+        String doc = safe(numDoc);
+        String mail = safe(correo);
+        String mailConf = safe(confirmarCorreo);
+        String tel = safe(telefono);
+        String dir = safe(direccion);
+
+        if (esJuridico) {
+            String razon = safe(razonSocial);
+            String rep = safe(representanteLegal);
+            String giro = safe(giroNegocio);
+
+            if (!doc.matches("\\d{11}")) {
+                errores.add("El RUC debe tener exactamente 11 dígitos numéricos.");
+            }
+            if (razon.isEmpty()) {
+                errores.add("La razón social es obligatoria.");
+            }
+            if (rep.isEmpty() || !ReglasNegocioServicio.PATRON_SOLO_LETRAS.matcher(rep).matches()) {
+                errores.add("Ingrese el nombre del representante legal (solo letras).");
+            }
+            validarContactoVenta(mail, mailConf, tel, errores);
+
+            return new DatosInvitadoVenta(
+                    true, tipoDocId, doc,
+                    null, null, null,
+                    razon, rep, giro.isEmpty() ? null : giro,
+                    mail, tel.isEmpty() ? null : tel, dir.isEmpty() ? null : dir
+            );
+        }
+
+        String nom = safe(nombres);
+        String ape = safe(apellidos);
+
+        if (tipoDocId == null || tipoDocId <= 0) {
+            errores.add("Seleccione su tipo de documento.");
+        }
+        if (doc.length() < 8 || doc.length() > 15) {
+            errores.add("El número de documento debe tener entre 8 y 15 caracteres.");
+        }
+        if (nom.isEmpty() || !ReglasNegocioServicio.PATRON_SOLO_LETRAS.matcher(nom).matches()) {
+            errores.add("Ingrese sus nombres (solo letras).");
+        }
+        if (ape.isEmpty() || !ReglasNegocioServicio.PATRON_SOLO_LETRAS.matcher(ape).matches()) {
+            errores.add("Ingrese sus apellidos (solo letras).");
+        }
+        if (nacimiento == null) {
+            errores.add("Ingrese su fecha de nacimiento.");
+        } else if (nacimiento.isAfter(LocalDate.now().minusYears(18))) {
+            errores.add("Debe ser mayor de 18 años para registrar una separación de compra.");
+        }
+        validarContactoVenta(mail, mailConf, tel, errores);
+
+        return new DatosInvitadoVenta(
+                false, tipoDocId, doc,
+                nom, ape, nacimiento,
+                null, null, null,
+                mail, tel.isEmpty() ? null : tel, dir.isEmpty() ? null : dir
+        );
+    }
+
+    private static void validarContactoVenta(String mail, String mailConf, String tel, List<String> errores) {
+        if (mail.isEmpty() || !ReglasNegocioServicio.PATRON_CORREO.matcher(mail).matches()) {
+            errores.add("Ingrese un correo electrónico válido.");
+        } else if (!mail.equalsIgnoreCase(mailConf)) {
+            errores.add("Los correos electrónicos ingresados no coinciden.");
+        }
+        if (!tel.isEmpty() && !ReglasNegocioServicio.PATRON_TELEFONO.matcher(tel).matches()) {
+            errores.add("El teléfono debe tener entre 9 y 15 dígitos.");
+        }
     }
 
     public static void validarConductor(String nombres, String apellidos, String licencia,

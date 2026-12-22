@@ -2,18 +2,19 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
-<c:set var="claveSel" value="${inspeccion.reservaId > 0 ? inspeccion.reservaId : ''}${inspeccion.reservaId > 0 ? ':' : ''}${inspeccion.vehiculoId > 0 ? inspeccion.vehiculoId : ''}" />
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Nueva Inspección</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/assets/css/estilos.css">
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/buscador-select.css">
     <style>
         .resumen-regla {
             margin: 12px 0 16px;
@@ -88,37 +89,24 @@
         </div>
     </c:if>
 
-    <c:if test="${empty reservasVehiculos}">
-        <div class="alerta alerta-error">
-            No existen reservas activas con vehículos asociados para inspeccionar en este momento.
-        </div>
-    </c:if>
-
     <form class="formulario" method="post" action="${ctx}/inspecciones">
         <input type="hidden" name="csrfToken" value="${csrfToken}">
         <input type="hidden" name="accion" value="guardar">
 
-        <div class="campo">
-            <label for="reservaVehiculo">Reserva y Vehículo</label>
-            <select id="reservaVehiculo" name="reservaVehiculo" required>
-                <option value="">-- Seleccione una reserva y vehículo --</option>
-                <c:forEach var="rv" items="${reservasVehiculos}">
-                    <option value="${rv.clave}"
-                            data-tipo-reserva="${fn:escapeXml(fn:toLowerCase(rv.tipoReserva))}"
-                            data-km="${rv.kilometrajeActual}"
-                            data-estado-veh="${fn:escapeXml(rv.estadoVehiculo)}"
-                            data-tiene-entrega="${rv.tieneEntrega}"
-                            data-km-entrega="${rv.kmEntrega != null ? rv.kmEntrega : ''}"
-                            data-comb-entrega="${fn:escapeXml(rv.combustibleEntrega)}"
-                            data-fecha-entrega="${fn:escapeXml(rv.fechaEntregaFormateada)}"
-                            data-fecha-prevista="${fn:escapeXml(rv.fechaDevPrevistaFormateada)}"
-                            data-en-retraso="${rv.enRetraso}"
-                            ${rv.clave == claveSel ? 'selected' : ''}>
-                        Reserva #${rv.reservaId} (${rv.tipoReserva} · ${rv.tieneEntrega ? 'Pendiente Devolución' : (rv.tipoReserva == 'Venta' ? 'Pendiente Pre-Entrega' : 'Pendiente Entrega')}) — ${rv.nombreCliente} — ${rv.vehiculoDesc} [${not empty rv.placa ? rv.placa : rv.identificador}]
-                    </option>
-                </c:forEach>
-            </select>
-        </div>
+        <c:set var="_ayudaBuscador" value="${esAdmin ? 'Busca por código (RA-/RV-), placa, VIN o nombre del cliente (máx. 15 coincidencias).' : 'Solo muestra reservas pendientes asignadas a tu sucursal ('.concat(not empty trabajadorFijo ? trabajadorFijo.nombreSucursal() : 'tu sede').concat(').')}" />
+
+        <jsp:include page="/WEB-INF/views/componentes/buscador-select.jsp">
+            <jsp:param name="id" value="buscadorInspeccion" />
+            <jsp:param name="name" value="reservaVehiculo" />
+            <jsp:param name="label" value="Reserva y Vehículo pendiente de inspección" />
+            <jsp:param name="endpoint" value="${ctx}/api/inspecciones-pendientes" />
+            <jsp:param name="placeholder" value="Buscar por código RA-/RV-, placa, VIN o cliente..." />
+            <jsp:param name="required" value="true" />
+            <jsp:param name="valorToken" value="${not empty pendienteInicial ? pendienteInicial.id() : ''}" />
+            <jsp:param name="valorTexto" value="${not empty pendienteInicial ? pendienteInicial.texto() : ''}" />
+            <jsp:param name="valorDetalle" value="${not empty pendienteInicial ? pendienteInicial.detalle() : ''}" />
+            <jsp:param name="ayuda" value="${_ayudaBuscador}" />
+        </jsp:include>
 
         <div class="panel-comparativa" id="panelComparativa"></div>
         <div class="alerta-retraso" id="alertaRetraso"></div>
@@ -140,14 +128,22 @@
 
             <div class="campo">
                 <label for="trabajadorId">Trabajador Inspector</label>
-                <select id="trabajadorId" name="trabajadorId" required>
-                    <option value="">-- Seleccione --</option>
-                    <c:forEach var="tr" items="${trabajadores}">
-                        <option value="${tr.trabajadorId}" ${tr.trabajadorId == inspeccion.trabajadorId ? 'selected' : ''}>
-                            <c:out value="${tr.nombreCompleto}" /> (<c:out value="${tr.codigoEmpleado}" /> · <c:out value="${tr.rol}" />)
-                        </option>
-                    </c:forEach>
-                </select>
+                <c:choose>
+                    <c:when test="${esAdmin}">
+                        <select id="trabajadorId" name="trabajadorId" required>
+                            <option value="">-- Seleccione --</option>
+                            <c:forEach var="tr" items="${trabajadores}">
+                                <option value="${tr.trabajadorId}" ${tr.trabajadorId == inspeccion.trabajadorId ? 'selected' : ''}>
+                                    <c:out value="${tr.nombreCompleto}" /> (<c:out value="${tr.codigoEmpleado}" /> · <c:out value="${tr.rol}" /> · <c:out value="${tr.sucursal}" />)
+                                </option>
+                            </c:forEach>
+                        </select>
+                    </c:when>
+                    <c:otherwise>
+                        <input type="text" id="trabajadorId" readonly disabled
+                               value="${not empty trabajadorFijo ? fn:escapeXml(trabajadorFijo.nombreCompleto().concat(' (').concat(trabajadorFijo.nombreSucursal()).concat(')')) : fn:escapeXml(usuarioActual.nombre)}">
+                    </c:otherwise>
+                </c:choose>
             </div>
         </div>
 
@@ -205,9 +201,10 @@
     </form>
 </div>
 
+<script src="${ctx}/assets/js/buscador-select.js"></script>
 <script>
 (function () {
-    const selRV = document.getElementById('reservaVehiculo');
+    const buscador = document.getElementById('buscadorInspeccion');
     const selTipo = document.getElementById('tipoInspeccionId');
     const selRes = document.getElementById('resultadoInspeccionId');
     const inputKm = document.getElementById('kilometraje');
@@ -217,19 +214,39 @@
     const alertaRet = document.getElementById('alertaRetraso');
     const opcionesTipo = Array.from(selTipo.querySelectorAll('option[data-nombre]'));
 
+    let itemActual = null;
+    <c:if test="${not empty pendienteInicial}">
+    itemActual = {
+        id: '${fn:escapeXml(pendienteInicial.id())}',
+        tipoReserva: '${fn:escapeXml(pendienteInicial.tipoReserva())}',
+        kmActual: ${pendienteInicial.kmActual()},
+        tieneEntrega: ${pendienteInicial.tieneEntrega()},
+        kmEntrega: ${pendienteInicial.kmEntrega() != null ? pendienteInicial.kmEntrega() : 'null'},
+        combustibleEntrega: '${fn:escapeXml(pendienteInicial.combustibleEntrega())}',
+        fechaEntrega: '${fn:escapeXml(pendienteInicial.fechaEntrega())}',
+        fechaDevPrevista: '${fn:escapeXml(pendienteInicial.fechaDevPrevista())}',
+        enRetraso: ${pendienteInicial.enRetraso()}
+    };
+    </c:if>
+
+    function esc(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function actualizarComparativa() {
-        const opt = selRV.options[selRV.selectedIndex];
-        if (!opt || !opt.value || opt.dataset.tieneEntrega !== 'true') {
+        if (!itemActual || !itemActual.tieneEntrega) {
             panelComp.style.display = 'none';
             alertaRet.style.display = 'none';
             return;
         }
-        const kmEnt = parseInt(opt.dataset.kmEntrega || opt.dataset.km || '0', 10);
+        const kmEnt = Number(itemActual.kmEntrega != null ? itemActual.kmEntrega : itemActual.kmActual) || 0;
         const kmAct = parseInt(inputKm.value || kmEnt, 10);
-        const diff = Math.max(0, kmAct - kmEnt);
-        const combEnt = opt.dataset.combEntrega || '—';
-        const fechaEnt = opt.dataset.fechaEntrega || '—';
-        const fechaPrev = opt.dataset.fechaPrevista || '—';
+        const diff = Math.max(0, (isNaN(kmAct) ? kmEnt : kmAct) - kmEnt);
+        const combEnt = esc(itemActual.combustibleEntrega || '—');
+        const fechaEnt = esc(itemActual.fechaEntrega || '—');
+        const fechaPrev = esc(itemActual.fechaDevPrevista || '—');
 
         panelComp.innerHTML =
             '<strong>Comparativa Entrega vs. Devolución:</strong><br>' +
@@ -239,7 +256,7 @@
             '· Recorrido en este alquiler: <strong>+' + diff.toLocaleString('es-PE') + ' km</strong>';
         panelComp.style.display = 'block';
 
-        if (opt.dataset.enRetraso === 'true') {
+        if (itemActual.enRetraso) {
             alertaRet.innerHTML = 'Devolución fuera de plazo: la fecha prevista (' + fechaPrev + ') ya venció. Registra la incidencia correspondiente tras guardar.';
             alertaRet.style.display = 'block';
         } else {
@@ -247,9 +264,8 @@
         }
     }
 
-    function sincronizarPorReserva(preservarKm) {
-        const opt = selRV.options[selRV.selectedIndex];
-        if (!opt || !opt.value) {
+    function sincronizarPorItem(preservarKm) {
+        if (!itemActual) {
             notaKm.textContent = '';
             inputKm.min = 0;
             opcionesTipo.forEach(o => { o.hidden = false; o.disabled = false; });
@@ -258,9 +274,9 @@
             return;
         }
 
-        const kmActual = parseInt(opt.dataset.km || '0', 10);
-        const tipoRes = opt.dataset.tipoReserva || '';
-        const tieneEntrega = opt.dataset.tieneEntrega === 'true';
+        const kmActual = Number(itemActual.kmActual) || 0;
+        const tipoRes = String(itemActual.tipoReserva || '').toLowerCase();
+        const tieneEntrega = Boolean(itemActual.tieneEntrega);
 
         inputKm.min = kmActual;
         notaKm.textContent = '(Mínimo actual: ' + kmActual.toLocaleString('es-PE') + ' km)';
@@ -268,7 +284,6 @@
             inputKm.value = kmActual;
         }
 
-        // Filtrar y autoseleccionar el único tipo de inspección válido para el paso actual del ciclo
         let opcionUnica = null;
         let seleccionValida = false;
         opcionesTipo.forEach(o => {
@@ -328,11 +343,21 @@
         boxEfecto.innerHTML = '<strong>Efecto automático:</strong> ' + destino;
     }
 
-    selRV.addEventListener('change', () => sincronizarPorReserva(false));
+    if (buscador) {
+        buscador.addEventListener('buscador:seleccion', (ev) => {
+            itemActual = ev.detail ? ev.detail.item : null;
+            sincronizarPorItem(false);
+        });
+        buscador.addEventListener('buscador:limpiar', () => {
+            itemActual = null;
+            sincronizarPorItem(false);
+        });
+    }
+
     selTipo.addEventListener('change', actualizarEfecto);
     selRes.addEventListener('change', actualizarEfecto);
     inputKm.addEventListener('input', actualizarComparativa);
-    sincronizarPorReserva(true);
+    sincronizarPorItem(true);
 })();
 </script>
 

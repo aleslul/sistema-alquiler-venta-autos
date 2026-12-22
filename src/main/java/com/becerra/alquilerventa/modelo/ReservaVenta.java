@@ -54,6 +54,8 @@ public class ReservaVenta extends Reserva {
     @Transient
     private String token;
     @Transient
+    private String tokenComprobante;
+    @Transient
     private String codigoFormateado;
 
     public ReservaVenta() {
@@ -110,6 +112,8 @@ public class ReservaVenta extends Reserva {
     public void setNombreEstado(String nombreEstado) { this.nombreEstado = nombreEstado; }
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
+    public String getTokenComprobante() { return tokenComprobante; }
+    public void setTokenComprobante(String tokenComprobante) { this.tokenComprobante = tokenComprobante; }
     public String getCodigoFormateado() { return codigoFormateado; }
     public void setCodigoFormateado(String codigoFormateado) { this.codigoFormateado = codigoFormateado; }
 }

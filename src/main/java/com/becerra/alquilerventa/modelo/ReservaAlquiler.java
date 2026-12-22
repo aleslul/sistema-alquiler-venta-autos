@@ -45,6 +45,8 @@ public class ReservaAlquiler extends Reserva {
     @Transient
     private String token;
     @Transient
+    private String tokenComprobante;
+    @Transient
     private String codigoFormateado;
 
     public ReservaAlquiler() { 
@@ -78,6 +80,8 @@ public class ReservaAlquiler extends Reserva {
     public void setDepositoGarantia(BigDecimal v) { this.depositoGarantia = v; }
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
+    public String getTokenComprobante() { return tokenComprobante; }
+    public void setTokenComprobante(String tokenComprobante) { this.tokenComprobante = tokenComprobante; }
     public String getCodigoFormateado() { return codigoFormateado; }
     public void setCodigoFormateado(String codigoFormateado) { this.codigoFormateado = codigoFormateado; }
     

@@ -9,6 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reservas de Alquiler | Becerra Autos</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -102,6 +103,13 @@
                         <td>
                             <div class="acciones">
                                 <a class="btn btn-sm btn-secundario" href="${ctx}/reservas-alquiler/${r.token}">Detalle</a>
+                                <c:if test="${r.nombreEstado != 'Cancelada'}">
+                                    <a class="btn btn-sm btn-proforma"
+                                       href="${ctx}/mi-reserva/comprobante.pdf?tipo=alquiler&amp;token=${r.tokenComprobante}"
+                                       target="_blank" rel="noopener">
+                                        <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-download"/></svg>Comprobante
+                                    </a>
+                                </c:if>
                                 <c:if test="${r.nombreEstado == 'Confirmada' or r.nombreEstado == 'En curso'}">
                                     <a class="btn btn-sm btn-exito" href="${ctx}/reservas-alquiler/${r.token}/liquidar">Liquidar</a>
                                 </c:if>

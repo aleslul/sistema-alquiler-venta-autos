@@ -25,6 +25,8 @@ import jakarta.servlet.http.Part;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -171,7 +173,7 @@ public class IncidenciaServlet extends HttpServlet {
             }
         }
 
-        // 2. Validar evidencias antes de persistir (obligatoria al menos 1 foto en Moderado o Grave)
+        // 2. Validar evidencias antes de persistir (obligatoria al menos 1 foto en Moderada o Grave)
         List<Part> partesValidas = recolectarPartesValidas(req, errores);
         boolean requiereEvidencia = requiereEvidenciaFotografica(inc.getGravedadId());
         int evidenciasExistentes = 0;
@@ -239,9 +241,10 @@ public class IncidenciaServlet extends HttpServlet {
             }
             limpiarSubidasCloudinary(noPersistidas);
 
-            String montoFmt = new DecimalFormat("0.00").format(inc.getCostoPenalidad());
+            BigDecimal montoFinal = inc.getCostoPenalidad() != null ? inc.getCostoPenalidad() : BigDecimal.ZERO;
+            String montoFmt = new DecimalFormat("0.00").format(montoFinal);
             String msg = (esEdicion ? "Incidencia actualizada" : "Incidencia registrada")
-                    + " correctamente. Penalidad calculada: S/ " + montoFmt + ".";
+                    + " correctamente. Penalidad registrada: S/ " + montoFmt + ".";
 
             // Un único mensaje flash coherente (nunca éxito + error contradictorios)
             if (avisosSubida.isEmpty()) {
@@ -459,6 +462,24 @@ public class IncidenciaServlet extends HttpServlet {
             }
         } else if (inc.getIncidenciaId() > 0) {
             errores.add("Seleccione el estado de pago.");
+        }
+
+        String costoTxt = texto(req, "costoPenalidad").replace(",", ".");
+        if (!costoTxt.isEmpty()) {
+            try {
+                BigDecimal costo = new BigDecimal(costoTxt);
+                if (costo.compareTo(BigDecimal.ZERO) < 0) {
+                    errores.add("El monto de la penalidad debe ser mayor o igual a 0.00.");
+                } else if (costo.compareTo(new BigDecimal("99999999.99")) > 0) {
+                    errores.add("El monto de la penalidad supera el máximo permitido.");
+                } else {
+                    inc.setCostoPenalidad(costo.setScale(2, RoundingMode.HALF_UP));
+                }
+            } catch (NumberFormatException e) {
+                errores.add("Ingrese un monto de penalidad válido (decimal mayor o igual a 0).");
+            }
+        } else {
+            inc.setCostoPenalidad(null);
         }
 
         inc.setDescripcion(texto(req, "descripcion"));

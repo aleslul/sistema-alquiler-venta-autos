@@ -4,6 +4,8 @@ import com.becerra.alquilerventa.modelo.Inspeccion;
 import com.becerra.alquilerventa.modelo.NivelCombustible;
 import com.becerra.alquilerventa.modelo.ResultadoInspeccion;
 import com.becerra.alquilerventa.modelo.TipoInspeccion;
+import com.becerra.alquilerventa.util.Pagina;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -11,6 +13,10 @@ import java.util.List;
 public interface InspeccionDAO {
 
     List<Inspeccion> listar();
+    List<Inspeccion> listar(Integer sucursalId);
+    Pagina<Inspeccion> listarPaginado(String q, Integer tipoInspeccionId, Integer resultadoId,
+                                      LocalDate desde, LocalDate hasta, Integer sucursalId,
+                                      int pagina, int tamano);
     Inspeccion obtenerPorId(int id);
     void insertar(Inspeccion inspeccion);
 
@@ -19,6 +25,44 @@ public interface InspeccionDAO {
     List<ResultadoInspeccion> listarResultadosInspeccion();
     List<TrabajadorOpcion> listarTrabajadoresActivos();
     List<ReservaVehiculoOpcion> listarReservasVehiculosElegibles();
+    List<ReservaVehiculoOpcion> listarReservasVehiculosElegibles(Integer sucursalId);
+
+    TrabajadorContexto obtenerContextoTrabajador(int trabajadorId);
+    List<InspeccionPendienteOpcion> buscarPendientes(String q, Integer sucursalId, int limite);
+    InspeccionPendienteOpcion obtenerPendientePorClave(int reservaId, int vehiculoId, Integer sucursalId);
+
+    record TrabajadorContexto(
+            int trabajadorId,
+            String codigoEmpleado,
+            String nombreCompleto,
+            String rol,
+            int sucursalId,
+            String nombreSucursal
+    ) {}
+
+    record InspeccionPendienteOpcion(
+            String id,
+            String texto,
+            String detalle,
+            int reservaId,
+            int vehiculoId,
+            String codigoReserva,
+            String tipoReserva,
+            String estadoReserva,
+            String nombreCliente,
+            String placa,
+            String identificador,
+            String vehiculoDesc,
+            int kmActual,
+            String estadoVehiculo,
+            boolean tieneEntrega,
+            Integer kmEntrega,
+            String combustibleEntrega,
+            String fechaEntrega,
+            String fechaDevPrevista,
+            boolean enRetraso,
+            String sucursalNombre
+    ) {}
 
     class TrabajadorOpcion {
         private final int trabajadorId;

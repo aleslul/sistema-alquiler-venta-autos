@@ -37,7 +37,7 @@ public class Incidencia implements Serializable {
     private String evidenciaUrl;
 
     @Column(name = "Costo_Penalidad", precision = 10, scale = 2, nullable = false)
-    private BigDecimal costoPenalidad = BigDecimal.ZERO;
+    private BigDecimal costoPenalidad;
 
     // ===== Campos @Transient (provienen de JOINs en los SP) =====
     @Transient private int reservaId;

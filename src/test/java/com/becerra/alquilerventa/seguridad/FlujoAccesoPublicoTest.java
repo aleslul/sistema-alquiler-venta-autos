@@ -30,16 +30,14 @@ public class FlujoAccesoPublicoTest {
         assertTrue(SeguridadFiltro.esPublica("/soporte", "POST"));
         assertTrue(SeguridadFiltro.esPublica("/checkout/alquiler", "GET"));
         assertTrue(SeguridadFiltro.esPublica("/checkout/alquiler", "POST"));
+        assertTrue(SeguridadFiltro.esPublica("/checkout/alquiler/confirmacion", "GET"));
         assertTrue(SeguridadFiltro.esPublica("/checkout/venta", "GET"));
+        assertTrue(SeguridadFiltro.esPublica("/checkout/venta", "POST"));
+        assertTrue(SeguridadFiltro.esPublica("/checkout/venta/confirmacion", "GET"));
         assertTrue(SeguridadFiltro.esPublica("/mi-reserva", "GET"));
+        assertTrue(SeguridadFiltro.esPublica("/mi-reserva/comprobante.pdf", "GET"));
         assertTrue(SeguridadFiltro.esPublica("/login", "GET"));
         assertTrue(SeguridadFiltro.esPublica("/registro", "GET"));
-
-        // Confirmación y envío de compra siguen exigiendo autenticación
-        assertFalse("POST /checkout/venta debe requerir sesión de cliente",
-                SeguridadFiltro.esPublica("/checkout/venta", "POST"));
-        assertFalse("Confirmación de venta debe requerir sesión",
-                SeguridadFiltro.esPublica("/checkout/venta/confirmacion", "GET"));
 
         // Paneles y módulos internos permanecen protegidos
         assertFalse(SeguridadFiltro.esPublica("/panel", "GET"));

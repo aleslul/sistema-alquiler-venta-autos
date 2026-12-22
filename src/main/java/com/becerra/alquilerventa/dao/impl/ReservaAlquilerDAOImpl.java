@@ -45,6 +45,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
                 ra.setDepositoGarantia(decimal(r[11]));
                 ra.setCodigoFormateado(CodigoFormato.reservaAlquiler(ra.getReservaId(), ra.getFechaCreacion()));
                 ra.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, ra.getReservaId()));
+                ra.setTokenComprobante(IdCodec.encode(IdCodec.ENTIDAD_COMPROBANTE_ALQUILER, ra.getReservaId()));
                 lista.add(ra);
             }
             return lista;
@@ -153,6 +154,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
                 ra.setDepositoGarantia(decimal(r[11]));
                 ra.setCodigoFormateado(CodigoFormato.reservaAlquiler(ra.getReservaId(), ra.getFechaCreacion()));
                 ra.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, ra.getReservaId()));
+                ra.setTokenComprobante(IdCodec.encode(IdCodec.ENTIDAD_COMPROBANTE_ALQUILER, ra.getReservaId()));
                 lista.add(ra);
             }
             return Pagina.of(lista, pag, tam, total);
@@ -220,6 +222,7 @@ public class ReservaAlquilerDAOImpl implements ReservaAlquilerDAO {
             ra.setDepositoGarantia(decimal(r[11]));
             ra.setCodigoFormateado(CodigoFormato.reservaAlquiler(ra.getReservaId(), ra.getFechaCreacion()));
             ra.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_ALQUILER, ra.getReservaId()));
+            ra.setTokenComprobante(IdCodec.encode(IdCodec.ENTIDAD_COMPROBANTE_ALQUILER, ra.getReservaId()));
             return ra;
         } finally {
             em.close();

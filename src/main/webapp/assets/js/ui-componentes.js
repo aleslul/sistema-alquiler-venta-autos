@@ -324,11 +324,141 @@
         });
     }
 
+    /* ---------- Visor flotante de imagen adaptable ---------- */
+    var _lightboxEl = null;
+    var _lbImagenes = [];
+    var _lbIdx = 0;
+    var _lbFocoPrevio = null;
+
+    function asegurarLightbox() {
+        if (_lightboxEl) return _lightboxEl;
+        var el = document.createElement("div");
+        el.id = "uiLightbox";
+        el.className = "ui-lightbox";
+        el.setAttribute("role", "dialog");
+        el.setAttribute("aria-modal", "true");
+        el.setAttribute("aria-label", "Imagen ampliada");
+        el.hidden = true;
+        el.innerHTML =
+            '<button type="button" class="ui-lightbox-cerrar" aria-label="Cerrar imagen ampliada">' +
+                '<svg class="ico" width="18" height="18" aria-hidden="true"><use href="' + _spriteUrl + '#ico-x"/></svg>' +
+            '</button>' +
+            '<button type="button" class="ui-lightbox-nav ui-lightbox-prev" aria-label="Imagen anterior" hidden>' +
+                '<svg class="ico" width="18" height="18" aria-hidden="true"><use href="' + _spriteUrl + '#ico-chevron-left"/></svg>' +
+            '</button>' +
+            '<div class="ui-lightbox-frame">' +
+                '<img class="ui-lightbox-img" src="" alt="">' +
+            '</div>' +
+            '<button type="button" class="ui-lightbox-nav ui-lightbox-next" aria-label="Imagen siguiente" hidden>' +
+                '<svg class="ico" width="18" height="18" aria-hidden="true"><use href="' + _spriteUrl + '#ico-chevron-right"/></svg>' +
+            '</button>' +
+            '<span class="ui-lightbox-contador" hidden></span>';
+
+        document.body.appendChild(el);
+
+        var btnCerrar = el.querySelector(".ui-lightbox-cerrar");
+        var btnPrev = el.querySelector(".ui-lightbox-prev");
+        var btnNext = el.querySelector(".ui-lightbox-next");
+        var img = el.querySelector(".ui-lightbox-img");
+
+        btnCerrar.addEventListener("click", cerrarLightbox);
+        img.addEventListener("click", cerrarLightbox);
+        btnPrev.addEventListener("click", function (ev) { ev.stopPropagation(); mostrarEnLightbox(_lbIdx - 1); });
+        btnNext.addEventListener("click", function (ev) { ev.stopPropagation(); mostrarEnLightbox(_lbIdx + 1); });
+        el.addEventListener("click", function (ev) {
+            if (ev.target === el) cerrarLightbox();
+        });
+        document.addEventListener("keydown", function (ev) {
+            if (!_lightboxEl || _lightboxEl.hidden) return;
+            if (ev.key === "Escape") {
+                ev.preventDefault();
+                cerrarLightbox();
+            } else if (ev.key === "ArrowLeft" && _lbImagenes.length > 1) {
+                ev.preventDefault();
+                mostrarEnLightbox(_lbIdx - 1);
+            } else if (ev.key === "ArrowRight" && _lbImagenes.length > 1) {
+                ev.preventDefault();
+                mostrarEnLightbox(_lbIdx + 1);
+            }
+        });
+
+        _lightboxEl = el;
+        return el;
+    }
+
+    function mostrarEnLightbox(i) {
+        if (!_lightboxEl || !_lbImagenes.length) return;
+        _lbIdx = ((i % _lbImagenes.length) + _lbImagenes.length) % _lbImagenes.length;
+        var item = _lbImagenes[_lbIdx];
+        var img = _lightboxEl.querySelector(".ui-lightbox-img");
+        var btnPrev = _lightboxEl.querySelector(".ui-lightbox-prev");
+        var btnNext = _lightboxEl.querySelector(".ui-lightbox-next");
+        var cont = _lightboxEl.querySelector(".ui-lightbox-contador");
+        img.src = item.url;
+        img.alt = item.alt || "Imagen ampliada";
+        var varias = _lbImagenes.length > 1;
+        btnPrev.hidden = !varias;
+        btnNext.hidden = !varias;
+        cont.hidden = !varias;
+        if (varias) {
+            cont.textContent = (_lbIdx + 1) + " / " + _lbImagenes.length;
+        }
+    }
+
+    function abrirLightbox(imagenes, indiceInicial) {
+        if (!Array.isArray(imagenes) || !imagenes.length) return;
+        var el = asegurarLightbox();
+        _lbImagenes = imagenes.map(function (it) {
+            return typeof it === "string" ? { url: it, alt: "Imagen ampliada" } : it;
+        });
+        _lbFocoPrevio = document.activeElement;
+        el.hidden = false;
+        document.body.style.overflow = "hidden";
+        mostrarEnLightbox(indiceInicial || 0);
+        el.querySelector(".ui-lightbox-cerrar").focus();
+    }
+
+    function cerrarLightbox() {
+        if (!_lightboxEl || _lightboxEl.hidden) return;
+        _lightboxEl.hidden = true;
+        document.body.style.overflow = "";
+        if (_lbFocoPrevio && typeof _lbFocoPrevio.focus === "function") {
+            _lbFocoPrevio.focus();
+        }
+        _lbFocoPrevio = null;
+    }
+
+    function inicializarLightboxDelegado() {
+        document.addEventListener("click", function (ev) {
+            var trigger = ev.target.closest("[data-lightbox-src], img.ui-img-ampliable");
+            if (!trigger) return;
+            ev.preventDefault();
+            var grupo = trigger.getAttribute("data-lightbox-grupo");
+            var lista = [];
+            var idx = 0;
+            if (grupo) {
+                var nodos = Array.from(document.querySelectorAll('[data-lightbox-grupo="' + grupo.replace(/"/g, '\\"') + '"]'));
+                nodos.forEach(function (n, pos) {
+                    var u = n.getAttribute("data-lightbox-src") || n.getAttribute("src") || n.getAttribute("href");
+                    if (u) {
+                        if (n === trigger) idx = lista.length;
+                        lista.push({ url: u, alt: n.getAttribute("alt") || "Imagen ampliada" });
+                    }
+                });
+            } else {
+                var src = trigger.getAttribute("data-lightbox-src") || trigger.getAttribute("src") || trigger.getAttribute("href");
+                if (src) lista.push({ url: src, alt: trigger.getAttribute("alt") || "Imagen ampliada" });
+            }
+            if (lista.length > 0) abrirLightbox(lista, idx);
+        });
+    }
+
     function iniciar() {
         document.querySelectorAll(".ui-toast").forEach(prepararToast);
         inicializarModalConfirmacion();
         inicializarEnvioFormularios();
         inicializarBarraNavegacion();
+        inicializarLightboxDelegado();
     }
 
     if (document.readyState === "loading") {
@@ -343,6 +473,8 @@
         iniciarBarraProgreso: iniciarBarraProgreso,
         finalizarBarraProgreso: finalizarBarraProgreso,
         mostrarEstadoCargaCatalogo: mostrarEstadoCargaCatalogo,
-        limpiarEstadoCargaCatalogo: limpiarEstadoCargaCatalogo
+        limpiarEstadoCargaCatalogo: limpiarEstadoCargaCatalogo,
+        abrirLightbox: abrirLightbox,
+        cerrarLightbox: cerrarLightbox
     };
 })();

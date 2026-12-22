@@ -19,6 +19,9 @@
                 <c:url var="urlAnterior" value="${param.baseUrl}">
                     <c:if test="${not empty filtroQ}"><c:param name="q" value="${filtroQ}" /></c:if>
                     <c:if test="${not empty filtroTipo}"><c:param name="tipo" value="${filtroTipo}" /></c:if>
+                    <c:if test="${not empty filtroTipoId}"><c:param name="tipoId" value="${filtroTipoId}" /></c:if>
+                    <c:if test="${not empty filtroResultadoId}"><c:param name="resultadoId" value="${filtroResultadoId}" /></c:if>
+                    <c:if test="${not empty filtroSucursalId}"><c:param name="sucursalId" value="${filtroSucursalId}" /></c:if>
                     <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
                     <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
                     <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>
@@ -32,6 +35,9 @@
                     <c:url var="urlNum" value="${param.baseUrl}">
                         <c:if test="${not empty filtroQ}"><c:param name="q" value="${filtroQ}" /></c:if>
                         <c:if test="${not empty filtroTipo}"><c:param name="tipo" value="${filtroTipo}" /></c:if>
+                        <c:if test="${not empty filtroTipoId}"><c:param name="tipoId" value="${filtroTipoId}" /></c:if>
+                        <c:if test="${not empty filtroResultadoId}"><c:param name="resultadoId" value="${filtroResultadoId}" /></c:if>
+                        <c:if test="${not empty filtroSucursalId}"><c:param name="sucursalId" value="${filtroSucursalId}" /></c:if>
                         <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
                         <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
                         <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>
@@ -47,6 +53,9 @@
                 <c:url var="urlSiguiente" value="${param.baseUrl}">
                     <c:if test="${not empty filtroQ}"><c:param name="q" value="${filtroQ}" /></c:if>
                     <c:if test="${not empty filtroTipo}"><c:param name="tipo" value="${filtroTipo}" /></c:if>
+                    <c:if test="${not empty filtroTipoId}"><c:param name="tipoId" value="${filtroTipoId}" /></c:if>
+                    <c:if test="${not empty filtroResultadoId}"><c:param name="resultadoId" value="${filtroResultadoId}" /></c:if>
+                    <c:if test="${not empty filtroSucursalId}"><c:param name="sucursalId" value="${filtroSucursalId}" /></c:if>
                     <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
                     <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
                     <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>

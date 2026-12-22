@@ -422,6 +422,184 @@ public class AutoservicioDAOImpl implements AutoservicioDAO {
 
     @Override
     @SuppressWarnings("unchecked")
+    public int registrarOObtenerClienteInvitadoVenta(DatosInvitadoVenta d) {
+        EntityManager em = JPAUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+
+            List<Object[]> coincidencias = em.createNativeQuery("""
+                    SELECT p.Persona_ID,
+                           p.Numero_Documento,
+                           p.Correo,
+                           p.Password_Hash,
+                           CASE WHEN t.Trabajador_ID IS NOT NULL THEN 1 ELSE 0 END AS Es_Trabajador,
+                           CASE WHEN cj.Cliente_ID IS NOT NULL THEN 1 ELSE 0 END AS Es_Juridico,
+                           eu.Nombre AS Estado_Usuario
+                    FROM dbo.Persona p
+                    INNER JOIN dbo.Estado_Usuario eu  ON eu.Estado_Usuario_ID = p.Estado_Usuario_ID
+                    LEFT JOIN dbo.Trabajador t        ON t.Trabajador_ID = p.Persona_ID
+                    LEFT JOIN dbo.Cliente_Juridico cj ON cj.Cliente_ID = p.Persona_ID
+                    WHERE p.Numero_Documento = :doc OR LOWER(p.Correo) = LOWER(:correo)
+                    """)
+                    .setParameter("doc", d.numeroDocumento())
+                    .setParameter("correo", d.correo())
+                    .getResultList();
+
+            if (!coincidencias.isEmpty()) {
+                if (coincidencias.size() > 1) {
+                    throw new IllegalStateException("El documento y el correo corresponden a registros distintos. Verifica tus datos o inicia sesión.");
+                }
+                Object[] ex = coincidencias.get(0);
+                int personaId = entero(ex[0]);
+                String docEx = str(ex[1]);
+                String correoEx = str(ex[2]);
+                String passHash = str(ex[3]);
+                boolean esTrabajador = entero(ex[4]) == 1;
+                boolean esJuridicoPrevio = entero(ex[5]) == 1;
+                String estado = str(ex[6]);
+
+                if (esTrabajador) {
+                    throw new IllegalStateException("Los datos ingresados corresponden a una cuenta interna del sistema. Inicia sesión para operar.");
+                }
+                if (passHash != null && !passHash.isBlank()) {
+                    throw new IllegalStateException("Ya existe una cuenta registrada con ese correo o documento. Por favor, inicia sesión para continuar con tu reserva.");
+                }
+                if (!"Activo".equalsIgnoreCase(estado)) {
+                    throw new IllegalStateException("El registro asociado a esos datos no se encuentra activo. Comunícate con una sucursal.");
+                }
+                if (esJuridicoPrevio != d.esJuridico()) {
+                    throw new IllegalStateException(esJuridicoPrevio
+                            ? "Ese documento corresponde a una empresa registrada como invitado. Selecciona 'Empresa / Jurídico'."
+                            : "Ese documento corresponde a una persona natural registrada como invitado. Selecciona 'Persona Natural'.");
+                }
+                if (!d.numeroDocumento().equalsIgnoreCase(docEx) || !d.correo().equalsIgnoreCase(correoEx)) {
+                    throw new IllegalStateException("El documento y el correo no coinciden con tu reserva previa como invitado. Verifica ambos campos o crea una cuenta.");
+                }
+
+                em.createNativeQuery("""
+                        UPDATE dbo.Persona
+                        SET Telefono = COALESCE(:tel, Telefono),
+                            Direccion = COALESCE(:dir, Direccion)
+                        WHERE Persona_ID = :id
+                        """)
+                        .setParameter("tel", d.telefono())
+                        .setParameter("dir", d.direccion())
+                        .setParameter("id", personaId)
+                        .executeUpdate();
+
+                if (d.esJuridico()) {
+                    em.createNativeQuery("""
+                            UPDATE dbo.Cliente_Juridico
+                            SET Razon_Social = :razon,
+                                Representante_Legal = :rep,
+                                Giro_Negocio = COALESCE(:giro, Giro_Negocio)
+                            WHERE Cliente_ID = :id
+                            """)
+                            .setParameter("razon", d.razonSocial())
+                            .setParameter("rep", d.representanteLegal())
+                            .setParameter("giro", d.giroNegocio())
+                            .setParameter("id", personaId)
+                            .executeUpdate();
+                } else {
+                    em.createNativeQuery("""
+                            UPDATE dbo.Cliente_Natural
+                            SET Nombres = :nom,
+                                Apellidos = :ape,
+                                Fecha_Nacimiento = :nac
+                            WHERE Cliente_ID = :id
+                            """)
+                            .setParameter("nom", d.nombres())
+                            .setParameter("ape", d.apellidos())
+                            .setParameter("nac", Date.valueOf(d.fechaNacimiento()))
+                            .setParameter("id", personaId)
+                            .executeUpdate();
+                }
+
+                tx.commit();
+                return personaId;
+            }
+
+            Object estadoActivoId = em.createNativeQuery(
+                    "SELECT Estado_Usuario_ID FROM dbo.Estado_Usuario WHERE Nombre = N'Activo'")
+                    .getSingleResult();
+
+            int tipoDocId;
+            if (d.esJuridico()) {
+                List<?> rucRows = em.createNativeQuery(
+                        "SELECT TOP 1 Tipo_Documento_ID FROM dbo.Tipo_Documento WHERE UPPER(LTRIM(RTRIM(Nombre))) = N'RUC'")
+                        .getResultList();
+                if (!rucRows.isEmpty()) {
+                    tipoDocId = ((Number) rucRows.get(0)).intValue();
+                } else if (d.tipoDocumentoId() != null && d.tipoDocumentoId() > 0) {
+                    tipoDocId = d.tipoDocumentoId();
+                } else {
+                    throw new IllegalStateException("No se encontró el tipo de documento RUC configurado en el sistema.");
+                }
+            } else {
+                tipoDocId = d.tipoDocumentoId() != null ? d.tipoDocumentoId() : 0;
+            }
+
+            Object nuevoIdObj = em.createNativeQuery("""
+                    INSERT INTO dbo.Persona
+                        (Tipo_Documento_ID, Estado_Usuario_ID, Numero_Documento, Correo, Telefono, Direccion, Password_Hash)
+                    OUTPUT INSERTED.Persona_ID
+                    VALUES (:tipoDoc, :estadoId, :doc, :correo, :tel, :dir, NULL)
+                    """)
+                    .setParameter("tipoDoc", tipoDocId)
+                    .setParameter("estadoId", ((Number) estadoActivoId).intValue())
+                    .setParameter("doc", d.numeroDocumento())
+                    .setParameter("correo", d.correo())
+                    .setParameter("tel", d.telefono())
+                    .setParameter("dir", d.direccion())
+                    .getSingleResult();
+
+            int nuevoPersonaId = ((Number) nuevoIdObj).intValue();
+
+            em.createNativeQuery("""
+                    INSERT INTO dbo.Cliente (Cliente_ID, Tipo_Cliente)
+                    VALUES (:id, :tipo)
+                    """)
+                    .setParameter("id", nuevoPersonaId)
+                    .setParameter("tipo", d.esJuridico() ? "Juridico" : "Natural")
+                    .executeUpdate();
+
+            if (d.esJuridico()) {
+                em.createNativeQuery("""
+                        INSERT INTO dbo.Cliente_Juridico
+                            (Cliente_ID, Razon_Social, Representante_Legal, Giro_Negocio)
+                        VALUES (:id, :razon, :rep, :giro)
+                        """)
+                        .setParameter("id", nuevoPersonaId)
+                        .setParameter("razon", d.razonSocial())
+                        .setParameter("rep", d.representanteLegal())
+                        .setParameter("giro", d.giroNegocio())
+                        .executeUpdate();
+            } else {
+                em.createNativeQuery("""
+                        INSERT INTO dbo.Cliente_Natural
+                            (Cliente_ID, Nombres, Apellidos, Fecha_Nacimiento, Licencia_Conducir, Fecha_Vencimiento_Licencia)
+                        VALUES (:id, :nom, :ape, :nac, NULL, NULL)
+                        """)
+                        .setParameter("id", nuevoPersonaId)
+                        .setParameter("nom", d.nombres())
+                        .setParameter("ape", d.apellidos())
+                        .setParameter("nac", Date.valueOf(d.fechaNacimiento()))
+                        .executeUpdate();
+            }
+
+            tx.commit();
+            return nuevoPersonaId;
+        } catch (RuntimeException e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
     public boolean activarCuentaInvitadoSiExiste(Persona persona) {
         if (persona == null || persona.getNumeroDocumento() == null || persona.getCorreo() == null) {
             return false;

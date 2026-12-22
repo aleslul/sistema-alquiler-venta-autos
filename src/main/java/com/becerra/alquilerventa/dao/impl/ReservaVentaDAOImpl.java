@@ -49,6 +49,7 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
                 rv.setNombreSucursalEntrega(str(r[9]));
                 rv.setCodigoFormateado(CodigoFormato.reservaVenta(id, creacion));
                 rv.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_VENTA, id));
+                rv.setTokenComprobante(IdCodec.encode(IdCodec.ENTIDAD_COMPROBANTE_VENTA, id));
 
                 lista.add(rv);
             }
@@ -151,6 +152,7 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
                 rv.setDescripcionVehiculo(str(r[10]));
                 rv.setCodigoFormateado(CodigoFormato.reservaVenta(id, creacion));
                 rv.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_VENTA, id));
+                rv.setTokenComprobante(IdCodec.encode(IdCodec.ENTIDAD_COMPROBANTE_VENTA, id));
                 lista.add(rv);
             }
             return Pagina.of(lista, pag, tam, total);
@@ -224,6 +226,7 @@ public class ReservaVentaDAOImpl implements ReservaVentaDAO {
             rv.setNombreSucursalEntrega(str(r[12]));
             rv.setCodigoFormateado(CodigoFormato.reservaVenta(id, creacion));
             rv.setToken(IdCodec.encode(IdCodec.ENTIDAD_RESERVA_VENTA, id));
+            rv.setTokenComprobante(IdCodec.encode(IdCodec.ENTIDAD_COMPROBANTE_VENTA, id));
             return rv;
         } finally {
             em.close();

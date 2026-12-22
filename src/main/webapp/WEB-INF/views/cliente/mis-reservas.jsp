@@ -7,6 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mis Reservas | Becerra Autos</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -77,7 +78,9 @@
                         <td><span class="badge-estado ${claseV}"><c:out value="${v.estado()}" /></span></td>
                         <td>
                             <c:if test="${v.estado() != 'Cancelada'}">
-                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${v.token()}/proforma.pdf" target="_blank" rel="noopener">Ver PDF</a>
+                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${v.token()}/proforma.pdf" target="_blank" rel="noopener">
+                                    <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-download"/></svg>Proforma
+                                </a>
                             </c:if>
                         </td>
                     </tr>
@@ -132,7 +135,9 @@
                         <td><span class="badge-estado ${claseA}"><c:out value="${a.estado()}" /></span></td>
                         <td>
                             <c:if test="${a.estado() != 'Cancelada'}">
-                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${a.token()}/comprobante.pdf" target="_blank" rel="noopener">Ver PDF</a>
+                                <a class="btn btn-sm btn-proforma" href="${ctx}/mis-reservas/${a.token()}/comprobante.pdf" target="_blank" rel="noopener">
+                                    <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-download"/></svg>Comprobante
+                                </a>
                             </c:if>
                         </td>
                     </tr>

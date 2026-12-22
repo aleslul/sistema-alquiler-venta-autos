@@ -10,6 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><c:out value="${vehiculo.nombreMarca}" /> <c:out value="${vehiculo.nombreModelo}" /> | Becerra Autos</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -424,30 +425,23 @@
 
 <!-- ===== VISOR FLOTANTE DE IMAGEN AMPLIADA ===== -->
 <div class="detalle-lightbox" id="detalleLightbox" role="dialog" aria-modal="true" aria-label="Imagen ampliada del vehículo" hidden>
+    <button type="button" class="lightbox-cerrar" id="lightboxCerrar" aria-label="Cerrar imagen ampliada">
+        <svg class="ico" width="18" height="18" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-x"/></svg>
+    </button>
+
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Foto anterior" hidden>
+        <svg class="ico" width="18" height="18" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg>
+    </button>
+
     <div class="lightbox-frame" id="lightboxFrame">
-        <button type="button" class="lightbox-cerrar" id="lightboxCerrar" aria-label="Cerrar imagen ampliada">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-        </button>
-
-        <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Foto anterior" hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
-        </button>
-
         <img class="lightbox-img" id="lightboxImg" src="" alt="">
-
-        <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Foto siguiente" hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-        </button>
-
-        <span class="lightbox-contador" id="lightboxContador" hidden></span>
     </div>
+
+    <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Foto siguiente" hidden>
+        <svg class="ico" width="18" height="18" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg>
+    </button>
+
+    <span class="lightbox-contador" id="lightboxContador" hidden></span>
 </div>
 
 <jsp:include page="/WEB-INF/views/componentes/footer-publico.jsp" />

@@ -9,6 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reservar Alquiler | Becerra Autos</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -36,6 +37,22 @@
             <a class="btn btn-secundario btn-sm" href="${ctx}/mi-reserva">Consultar reserva</a>
         </div>
     </div>
+
+    <c:if test="${esTrabajador}">
+        <div class="alerta alerta-aviso-correo">
+            Sesión de personal activa. Para registrar alquileres en mostrador usa
+            <a href="${ctx}/reservas-alquiler/nuevo" style="font-weight: 700;">Reservas de Alquiler</a>.
+        </div>
+    </c:if>
+    <c:if test="${esInvitado and not esTrabajador}">
+        <div class="comprador-banner" style="margin-bottom: 16px; justify-content: space-between; flex-wrap: wrap;">
+            <span>Puedes reservar directamente sin crear cuenta. ¿Ya tienes cuenta?</span>
+            <span style="display: inline-flex; gap: 12px;">
+                <a href="${ctx}/login?siguiente=${siguienteCodificado}" style="font-weight: 600;">Iniciar sesión</a>
+                <a href="${ctx}/registro?siguiente=${siguienteCodificado}" style="font-weight: 600;">Crear cuenta</a>
+            </span>
+        </div>
+    </c:if>
 
     <c:if test="${not empty error}">
         <div class="alerta alerta-error"><c:out value="${error}" /></div>

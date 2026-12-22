@@ -62,6 +62,7 @@ public class IncidenciaDAOImpl implements IncidenciaDAO {
             entrada(sp, 6, String.class,  inc.getEvidenciaUrl());
             sp.registerStoredProcedureParameter(7, Integer.class,    ParameterMode.OUT);
             sp.registerStoredProcedureParameter(8, BigDecimal.class, ParameterMode.OUT);
+            entrada(sp, 9, BigDecimal.class, inc.getCostoPenalidad());
             sp.execute();
 
             inc.setIncidenciaId(entero(sp.getOutputParameterValue(7)));
@@ -80,6 +81,7 @@ public class IncidenciaDAOImpl implements IncidenciaDAO {
             entrada(sp, 5, Integer.class, inc.getEstadoPagoId());
             entrada(sp, 6, String.class,  inc.getDescripcion());
             sp.registerStoredProcedureParameter(7, BigDecimal.class, ParameterMode.OUT);
+            entrada(sp, 8, BigDecimal.class, inc.getCostoPenalidad());
             sp.execute();
 
             inc.setCostoPenalidad(decimal(sp.getOutputParameterValue(7)));

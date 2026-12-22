@@ -56,6 +56,8 @@ public class Inspeccion implements Serializable {
     @Transient private String nombreNivelCombustible;
     @Transient private String nombreResultado;
     @Transient private Integer detalleAlquilerId;
+    @Transient private String nombreSucursal;
+    @Transient private String codigoReserva;
 
     public Inspeccion() {}
 
@@ -130,4 +132,10 @@ public class Inspeccion implements Serializable {
 
     public Integer getDetalleAlquilerId() { return detalleAlquilerId; }
     public void setDetalleAlquilerId(Integer detalleAlquilerId) { this.detalleAlquilerId = detalleAlquilerId; }
+
+    public String getNombreSucursal() { return nombreSucursal; }
+    public void setNombreSucursal(String nombreSucursal) { this.nombreSucursal = nombreSucursal; }
+
+    public String getCodigoReserva() { return codigoReserva; }
+    public void setCodigoReserva(String codigoReserva) { this.codigoReserva = codigoReserva; }
 }

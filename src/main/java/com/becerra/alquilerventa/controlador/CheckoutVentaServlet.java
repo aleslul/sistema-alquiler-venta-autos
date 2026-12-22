@@ -2,10 +2,13 @@ package com.becerra.alquilerventa.controlador;
 
 import com.becerra.alquilerventa.dao.AutoservicioDAO;
 import com.becerra.alquilerventa.dao.AutoservicioDAO.ClientePerfilCheckout;
+import com.becerra.alquilerventa.dao.AutoservicioDAO.DatosInvitadoVenta;
 import com.becerra.alquilerventa.dao.AutoservicioDAO.VehiculoVentaCheckout;
+import com.becerra.alquilerventa.dao.PersonaDAO;
 import com.becerra.alquilerventa.dao.ReservaAlquilerDAO;
 import com.becerra.alquilerventa.dao.ReservaVentaDAO;
 import com.becerra.alquilerventa.dao.impl.AutoservicioDAOImpl;
+import com.becerra.alquilerventa.dao.impl.PersonaDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaAlquilerDAOImpl;
 import com.becerra.alquilerventa.dao.impl.ReservaVentaDAOImpl;
 import com.becerra.alquilerventa.modelo.ReservaVenta;
@@ -36,19 +39,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Autoservicio de separación / compra de vehículo para clientes autenticados.
- * Delega validaciones de pago simulado y resolución de vehículo a CheckoutValidacionServicio.
+ * Autoservicio público de separación / compra de vehículo (tanto para clientes autenticados como invitados).
+ * Delega validaciones de invitado, pago simulado y resolución de vehículo a CheckoutValidacionServicio.
  */
 @WebServlet("/checkout/venta/*")
 public class CheckoutVentaServlet extends HttpServlet {
 
-    private static final String VISTA_OPCIONES = "/WEB-INF/views/checkout/venta-opciones.jsp";
     private static final String VISTA_FORM = "/WEB-INF/views/checkout/venta-formulario.jsp";
     private static final String VISTA_CONFIRMACION = "/WEB-INF/views/checkout/confirmacion.jsp";
 
     private final AutoservicioDAO autoservicioDAO = new AutoservicioDAOImpl();
     private final ReservaAlquilerDAO alquilerDAO = new ReservaAlquilerDAOImpl();
     private final ReservaVentaDAO ventaDAO = new ReservaVentaDAOImpl();
+    private final PersonaDAO personaDAO = new PersonaDAOImpl();
     private final CorreoServicio correoServicio = new CorreoServicio();
 
     @Override
@@ -67,34 +70,14 @@ public class CheckoutVentaServlet extends HttpServlet {
         UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
         boolean esClienteLogueado = usuario != null && "CLIENTE".equalsIgnoreCase(usuario.getRol());
 
-        if (!esClienteLogueado) {
-            String urlActual = "/checkout/venta" + (vehiculo != null ? "?vehiculo=" + vehiculo.token() : "");
-            req.setAttribute("vehiculo", vehiculo);
-            req.setAttribute("porcentajeSeparacion", IntegracionModulos.PORCENTAJE_SEPARACION_VENTA_WEB.multiply(new BigDecimal("100")).intValue());
-            req.setAttribute("minimoSeparacion", IntegracionModulos.MONTO_MINIMO_SEPARACION_VENTA_WEB);
-            if (vehiculo != null) {
-                BigDecimal sep = CheckoutCalculoServicio.calcularCuotaSeparacionVenta(vehiculo.precioVenta());
-                BigDecimal saldo = CheckoutCalculoServicio.calcularSaldoVenta(vehiculo.precioVenta(), sep);
-                req.setAttribute("cuotaSeparacion", sep);
-                req.setAttribute("saldoPendiente", saldo);
-            }
-            req.setAttribute("siguienteCodificado", UrlSeguraUtil.codificarParametro(urlActual));
-            req.setAttribute("esTrabajador", usuario != null && !esClienteLogueado);
-            req.getRequestDispatcher(VISTA_OPCIONES).forward(req, res);
-            return;
-        }
-
-        mostrarFormulario(req, res, vehiculo, null);
+        mostrarFormulario(req, res, vehiculo, esClienteLogueado ? usuario : null, usuario != null && !esClienteLogueado, null);
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
-        if (usuario == null || !"CLIENTE".equalsIgnoreCase(usuario.getRol())) {
-            res.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
+        boolean esClienteLogueado = usuario != null && "CLIENTE".equalsIgnoreCase(usuario.getRol());
 
         List<String> errores = new ArrayList<>();
         VehiculoVentaCheckout vehiculo = resolverVehiculoVenta(texto(req, "vehiculoToken"));
@@ -126,19 +109,74 @@ public class CheckoutVentaServlet extends HttpServlet {
                 errores
         );
 
+        DatosInvitadoVenta datosInvitado = null;
+        if (!esClienteLogueado) {
+            boolean esJuridico = "JURIDICO".equalsIgnoreCase(texto(req, "inv_tipoCliente"));
+            if (esJuridico) {
+                datosInvitado = CheckoutValidacionServicio.validarYConstruirInvitadoVenta(
+                        true,
+                        null,
+                        texto(req, "inv_ruc"),
+                        null,
+                        null,
+                        null,
+                        texto(req, "inv_razonSocial"),
+                        texto(req, "inv_representanteLegal"),
+                        texto(req, "inv_giroNegocio"),
+                        texto(req, "inv_correo"),
+                        texto(req, "inv_confirmarCorreo"),
+                        texto(req, "inv_telefono"),
+                        texto(req, "inv_direccion"),
+                        errores
+                );
+            } else {
+                datosInvitado = CheckoutValidacionServicio.validarYConstruirInvitadoVenta(
+                        false,
+                        entero(req, "inv_tipoDocumentoId"),
+                        texto(req, "inv_numeroDocumento"),
+                        texto(req, "inv_nombres"),
+                        texto(req, "inv_apellidos"),
+                        parseFecha(req, "inv_fechaNacimiento"),
+                        null,
+                        null,
+                        null,
+                        texto(req, "inv_correo"),
+                        texto(req, "inv_confirmarCorreo"),
+                        texto(req, "inv_telefono"),
+                        texto(req, "inv_direccion"),
+                        errores
+                );
+            }
+        }
+
         if (!errores.isEmpty()) {
-            mostrarFormulario(req, res, vehiculo, errores);
+            mostrarFormulario(req, res, vehiculo, esClienteLogueado ? usuario : null, usuario != null && !esClienteLogueado, errores);
             return;
         }
 
         try {
+            int clienteId;
+            String correoCliente;
+            String nombreCliente;
+
+            if (esClienteLogueado) {
+                clienteId = usuario.getId();
+                ClientePerfilCheckout perfil = autoservicioDAO.obtenerPerfilCliente(clienteId);
+                correoCliente = perfil != null ? perfil.correo() : null;
+                nombreCliente = perfil != null ? perfil.nombreMostrar() : usuario.getNombre();
+            } else {
+                clienteId = autoservicioDAO.registrarOObtenerClienteInvitadoVenta(datosInvitado);
+                correoCliente = datosInvitado.correo();
+                nombreCliente = datosInvitado.nombreMostrar();
+            }
+
             BigDecimal precioOficial = vehiculo.precioVenta();
             BigDecimal separacionOficial = CheckoutCalculoServicio.calcularCuotaSeparacionVenta(precioOficial);
             BigDecimal saldoPendiente = CheckoutCalculoServicio.calcularSaldoVenta(precioOficial, separacionOficial);
             int trabajadorWebId = autoservicioDAO.resolverTrabajadorCanalWeb();
 
             int reservaId = autoservicioDAO.registrarVentaOnline(
-                    usuario.getId(),
+                    clienteId,
                     vehiculo.vehiculoId(),
                     sucursalEntregaId,
                     modalidadId,
@@ -152,9 +190,9 @@ public class CheckoutVentaServlet extends HttpServlet {
             String codigo = rv != null ? rv.getCodigoFormateado() : CodigoFormato.reservaVenta(reservaId, LocalDateTime.now());
             String sucursalNombre = rv != null ? rv.getNombreSucursalEntrega() : vehiculo.sucursalActualNombre();
 
-            ClientePerfilCheckout perfil = autoservicioDAO.obtenerPerfilCliente(usuario.getId());
-            String correoCliente = perfil != null ? perfil.correo() : autoservicioDAO.obtenerCorreoClienteDeReserva(reservaId);
-            String nombreCliente = perfil != null ? perfil.nombreMostrar() : usuario.getNombre();
+            if (correoCliente == null || correoCliente.isBlank()) {
+                correoCliente = autoservicioDAO.obtenerCorreoClienteDeReserva(reservaId);
+            }
 
             ResultadoCorreo resCorreo = correoServicio.enviarConfirmacionVenta(
                     correoCliente, nombreCliente, codigo,
@@ -170,19 +208,29 @@ public class CheckoutVentaServlet extends HttpServlet {
             res.sendRedirect(req.getContextPath() + "/checkout/venta/confirmacion?token=" + tokenComp);
         } catch (RuntimeException e) {
             errores.add(ErroresUtil.manejar(e, "No se pudo completar la separación del vehículo. Verifique disponibilidad e intente nuevamente."));
-            mostrarFormulario(req, res, vehiculo, errores);
+            mostrarFormulario(req, res, vehiculo, esClienteLogueado ? usuario : null, usuario != null && !esClienteLogueado, errores);
         }
     }
 
     private void mostrarFormulario(HttpServletRequest req, HttpServletResponse res,
-                                   VehiculoVentaCheckout vehiculo, List<String> errores)
+                                   VehiculoVentaCheckout vehiculo,
+                                   UsuarioSesion clienteLogueado,
+                                   boolean esTrabajador,
+                                   List<String> errores)
             throws ServletException, IOException {
-        UsuarioSesion usuario = (UsuarioSesion) req.getAttribute("usuarioActual");
+        boolean esInvitado = clienteLogueado == null;
         req.setAttribute("errores", errores);
         req.setAttribute("vehiculo", vehiculo);
+        req.setAttribute("esInvitado", esInvitado);
+        req.setAttribute("esTrabajador", esTrabajador);
         req.setAttribute("etiquetaIdentificador", VehiculoIdentificador.ETIQUETA_UI_PUBLICA);
         req.setAttribute("porcentajeSeparacion", IntegracionModulos.PORCENTAJE_SEPARACION_VENTA_WEB.multiply(new BigDecimal("100")).intValue());
         req.setAttribute("minimoSeparacion", IntegracionModulos.MONTO_MINIMO_SEPARACION_VENTA_WEB);
+
+        if (esInvitado) {
+            String urlActual = "/checkout/venta" + (vehiculo != null ? "?vehiculo=" + UrlSeguraUtil.codificarParametro(vehiculo.token()) : "");
+            req.setAttribute("siguienteCodificado", UrlSeguraUtil.codificarParametro(urlActual));
+        }
 
         if (vehiculo != null) {
             BigDecimal sep = CheckoutCalculoServicio.calcularCuotaSeparacionVenta(vehiculo.precioVenta());
@@ -197,8 +245,10 @@ public class CheckoutVentaServlet extends HttpServlet {
             }
             req.setAttribute("sucursales", alquilerDAO.listarSucursales());
             req.setAttribute("modalidades", autoservicioDAO.listarModalidadesCompra());
-            if (usuario != null) {
-                req.setAttribute("perfilCliente", autoservicioDAO.obtenerPerfilCliente(usuario.getId()));
+            if (esInvitado) {
+                req.setAttribute("tiposDocumento", personaDAO.listarTiposDocumento());
+            } else {
+                req.setAttribute("perfilCliente", autoservicioDAO.obtenerPerfilCliente(clienteLogueado.getId()));
             }
         } catch (RuntimeException e) {
             req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar los datos para la separación."));

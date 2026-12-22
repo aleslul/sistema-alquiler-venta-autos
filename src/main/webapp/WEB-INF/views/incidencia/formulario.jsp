@@ -10,6 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${esEdicion ? 'Editar' : 'Nueva'} Incidencia</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,8 +21,13 @@
             margin: 14px 0 18px;
             padding: 14px 16px;
             border-radius: 8px;
-            background: #fff7ed;
-            border: 1px solid #fed7aa;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .panel-penalidad-head {
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
@@ -30,12 +36,22 @@
         }
         .panel-penalidad .etiqueta {
             font-size: 0.84rem;
-            color: #9a3412;
+            color: #475569;
         }
-        .panel-penalidad .monto {
-            font-size: 1.35rem;
+        .panel-penalidad .monto-sugerido {
+            font-size: 0.92rem;
             font-weight: 700;
-            color: #c2410c;
+            color: #1e3a8a;
+        }
+        .penalidad-input-fila {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .penalidad-input-fila input[type="number"] {
+            max-width: 220px;
+            font-weight: 700;
         }
         textarea {
             width: 100%;
@@ -191,13 +207,24 @@
         </div>
 
         <div class="panel-penalidad">
-            <div>
-                <strong style="color:#9a3412;">Penalidad Calculada Automáticamente</strong>
-                <div class="etiqueta" id="detalleCalculo">
-                    Seleccione un alquiler y la gravedad para calcular el monto exacto.
+            <div class="panel-penalidad-head">
+                <div>
+                    <label for="costoPenalidad" style="display:block; font-weight:700; color:#0f172a; margin-bottom:2px;">
+                        Monto de Penalidad (S/)
+                    </label>
+                    <div class="etiqueta" id="detalleCalculo">
+                        Seleccione un alquiler y la gravedad para ver el monto sugerido. Puedes ajustarlo libremente a cualquier monto mayor o igual a S/ 0.00.
+                    </div>
                 </div>
+                <div class="monto-sugerido" id="montoPenalidadPreview">Sugerido: S/ 0.00</div>
             </div>
-            <div class="monto" id="montoPenalidadPreview">S/ 0.00</div>
+            <div class="penalidad-input-fila">
+                <input type="number" id="costoPenalidad" name="costoPenalidad"
+                       step="0.01" min="0" required
+                       placeholder="0.00"
+                       value="${incidencia.costoPenalidad != null ? incidencia.costoPenalidad : ''}">
+                <button type="button" id="btnUsarSugerido" class="btn btn-sm btn-secundario">Usar monto sugerido</button>
+            </div>
         </div>
 
         <div class="campo">
@@ -229,9 +256,11 @@
                 <div class="galeria-grid">
                     <c:forEach var="ev" items="${incidencia.evidencias}">
                         <div class="galeria-item">
-                            <a href="${fn:escapeXml(ev.url)}" target="_blank" rel="noopener">
-                                <img src="${fn:escapeXml(ev.url)}" alt="Evidencia fotográfica">
-                            </a>
+                            <img src="${fn:escapeXml(ev.url)}" alt="Evidencia fotográfica"
+                                 class="ui-img-ampliable"
+                                 data-lightbox-grupo="incidencia-evidencias"
+                                 data-lightbox-src="${fn:escapeXml(ev.url)}"
+                                 title="Clic para ampliar">
                             <div class="galeria-acciones">
                                 <button type="button" class="btn btn-sm btn-peligro"
                                         onclick="if(confirm('¿Eliminar esta evidencia?')) eliminarEvidencia(${ev.incidenciaEvidenciaId})">
@@ -266,13 +295,17 @@
     const selGravedad = document.getElementById('gravedadId');
     const elDetalle = document.getElementById('detalleCalculo');
     const elMonto = document.getElementById('montoPenalidadPreview');
+    const inputCosto = document.getElementById('costoPenalidad');
+    const btnUsarSugerido = document.getElementById('btnUsarSugerido');
     const badgeEvReq = document.getElementById('badgeEvidenciaReq');
     const secEv = document.getElementById('seccionEvidencias');
     const inputEv = document.getElementById('evidencias');
-    const formInc = document.querySelector('form.formulario');
     const existentes = parseInt((secEv && secEv.dataset.existentes) || '0', 10);
 
-    function calcularPenalidad() {
+    let ultimoSugerido = null;
+    let editadoManual = inputCosto && inputCosto.value.trim() !== '';
+
+    function calcularPenalidad(forzarSugerido) {
         const optD = selDetalle.options[selDetalle.selectedIndex];
         const optG = selGravedad.options[selGravedad.selectedIndex];
         const subtotal = optD && optD.dataset.subtotal ? parseFloat(optD.dataset.subtotal) : NaN;
@@ -288,23 +321,46 @@
         }
 
         if (isNaN(subtotal) || isNaN(pct)) {
-            elDetalle.textContent = 'Seleccione un alquiler y la gravedad para calcular el monto exacto.';
-            elMonto.textContent = 'S/ 0.00';
+            ultimoSugerido = null;
+            elDetalle.textContent = 'Seleccione un alquiler y la gravedad para ver el monto sugerido. Puedes ajustarlo libremente a cualquier monto mayor o igual a S/ 0.00.';
+            elMonto.textContent = 'Sugerido: S/ 0.00';
             return;
         }
 
         const penalidad = Math.round(subtotal * pct) / 100;
+        ultimoSugerido = penalidad.toFixed(2);
         let notaEstado = '';
         if (pct >= 60) notaEstado = ' · El vehículo pasará a Mantenimiento.';
         else if (pct >= 30) notaEstado = ' · Si estaba Disponible, pasará a En revisión.';
 
-        elDetalle.textContent = 'Subtotal base del vehículo: S/ ' + subtotal.toFixed(2) + ' × ' + pct + '%' + notaEstado;
-        elMonto.textContent = 'S/ ' + penalidad.toFixed(2);
+        elDetalle.textContent = 'Base del vehículo: S/ ' + subtotal.toFixed(2) + ' × ' + pct + '%' + notaEstado + ' (editable libremente >= S/ 0.00).';
+        elMonto.textContent = 'Sugerido: S/ ' + ultimoSugerido;
+
+        if (inputCosto && (forzarSugerido || !editadoManual || inputCosto.value.trim() === '')) {
+            inputCosto.value = ultimoSugerido;
+            if (forzarSugerido) editadoManual = false;
+        }
     }
 
-    selDetalle.addEventListener('change', calcularPenalidad);
-    selGravedad.addEventListener('change', calcularPenalidad);
-    calcularPenalidad();
+    if (inputCosto) {
+        inputCosto.addEventListener('input', () => {
+            editadoManual = inputCosto.value.trim() !== '';
+        });
+    }
+    if (btnUsarSugerido) {
+        btnUsarSugerido.addEventListener('click', () => {
+            if (ultimoSugerido !== null && inputCosto) {
+                inputCosto.value = ultimoSugerido;
+                editadoManual = false;
+            } else {
+                calcularPenalidad(true);
+            }
+        });
+    }
+
+    selDetalle.addEventListener('change', () => calcularPenalidad(false));
+    selGravedad.addEventListener('change', () => calcularPenalidad(false));
+    calcularPenalidad(false);
 
     // Vista previa de nuevas evidencias antes de subir
     const preview = document.getElementById('previewEvidencias');
@@ -322,9 +378,13 @@
                 const card = document.createElement('div');
                 card.className = 'galeria-item';
                 const img = document.createElement('img');
-                img.src = URL.createObjectURL(f);
+                const blobUrl = URL.createObjectURL(f);
+                img.src = blobUrl;
                 img.alt = f.name;
-                img.onload = () => URL.revokeObjectURL(img.src);
+                img.className = 'ui-img-ampliable';
+                img.setAttribute('data-lightbox-grupo', 'incidencia-nuevas');
+                img.setAttribute('data-lightbox-src', blobUrl);
+                img.title = 'Clic para ampliar';
                 const lbl = document.createElement('div');
                 lbl.className = 'preview-nombre';
                 lbl.textContent = f.name;

@@ -20,6 +20,12 @@ public class CloudinaryServiceTest {
 
         String otraTransformacion = "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:good/v1700000000/auto1.jpg";
         assertEquals(otraTransformacion, CloudinaryService.urlOptimizadaTarjeta(otraTransformacion));
+
+        String yaWebp = "https://res.cloudinary.com/demo/image/upload/f_webp,q_auto/v1700000000/auto1.webp";
+        assertEquals(yaWebp, CloudinaryService.urlOptimizadaTarjeta(yaWebp));
+
+        String soloWebp = "https://res.cloudinary.com/demo/image/upload/q_auto,f_webp/v1700000000/auto1.webp";
+        assertEquals(soloWebp, CloudinaryService.urlOptimizadaTarjeta(soloWebp));
     }
 
     @Test

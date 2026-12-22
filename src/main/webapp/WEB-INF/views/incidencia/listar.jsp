@@ -19,6 +19,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Incidencias y Penalidades</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -62,48 +63,77 @@
         .paginacion button.activa { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
         .paginacion button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        /* Modal visor de evidencias */
+        /* Modal visor de evidencias adaptable al tamaño real de la imagen */
         .modal-ev-overlay {
-            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(4px);
             display: none; align-items: center; justify-content: center;
-            padding: 20px; z-index: 1000;
+            padding: 20px 64px; z-index: 2000; box-sizing: border-box;
         }
         .modal-ev-overlay.abierto { display: flex; }
         .modal-ev-caja {
-            position: relative; width: min(760px, 100%); background: #0f172a; color: #ffffff;
-            border-radius: 8px; padding: 18px; border: 1px solid #334155;
+            position: relative;
+            width: fit-content;
+            max-width: 92vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            background: #0f172a; color: #ffffff;
+            border-radius: 10px; padding: 12px; border: 1px solid #334155;
+            box-sizing: border-box;
+            overflow: auto;
         }
-        .modal-ev-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .modal-ev-header h3 { margin: 0; font-size: 1rem; color: #f8fafc; }
+        .modal-ev-header {
+            display: flex; justify-content: space-between; align-items: center; gap: 16px;
+            margin-bottom: 10px; flex-shrink: 0;
+        }
+        .modal-ev-header h3 { margin: 0; font-size: 0.94rem; color: #f8fafc; }
         .modal-ev-cerrar {
-            width: 34px; height: 34px; border: none; border-radius: 50%;
-            background: rgba(255, 255, 255, 0.14); color: #ffffff; cursor: pointer;
+            width: 34px; height: 34px; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 50%;
+            background: rgba(255, 255, 255, 0.12); color: #ffffff; cursor: pointer;
             display: inline-flex; align-items: center; justify-content: center;
         }
+        .modal-ev-cerrar:hover { background: rgba(255, 255, 255, 0.24); }
         .modal-ev-visor {
-            position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 6px;
-            overflow: hidden; background: #1e293b; display: flex; align-items: center; justify-content: center;
+            position: relative; border-radius: 6px;
+            overflow: hidden; background: #1e293b;
+            display: flex; align-items: center; justify-content: center;
         }
-        .modal-ev-visor img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .modal-ev-visor img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 90vw;
+            max-height: 82vh;
+            object-fit: contain;
+        }
         .modal-ev-nav {
-            position: absolute; top: calc(50% - 20px);
-            width: 40px; height: 40px; border: none; border-radius: 50%;
-            background: rgba(15, 23, 42, 0.75); color: #ffffff; cursor: pointer;
+            position: fixed; top: 50%; transform: translateY(-50%);
+            z-index: 2010;
+            width: 42px; height: 42px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 50%;
+            background: rgba(15, 23, 42, 0.85); color: #ffffff; cursor: pointer;
             display: inline-flex; align-items: center; justify-content: center;
         }
-        .modal-ev-prev { left: 10px; }
-        .modal-ev-next { right: 10px; }
+        .modal-ev-nav:hover { background: rgba(15, 23, 42, 0.98); }
+        .modal-ev-prev { left: 16px; }
+        .modal-ev-next { right: 16px; }
         .modal-ev-contador {
-            position: absolute; right: 12px; bottom: 10px;
-            background: rgba(15, 23, 42, 0.8); padding: 3px 10px; border-radius: 999px; font-size: 0.78rem;
+            position: absolute; right: 10px; bottom: 10px;
+            background: rgba(15, 23, 42, 0.82); padding: 3px 10px; border-radius: 999px; font-size: 0.78rem;
         }
-        .modal-ev-thumbs { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; }
+        .modal-ev-thumbs { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; max-width: 88vw; flex-shrink: 0; }
         .modal-ev-thumb {
-            flex: 0 0 70px; height: 48px; padding: 0; border: 2px solid transparent; border-radius: 6px;
+            flex: 0 0 64px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 6px;
             overflow: hidden; background: #1e293b; cursor: pointer; opacity: 0.65;
         }
         .modal-ev-thumb.activa, .modal-ev-thumb:hover { opacity: 1; border-color: #38bdf8; }
         .modal-ev-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        @media (max-width: 640px) {
+            .modal-ev-overlay { padding: 12px; }
+            .modal-ev-nav { width: 36px; height: 36px; }
+            .modal-ev-prev { left: 8px; }
+            .modal-ev-next { right: 8px; }
+        }
     </style>
     <link rel="stylesheet" href="${ctx}/assets/css/ui-componentes.css">
     <link rel="stylesheet" href="${ctx}/assets/css/admin-layout.css">
@@ -270,6 +300,7 @@
 
 <!-- ===== MODAL VISOR DE EVIDENCIAS ===== -->
 <div class="modal-ev-overlay" id="modalEvidencia" data-ctx="${ctx}" aria-hidden="true">
+    <button type="button" class="modal-ev-nav modal-ev-prev" id="modalEvPrev" aria-label="Anterior"><svg width="18" height="18" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
     <div class="modal-ev-caja" role="dialog" aria-modal="true">
         <div class="modal-ev-header">
             <h3 id="modalEvTitulo">Evidencias fotográficas</h3>
@@ -277,12 +308,11 @@
         </div>
         <div class="modal-ev-visor">
             <img id="modalEvImg" src="" alt="Evidencia fotográfica">
-            <button type="button" class="modal-ev-nav modal-ev-prev" id="modalEvPrev" aria-label="Anterior"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-left"/></svg></button>
-            <button type="button" class="modal-ev-nav modal-ev-next" id="modalEvNext" aria-label="Siguiente"><svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
             <span class="modal-ev-contador" id="modalEvContador">1 / 1</span>
         </div>
         <div class="modal-ev-thumbs" id="modalEvThumbs"></div>
     </div>
+    <button type="button" class="modal-ev-nav modal-ev-next" id="modalEvNext" aria-label="Siguiente"><svg width="18" height="18" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-chevron-right"/></svg></button>
 </div>
 
 <script>
@@ -373,9 +403,11 @@
         idx = (i + fotos.length) % fotos.length;
         elImg.src = fotos[idx].url;
         const varias = fotos.length > 1;
-        btnPrev.style.display = varias ? 'block' : 'none';
-        btnNext.style.display = varias ? 'block' : 'none';
+        btnPrev.style.display = varias ? 'inline-flex' : 'none';
+        btnNext.style.display = varias ? 'inline-flex' : 'none';
+        elCont.style.display = varias ? 'inline-block' : 'none';
         elCont.textContent = (idx + 1) + ' / ' + fotos.length;
+        elThumbs.style.display = varias ? 'flex' : 'none';
 
         elThumbs.innerHTML = '';
         if (varias) {

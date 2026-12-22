@@ -29,7 +29,7 @@ public class ReglasNegocioServicioTest {
         BigDecimal subtotal = new BigDecimal("500.00");
 
         assertEquals(10, ReglasNegocioServicio.porcentajePenalidad("Leve"));
-        assertEquals(30, ReglasNegocioServicio.porcentajePenalidad("Moderado"));
+        assertEquals(30, ReglasNegocioServicio.porcentajePenalidad("Moderada"));
         assertEquals(60, ReglasNegocioServicio.porcentajePenalidad("Grave"));
 
         assertEquals(new BigDecimal("50.00"), ReglasNegocioServicio.calcularPenalidad(subtotal, "Leve"));
@@ -37,7 +37,7 @@ public class ReglasNegocioServicioTest {
         assertEquals(new BigDecimal("300.00"), ReglasNegocioServicio.calcularPenalidad(subtotal, "Grave"));
 
         assertFalse(ReglasNegocioServicio.requiereEvidenciaObligatoria("Leve"));
-        assertTrue(ReglasNegocioServicio.requiereEvidenciaObligatoria("Moderado"));
+        assertTrue(ReglasNegocioServicio.requiereEvidenciaObligatoria("Moderada"));
         assertTrue(ReglasNegocioServicio.requiereEvidenciaObligatoria("Grave"));
     }
 

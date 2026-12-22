@@ -9,6 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Consultar Mi Reserva | Becerra Autos</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -118,7 +119,7 @@
             <c:if test="${reserva.permitePdf()}">
                 <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
                     <a class="btn" href="${urlPdf}" target="_blank" rel="noopener">
-                        ${reserva.esAlquiler() ? 'Descargar Comprobante PDF' : 'Descargar Proforma PDF'}
+                        <svg width="16" height="16" class="ico" aria-hidden="true"><use href="${ctx}/assets/icons/icons.svg#ico-download"/></svg>${reserva.esAlquiler() ? 'Descargar Comprobante PDF' : 'Descargar Proforma PDF'}
                     </a>
                 </div>
             </c:if>
