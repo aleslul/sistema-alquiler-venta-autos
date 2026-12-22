@@ -4,6 +4,7 @@ import com.becerra.alquilerventa.modelo.EstadoPago;
 import com.becerra.alquilerventa.modelo.GravedadIncidencia;
 import com.becerra.alquilerventa.modelo.Incidencia;
 import com.becerra.alquilerventa.modelo.IncidenciaEvidencia;
+import com.becerra.alquilerventa.util.Pagina;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.List;
 public interface IncidenciaDAO {
 
     List<Incidencia> listar();
+    Pagina<Incidencia> listarPaginado(String q, Integer gravedadId, Integer estadoPagoId, int pagina, int tamano);
     Incidencia obtenerPorId(int id);
     void insertar(Incidencia incidencia);
     void actualizar(Incidencia incidencia);

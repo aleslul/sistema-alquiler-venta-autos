@@ -4,14 +4,22 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 
-<%-- Resolver dinámicamente el ID de estado de pago "Pagado" o "Cancelado" para botón rápido --%>
+<%-- Resolver dinámicamente el ID de estado de pago "Pagado" (priorizando "Pagado" sobre "Cancelado") --%>
 <c:set var="idPagado" value="0" />
+<c:set var="idCanceladoFallback" value="0" />
 <c:forEach var="ep" items="${estadosPago}">
     <c:set var="epLow" value="${fn:toLowerCase(ep.nombre)}" />
-    <c:if test="${idPagado == 0 and (fn:contains(epLow, 'pagad') or fn:contains(epLow, 'cancelad'))}">
+    <c:if test="${idPagado == 0 and fn:contains(epLow, 'pagad')}">
         <c:set var="idPagado" value="${ep.estadoPagoId}" />
     </c:if>
+    <c:if test="${idCanceladoFallback == 0 and fn:contains(epLow, 'cancelad')}">
+        <c:set var="idCanceladoFallback" value="${ep.estadoPagoId}" />
+    </c:if>
 </c:forEach>
+<c:if test="${idPagado == 0}">
+    <c:set var="idPagado" value="${idCanceladoFallback}" />
+</c:if>
+<c:set var="hayFiltros" value="${not empty filtroQ or not empty filtroGravedadId or not empty filtroEstadoPagoId}" />
 
 <!DOCTYPE html>
 <html lang="es">
@@ -27,16 +35,6 @@
     <link rel="stylesheet" href="${ctx}/assets/css/personas.css">
     <style>
         .contenedor-amplio { max-width: 1320px; }
-        .filtros-barra {
-            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-        }
-        .filtros-barra select {
-            height: 38px; padding: 0 10px;
-            border: 1px solid var(--color-borde, #cbd5e1); border-radius: 8px;
-            background: #ffffff; color: var(--color-texto, #0f172a);
-            font-family: inherit; font-size: 0.85rem;
-        }
-        .filtros-barra .buscador { flex: 1 1 220px; min-width: 200px; }
         #tablaIncidencias { width: 100%; font-size: 0.86rem; }
         #tablaIncidencias th, #tablaIncidencias td { padding: 10px 10px; vertical-align: middle; }
         .badge-leve { background: #fef9c3; color: #854d0e; }
@@ -54,14 +52,6 @@
         .btn-evidencia img { width: 32px; height: 24px; object-fit: cover; border-radius: 4px; }
         .acciones-celda { display: flex; flex-direction: column; gap: 5px; min-width: 96px; }
         .acciones-celda .btn { width: 100%; text-align: center; padding: 5px 8px; font-size: 0.78rem; box-sizing: border-box; }
-        .paginacion { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 16px; }
-        .paginacion button {
-            min-width: 34px; height: 34px; padding: 0 10px;
-            border: 1px solid #cbd5e1; border-radius: 8px;
-            background: #ffffff; color: #1e293b; font-weight: 600; font-size: 0.84rem; cursor: pointer;
-        }
-        .paginacion button.activa { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
-        .paginacion button:disabled { opacity: 0.45; cursor: not-allowed; }
 
         /* Modal visor de evidencias adaptable al tamaño real de la imagen */
         .modal-ev-overlay {
@@ -161,37 +151,37 @@
         <div class="alerta alerta-error"><c:out value="${error}" /></div>
     </c:if>
 
-    <!-- ===== Filtros ===== -->
-    <div class="filtros">
-        <div class="filtros-barra">
-            <select id="filtroGravedad" aria-label="Filtrar por gravedad">
-                <option value="TODOS">Todas las gravedades</option>
+    <!-- ===== Filtros en servidor (GET) ===== -->
+    <form class="filtros-server" id="formFiltrosIncidencias" method="get" action="${ctx}/incidencias">
+        <div class="filtros-server-fila">
+            <input type="search" id="buscadorIncidencias" name="q" value="${fn:escapeXml(filtroQ)}"
+                   placeholder="Buscar por código (RA-...), #incidencia, cliente, placa, VIN o descripción..."
+                   aria-label="Buscar incidencias" autocomplete="off">
+
+            <select id="filtroGravedad" name="gravedadId" aria-label="Filtrar por gravedad" onchange="this.form.submit()">
+                <option value="">Todas las gravedades</option>
                 <c:forEach var="g" items="${gravedades}">
-                    <option value="${fn:escapeXml(g.nombre)}"><c:out value="${g.nombre}" /> (${g.porcentajePenalidad}%)</option>
+                    <option value="${g.gravedadIncidenciaId}" ${filtroGravedadId == g.gravedadIncidenciaId ? 'selected' : ''}>
+                        <c:out value="${g.nombre}" /> (${g.porcentajePenalidad}%)
+                    </option>
                 </c:forEach>
             </select>
 
-            <select id="filtroPago" aria-label="Filtrar por estado de pago">
-                <option value="TODOS">Todos los estados de pago</option>
+            <select id="filtroPago" name="estadoPagoId" aria-label="Filtrar por estado de pago" onchange="this.form.submit()">
+                <option value="">Todos los estados de pago</option>
                 <c:forEach var="ep" items="${estadosPago}">
-                    <option value="${fn:escapeXml(ep.nombre)}"><c:out value="${ep.nombre}" /></option>
+                    <option value="${ep.estadoPagoId}" ${filtroEstadoPagoId == ep.estadoPagoId ? 'selected' : ''}>
+                        <c:out value="${ep.nombre}" />
+                    </option>
                 </c:forEach>
             </select>
 
-            <div class="buscador">
-                <input type="search" id="buscador"
-                       placeholder="Buscar por #reserva, cliente, placa, VIN o descripción..."
-                       autocomplete="off">
-            </div>
-
-            <button type="button" id="btnLimpiar" class="btn btn-sm btn-secundario">Limpiar</button>
+            <button type="submit" class="btn btn-sm">Buscar</button>
+            <c:if test="${hayFiltros}">
+                <a class="btn btn-sm btn-secundario" href="${ctx}/incidencias">Limpiar</a>
+            </c:if>
         </div>
-    </div>
-
-    <p class="contador">
-        Mostrando <strong id="rangoFilas">0</strong> de <strong id="contadorFilas">0</strong> incidencias
-        <span style="color:#64748b;">(total: ${fn:length(incidencias)})</span>
-    </p>
+    </form>
 
     <div class="tabla-contenedor">
         <table class="tabla" id="tablaIncidencias">
@@ -211,11 +201,11 @@
                 <c:forEach var="inc" items="${incidencias}">
                     <c:set var="gravLow" value="${fn:toLowerCase(inc.nombreGravedad)}" />
                     <c:set var="claseGrav" value="${fn:contains(gravLow, 'grave') ? 'badge-grave' : (fn:contains(gravLow, 'moder') ? 'badge-moderado' : 'badge-leve')}" />
-                    <tr data-gravedad="${fn:escapeXml(inc.nombreGravedad)}"
-                        data-pago="${fn:escapeXml(inc.nombreEstadoPago)}"
-                        data-texto="res-${inc.reservaId} ${inc.reservaId} ${fn:escapeXml(fn:toLowerCase(inc.nombreCliente))} ${fn:escapeXml(fn:toLowerCase(inc.placaVehiculo))} ${fn:escapeXml(fn:toLowerCase(inc.identificadorVehiculo))} ${fn:escapeXml(fn:toLowerCase(inc.vehiculoDescripcion))} ${fn:escapeXml(fn:toLowerCase(inc.descripcion))}">
+                    <tr>
                         <td>
-                            <span class="celda-principal">#${inc.incidenciaId} · Reserva #${inc.reservaId}</span>
+                            <span class="celda-principal">
+                                #${inc.incidenciaId} · <span class="codigo-pill"><c:out value="${not empty inc.codigoReserva ? inc.codigoReserva : 'Reserva #'.concat(inc.reservaId)}" /></span>
+                            </span>
                             <span class="celda-secundaria"><c:out value="${inc.nombreCliente}" /></span>
                             <span class="celda-secundaria">Resp.: <c:out value="${inc.nombreTrabajador}" /></span>
                         </td>
@@ -247,7 +237,7 @@
                             <c:choose>
                                 <c:when test="${not empty inc.evidenciaUrl}">
                                     <button type="button" class="btn-evidencia"
-                                            onclick="abrirVisorEvidencia(${inc.incidenciaId}, 'Incidencia #${inc.incidenciaId} · Reserva #${inc.reservaId}')">
+                                            onclick="abrirVisorEvidencia(${inc.incidenciaId}, 'Incidencia #${inc.incidenciaId} · ${fn:escapeXml(not empty inc.codigoReserva ? inc.codigoReserva : 'Reserva #'.concat(inc.reservaId))}')">
                                         <img src="${fn:escapeXml(inc.evidenciaUrl)}" alt="Evidencia">
                                         <span>${inc.totalEvidencias > 1 ? inc.totalEvidencias : 1} foto${inc.totalEvidencias > 1 ? 's' : ''}</span>
                                     </button>
@@ -286,16 +276,19 @@
                 </c:forEach>
 
                 <c:if test="${empty incidencias and empty error}">
-                    <tr><td colspan="8" class="vacio">No hay incidencias registradas aún.</td></tr>
+                    <tr>
+                        <td colspan="8" class="vacio">
+                            ${hayFiltros ? 'Ninguna incidencia coincide con los filtros aplicados.' : 'No hay incidencias registradas aún.'}
+                        </td>
+                    </tr>
                 </c:if>
-                <tr id="filaSinResultados" style="display:none;">
-                    <td colspan="8" class="vacio">Ninguna incidencia coincide con los filtros.</td>
-                </tr>
             </tbody>
         </table>
     </div>
 
-    <nav class="paginacion" id="paginacion" aria-label="Paginación de incidencias"></nav>
+    <jsp:include page="/WEB-INF/views/componentes/paginacion.jsp">
+        <jsp:param name="baseUrl" value="/incidencias" />
+    </jsp:include>
 </div>
 
 <!-- ===== MODAL VISOR DE EVIDENCIAS ===== -->
@@ -317,72 +310,17 @@
 
 <script>
 (function () {
-    // 1. Filtros + paginado de 10 en 10
-    const POR_PAGINA = 10;
-    const filas = Array.from(document.querySelectorAll('#tablaIncidencias tbody tr[data-gravedad]'));
-    const selGrav = document.getElementById('filtroGravedad');
-    const selPago = document.getElementById('filtroPago');
-    const buscador = document.getElementById('buscador');
-    const btnLimpiar = document.getElementById('btnLimpiar');
-    const elRango = document.getElementById('rangoFilas');
-    const elContador = document.getElementById('contadorFilas');
-    const sinResultados = document.getElementById('filaSinResultados');
-    const navPag = document.getElementById('paginacion');
-
-    let filtradas = [];
-    let pagina = 1;
-
-    function render() {
-        const total = filtradas.length;
-        const totalPag = Math.max(1, Math.ceil(total / POR_PAGINA));
-        if (pagina > totalPag) pagina = totalPag;
-        const ini = (pagina - 1) * POR_PAGINA;
-        const fin = ini + POR_PAGINA;
-
-        filas.forEach(tr => tr.style.display = 'none');
-        filtradas.slice(ini, fin).forEach(tr => tr.style.display = '');
-
-        elContador.textContent = total;
-        elRango.textContent = total === 0 ? '0' : (ini + 1) + '–' + Math.min(fin, total);
-        sinResultados.style.display = (filas.length > 0 && total === 0) ? '' : 'none';
-
-        navPag.innerHTML = '';
-        if (totalPag <= 1) return;
-        const btn = (txt, p, dis, act) => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.textContent = txt; b.disabled = dis;
-            if (act) b.className = 'activa';
-            b.addEventListener('click', () => { pagina = p; render(); });
-            return b;
-        };
-        navPag.appendChild(btn('Anterior', pagina - 1, pagina === 1, false));
-        for (let p = 1; p <= totalPag; p++) navPag.appendChild(btn(String(p), p, false, p === pagina));
-        navPag.appendChild(btn('Siguiente', pagina + 1, pagina === totalPag, false));
+    // 1. Limpiar búsqueda al pulsar la X nativa del input[type=search]
+    const formFiltros = document.getElementById('formFiltrosIncidencias');
+    const buscador = document.getElementById('buscadorIncidencias');
+    if (formFiltros && buscador) {
+        const valorInicial = buscador.value.trim();
+        buscador.addEventListener('search', () => {
+            if (buscador.value.trim() === '' && valorInicial !== '') {
+                formFiltros.submit();
+            }
+        });
     }
-
-    function filtrar() {
-        const g = selGrav.value;
-        const p = selPago.value;
-        const q = buscador.value.trim().toLowerCase();
-        filtradas = filas.filter(tr =>
-            (g === 'TODOS' || tr.dataset.gravedad === g) &&
-            (p === 'TODOS' || tr.dataset.pago === p) &&
-            (q === '' || tr.dataset.texto.includes(q))
-        );
-        pagina = 1;
-        render();
-    }
-
-    selGrav.addEventListener('change', filtrar);
-    selPago.addEventListener('change', filtrar);
-    buscador.addEventListener('input', filtrar);
-    btnLimpiar.addEventListener('click', () => {
-        selGrav.value = 'TODOS';
-        selPago.value = 'TODOS';
-        buscador.value = '';
-        filtrar();
-    });
-    filtrar();
 
     // 2. Modal visor carrusel de evidencias
     const overlay = document.getElementById('modalEvidencia');

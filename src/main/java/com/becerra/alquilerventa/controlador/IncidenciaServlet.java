@@ -13,6 +13,7 @@ import com.becerra.alquilerventa.util.CloudinaryService;
 import com.becerra.alquilerventa.util.CsrfUtil;
 import com.becerra.alquilerventa.util.ErroresUtil;
 import com.becerra.alquilerventa.util.FlashUtil;
+import com.becerra.alquilerventa.util.Pagina;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
@@ -27,10 +28,10 @@ import java.io.InputStream;
 import java.io.PrintWriter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @WebServlet("/incidencias")
@@ -43,6 +44,7 @@ public class IncidenciaServlet extends HttpServlet {
 
     private static final String VISTA_LISTAR = "/WEB-INF/views/incidencia/listar.jsp";
     private static final String VISTA_FORM   = "/WEB-INF/views/incidencia/formulario.jsp";
+    private static final int TAMANO_PAGINA   = 15;
     private static final long MAX_BYTES_IMAGEN = 5L * 1024 * 1024;
     private static final Set<String> MIMES_PERMITIDOS = Set.of(
             "image/jpeg", "image/jpg", "image/png", "image/webp"
@@ -106,13 +108,32 @@ public class IncidenciaServlet extends HttpServlet {
     private void listar(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
         FlashUtil.mover(req);
+
+        String q = texto(req, "q");
+        Integer gravedadId = enteroOpcional(req, "gravedadId");
+        Integer estadoPagoId = enteroOpcional(req, "estadoPagoId");
+        int paginaNum = Math.max(1, entero(req, "pagina"));
+
         try {
-            req.setAttribute("incidencias", incidenciaDAO.listar());
+            Pagina<Incidencia> pagina = incidenciaDAO.listarPaginado(
+                    q, gravedadId, estadoPagoId, paginaNum, TAMANO_PAGINA
+            );
+            req.setAttribute("pagina", pagina);
+            req.setAttribute("incidencias", pagina.elementos());
             req.setAttribute("gravedades", incidenciaDAO.listarGravedades());
             req.setAttribute("estadosPago", incidenciaDAO.listarEstadosPago());
         } catch (RuntimeException e) {
             req.setAttribute("error", ErroresUtil.manejar(e, "No se pudieron cargar las incidencias."));
+            req.setAttribute("pagina", Pagina.of(List.of(), 1, TAMANO_PAGINA, 0));
+            req.setAttribute("incidencias", List.of());
+            try { req.setAttribute("gravedades", incidenciaDAO.listarGravedades()); } catch (RuntimeException ignored) {}
+            try { req.setAttribute("estadosPago", incidenciaDAO.listarEstadosPago()); } catch (RuntimeException ignored) {}
         }
+
+        req.setAttribute("filtroQ", q);
+        req.setAttribute("filtroGravedadId", gravedadId);
+        req.setAttribute("filtroEstadoPagoId", estadoPagoId);
+
         req.getRequestDispatcher(VISTA_LISTAR).forward(req, res);
     }
 
@@ -242,7 +263,7 @@ public class IncidenciaServlet extends HttpServlet {
             limpiarSubidasCloudinary(noPersistidas);
 
             BigDecimal montoFinal = inc.getCostoPenalidad() != null ? inc.getCostoPenalidad() : BigDecimal.ZERO;
-            String montoFmt = new DecimalFormat("0.00").format(montoFinal);
+            String montoFmt = String.format(Locale.US, "%.2f", montoFinal);
             String msg = (esEdicion ? "Incidencia actualizada" : "Incidencia registrada")
                     + " correctamente. Penalidad registrada: S/ " + montoFmt + ".";
 
@@ -493,6 +514,21 @@ public class IncidenciaServlet extends HttpServlet {
     private String escaparJson(String s) {
         if (s == null) return "";
         return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", "").replace("\n", "");
+    }
+
+    private Integer enteroOpcional(HttpServletRequest req, String nombre) {
+        String v = texto(req, nombre);
+        if (v.isEmpty()) return null;
+        try {
+            int n = Integer.parseInt(v);
+            return n > 0 ? n : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private int entero(HttpServletRequest req, String nombre) {
+        try { return Integer.parseInt(texto(req, nombre)); } catch (NumberFormatException e) { return 0; }
     }
 
     private String texto(HttpServletRequest req, String nombre) {

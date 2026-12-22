@@ -51,6 +51,7 @@ public class Incidencia implements Serializable {
     @Transient private String nombreGravedad;
     @Transient private String nombreEstadoPago;
     @Transient private int totalEvidencias;
+    @Transient private String codigoReserva;
     @Transient private List<IncidenciaEvidencia> evidencias = new ArrayList<>();
 
     public Incidencia() {}
@@ -115,6 +116,9 @@ public class Incidencia implements Serializable {
 
     public int getTotalEvidencias() { return totalEvidencias; }
     public void setTotalEvidencias(int totalEvidencias) { this.totalEvidencias = totalEvidencias; }
+
+    public String getCodigoReserva() { return codigoReserva; }
+    public void setCodigoReserva(String codigoReserva) { this.codigoReserva = codigoReserva; }
 
     public List<IncidenciaEvidencia> getEvidencias() { return evidencias; }
     public void setEvidencias(List<IncidenciaEvidencia> evidencias) {

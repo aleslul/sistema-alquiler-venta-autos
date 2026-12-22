@@ -22,6 +22,8 @@
                     <c:if test="${not empty filtroTipoId}"><c:param name="tipoId" value="${filtroTipoId}" /></c:if>
                     <c:if test="${not empty filtroResultadoId}"><c:param name="resultadoId" value="${filtroResultadoId}" /></c:if>
                     <c:if test="${not empty filtroSucursalId}"><c:param name="sucursalId" value="${filtroSucursalId}" /></c:if>
+                    <c:if test="${not empty filtroGravedadId}"><c:param name="gravedadId" value="${filtroGravedadId}" /></c:if>
+                    <c:if test="${not empty filtroEstadoPagoId}"><c:param name="estadoPagoId" value="${filtroEstadoPagoId}" /></c:if>
                     <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
                     <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
                     <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>
@@ -38,6 +40,8 @@
                         <c:if test="${not empty filtroTipoId}"><c:param name="tipoId" value="${filtroTipoId}" /></c:if>
                         <c:if test="${not empty filtroResultadoId}"><c:param name="resultadoId" value="${filtroResultadoId}" /></c:if>
                         <c:if test="${not empty filtroSucursalId}"><c:param name="sucursalId" value="${filtroSucursalId}" /></c:if>
+                        <c:if test="${not empty filtroGravedadId}"><c:param name="gravedadId" value="${filtroGravedadId}" /></c:if>
+                        <c:if test="${not empty filtroEstadoPagoId}"><c:param name="estadoPagoId" value="${filtroEstadoPagoId}" /></c:if>
                         <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
                         <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
                         <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>
@@ -56,6 +60,8 @@
                     <c:if test="${not empty filtroTipoId}"><c:param name="tipoId" value="${filtroTipoId}" /></c:if>
                     <c:if test="${not empty filtroResultadoId}"><c:param name="resultadoId" value="${filtroResultadoId}" /></c:if>
                     <c:if test="${not empty filtroSucursalId}"><c:param name="sucursalId" value="${filtroSucursalId}" /></c:if>
+                    <c:if test="${not empty filtroGravedadId}"><c:param name="gravedadId" value="${filtroGravedadId}" /></c:if>
+                    <c:if test="${not empty filtroEstadoPagoId}"><c:param name="estadoPagoId" value="${filtroEstadoPagoId}" /></c:if>
                     <c:if test="${not empty filtroEstado}"><c:param name="estado" value="${filtroEstado}" /></c:if>
                     <c:if test="${not empty filtroDesde}"><c:param name="desde" value="${filtroDesde}" /></c:if>
                     <c:if test="${not empty filtroHasta}"><c:param name="hasta" value="${filtroHasta}" /></c:if>

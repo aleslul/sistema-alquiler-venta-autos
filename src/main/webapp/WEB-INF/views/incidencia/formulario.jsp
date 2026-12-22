@@ -152,7 +152,7 @@
                     <option value="${d.detalleAlquilerId}"
                             data-subtotal="${d.subtotalVehiculo}"
                             ${d.detalleAlquilerId == incidencia.detalleAlquilerId ? 'selected' : ''}>
-                        Reserva #${d.reservaId} (${d.estadoReserva}) — ${d.nombreCliente} — ${d.vehiculoDesc} [${not empty d.placa ? d.placa : d.identificador}] · Base S/ <fmt:formatNumber value="${d.subtotalVehiculo}" minFractionDigits="2" maxFractionDigits="2" />
+                        Reserva #${d.reservaId} (<c:out value="${d.estadoReserva}" />) — <c:out value="${d.nombreCliente}" /> — <c:out value="${d.vehiculoDesc}" /> [<c:out value="${not empty d.placa ? d.placa : d.identificador}" />] · Base S/ <fmt:formatNumber value="${d.subtotalVehiculo}" minFractionDigits="2" maxFractionDigits="2" />
                     </option>
                 </c:forEach>
             </select>
